@@ -1,7 +1,7 @@
 {% from 'includes/icons.html' import icon %}
 {# Presentation only: callers supply existing counts and existing destinations. #}
-{% macro summary_card(label, value, symbol, href=None, primary=False) -%}
-{% if href %}<a href="{{ href }}"{% else %}<article{% endif %} class="dashboard-stat-card{% if primary %} ui-summary-primary{% endif %}">
+{% macro summary_card(label, value, symbol, href=None, primary=False, selected=False, state=None) -%}
+{% if href %}<a href="{{ href }}"{% if selected %} aria-current="page"{% endif %}{% else %}<article{% endif %} class="dashboard-stat-card{% if primary %} ui-summary-primary{% endif %}{% if selected %} ui-summary-selected{% endif %}{% if state %} ui-summary-{{ state }}{% endif %}">
   <span class="dashboard-stat-icon">{{ icon(symbol) }}</span>
   <div><p>{{ label }}</p><strong>{{ value }}</strong></div>
 {% if href %}</a>{% else %}</article>{% endif %}

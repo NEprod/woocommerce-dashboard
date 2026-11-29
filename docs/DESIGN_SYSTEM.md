@@ -32,6 +32,17 @@ status; retain the separate semantic status palette. Do not make all cards green
 This section overrides conflicting historical examples below. Existing workflow
 and accessibility contracts continue to apply.
 
+Audit completion reference: every page has a recommendation disposition in
+`UI_CONSISTENCY_PLAN.md` and `tests/fixtures/ui_audit_manifest.json`. Preserve the
+unchanged Production reference and print/card geometry. A source-only check is
+not browser acceptance; always state which states/widths were actually rendered.
+Reuse the existing `ui-section-title`, `ui-key-facts`, `ui-more-filters` and
+`ui-guidance` presentation patterns rather than creating another theme. Warning
+and active-filter disclosures open initially. Live logs/progress, camera/manual
+fallback, authority consequences and meaningful cost qualifiers remain visible.
+Form names/values/actions, route links and script fingerprints are protected by
+the audit tests; changing them requires separate workflow authority and tests.
+
 Batch 1 implementation and operator contracts are tracked in
 [UI_OPERATOR_REGISTER.md](UI_OPERATOR_REGISTER.md). Use that register alongside
 these shared visual tokens when auditing subsequent pages.

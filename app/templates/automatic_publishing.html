@@ -6,7 +6,7 @@
 <section class="workspace-panel"><h2>{{ 'Enabled' if policy.enabled else 'Paused — no automatic product writes' }}</h2>
 <p>Scanned Live changes publish hourly. Linked Draft metadata remains local; Live→Draft prioritises a status-only change. Manual signed Review &amp; Sync and acknowledged Sync Now remain available.</p>
 {% if error %}<p class="alert alert-danger" role="alert">{{ error }}</p>{% endif %}
-<form method="post">{{ form.hidden_tag() }}
+<h3 class="ui-section-title">Store-bound scope &amp; authority</h3><form method="post">{{ form.hidden_tag() }}
 <label class="check-row"><input type="checkbox" name="enabled" value="yes" {% if policy.enabled %}checked{% endif %}> Enable automatic publishing</label>
 <label class="form-label">Confirm the connected myshopify.com domain to enable <input class="form-control" name="confirmation" autocomplete="off"></label>
 <details><summary>Optional TLC Live-required fields</summary><p>No additional requirements unless selected. Drafts remain saveable.</p>

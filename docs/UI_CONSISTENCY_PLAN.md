@@ -1,10 +1,190 @@
 # Focused UI consistency plan — 29 November 2026
 
-Status: approved application-wide visual consistency pass implemented following
-the 114-page-template audit; focused verification recorded below. This is a
-presentation pass, not a workflow redesign.
+Status: the full 114-page audit is reconciled in the completion ledger below.
+This remains a presentation-only pass. The earlier shared release was partial;
+its historical validation is preserved separately.
 
-## Application-wide implementation — 29 November 2026
+## Full audit reconciliation and completion — 29 November 2026
+
+The earlier shared presentation release was **partial**, not a page-by-page
+completion of the approved report. The authoritative completion inventory is now
+`tests/fixtures/ui_audit_manifest.json`: exactly **114 page templates**, excluding
+only the three shared layout wrappers. Their partials/layouts are checked through
+their consumers. No page is silently dropped because it is conditional or legacy.
+
+- **40 updated:** outstanding visual recommendations implemented directly or via
+  their shared partials. All existing fields, values, actions and scripts remain.
+- **68 already aligned:** individually reconciled against the original report;
+  existing approved surfaces, grouping and safe disclosures are retained.
+- **6 protected:** approved Production reference, Materials/Components/catalogue
+  image lists and four print/label templates remain byte-for-byte unchanged.
+
+"Already aligned" is not a claim that every state was browser-rendered. The
+ledger records each recommendation outcome; source/control checks cover every
+entry. Desktop/mobile rendering coverage is reported separately below. There is
+no claim of physical Safari certification or every possible live-data state.
+
+### Deliberate safety-preserving interpretations
+
+- Interactive operation progress/log regions stay visible: collapsing them can
+  change polling/scroll-follow behavior and hinder operational troubleshooting.
+- Scanner camera/manual fallback and errors stay visible, not hidden for tidiness.
+- Checkpoint/automatic-publishing consequences and costing/waste qualifications
+  stay visible where the explanation is needed to approve or interpret the work.
+- Configuration groups containing Missing entries open initially; non-healthy
+  collection validation and unavailable registry/navigation findings stay open.
+- "Where to change" is consolidated only when every row has the same destination.
+  Mixed groups retain their per-row instruction column, preserving association.
+- Secondary filters retain all GET values; active non-default filters open their
+  disclosure. No search/filter/publishing algorithm or event handler is changed.
+
+These are explicit applications of the merchant's safety constraints, not
+unreported outstanding redesign tasks. No feature, model, route, schema,
+calculation, application Python or application JavaScript change is included.
+
+### Page-by-page disposition
+
+| Page template | Disposition | Recommendation outcome | Verification |
+| --- | --- | --- | --- |
+| `auth/forgot_password.html` | updated | Consistent 44px return action; honest unavailable recovery message retained. | Source/contracts |
+| `auth/login.html` | updated | Existing split identity/form preserved; shared control and keyboard-focus treatment applied to form panel. | Source/contracts |
+| `auth/reset_password.html` | already aligned | Inherits the unavailable-recovery screen; no reset workflow invented. | Source/contracts |
+| `automatic_publishing.html` | updated | Existing enabled/paused state, scope, authority form and separate confirmations remain; explicit authority section added. | Desktop/mobile + contracts |
+| `collection_detail.html` | updated | Source/image facts consolidated; obsolete Woo label removed; non-healthy validation opens visibly; 44px filters and existing action destinations retained. | Desktop/mobile + contracts |
+| `collections.html` | updated | Square cards retained; icon counts retained; secondary GET filters/sorting disclosed, automatically open for active non-default choices. | Desktop/mobile + contracts |
+| `commerce_settings.html` | updated | Credential-method help separated from state/configuration; token-type, private-storage, deployment ownership and connection testing remain visible. | Desktop/mobile + contracts |
+| `customisation_invalid.html` | updated | Shared error/title surface; exact blocker, unchanged-source explanation and safe return remain. | Source/contracts |
+| `customisation_templates.html` | updated | Saved library and current unsaved draft visually distinguished; revision warnings and collapsed advanced JSON retained. | Desktop/mobile + contracts |
+| `dashboard.html` | already aligned | Existing contrast, truthful recent Orders table and count destinations retained; independent safety/evidence qualifiers are not redundant and remain visible. | Desktop/mobile + contracts |
+| `edit_products.html` | already aligned | Approved grouped/mobile tables, forest group headers, scoped refresh labels and explicit publishing actions preserved. | Desktop/mobile + contracts |
+| `editor.html` | already aligned | Compatibility fields, existing tabs and save actions preserved; shared screen control/card baseline retained, no workflow replacement. | Source/contracts |
+| `image_preparation/direct_index.html` | updated | Stage icons and forest-emphasised entry card; independent-stage wording, readiness and conflicts remain visible. | Desktop/mobile + contracts |
+| `image_preparation/direct_result.html` | updated | Actual outcome leads; operation identity secondary; installation/registration failure warnings and retry semantics unchanged. | Source/contracts |
+| `image_preparation/direct_stage.html` | updated | Source, stage settings/proposal and acceptance visibly separated; shared before/after table, collisions and exact acceptance fields retained. | Desktop/mobile + contracts |
+| `image_preparation/folders.html` | already aligned | Existing Folder Naming and Structure page retains current/proposed cards, original file-conflict/acceptance warnings and historical scope; shared card/control spacing only, no new sequence or resume behavior. | Source/contracts |
+| `image_preparation/folders_edit.html` | already aligned | Existing Edit Folder Structure page retains current/proposed cards, original file-conflict/acceptance warnings and historical scope; shared card/control spacing only, no new sequence or resume behavior. | Source/contracts |
+| `image_preparation/group.html` | already aligned | Existing Grouping preview page retains current/proposed cards, original file-conflict/acceptance warnings and historical scope; shared card/control spacing only, no new sequence or resume behavior. | Source/contracts |
+| `image_preparation/handoff.html` | already aligned | Existing Catalogue Handoff page retains current/proposed cards, original file-conflict/acceptance warnings and historical scope; shared card/control spacing only, no new sequence or resume behavior. | Source/contracts |
+| `image_preparation/handoff_history.html` | already aligned | Existing {{ 'Catalogue Destination' if catalogue_open else 'Review Handoff' }} page retains current/proposed cards, original file-conflict/acceptance warnings and historical scope; shared card/control spacing only, no new sequence or resume behavior. | Source/contracts |
+| `image_preparation/handoff_review.html` | already aligned | Existing Final Validation page retains current/proposed cards, original file-conflict/acceptance warnings and historical scope; shared card/control spacing only, no new sequence or resume behavior. | Source/contracts |
+| `image_preparation/import_structured.html` | already aligned | Existing Import Existing Structured Folder page retains current/proposed cards, original file-conflict/acceptance warnings and historical scope; shared card/control spacing only, no new sequence or resume behavior. | Source/contracts |
+| `image_preparation/index.html` | already aligned | Existing Catalogue Intake page retains current/proposed cards, original file-conflict/acceptance warnings and historical scope; shared card/control spacing only, no new sequence or resume behavior. | Source/contracts |
+| `image_preparation/metadata.html` | already aligned | Existing Prepared Metadata Builder page retains current/proposed cards, original file-conflict/acceptance warnings and historical scope; shared card/control spacing only, no new sequence or resume behavior. | Source/contracts |
+| `image_preparation/metadata_edit.html` | already aligned | Existing {{ 'Edit' if preview and preview.existing else 'Create' }} Product Metadata page retains current/proposed cards, original file-conflict/acceptance warnings and historical scope; shared card/control spacing only, no new sequence or resume behavior. | Source/contracts |
+| `image_preparation/preparation_result.html` | already aligned | Outcome, partial completed changes, retained originals and next tool already visible in white receipt panels; no success inferred from colour. | Source/contracts |
+| `image_preparation/rename.html` | already aligned | Existing Rename Images page retains current/proposed cards, original file-conflict/acceptance warnings and historical scope; shared card/control spacing only, no new sequence or resume behavior. | Source/contracts |
+| `inventory/batch.html` | updated | Status/planned/available output facts emphasised; existing state-dependent completion/removal action retained. | Desktop/mobile + contracts |
+| `inventory/batch_label.html` | protected | Original print dimensions, encoding and batch identity untouched. | Print + exact source |
+| `inventory/batch_operation.html` | already aligned | Existing review/confirm panels and actual materials table retained; accepted output, consumption and stock constraints unchanged. | Desktop/mobile + contracts |
+| `inventory/blocked.html` | already aligned | Existing explicit failure and safe fresh-preview action retained; no automatic retry or changed transaction. | Source/contracts |
+| `inventory/bom_planner.html` | updated | Known profit/loss has correct contrast; chosen-price facts emphasised; loaded product/SKU, independent-copy notice, advisory prices, cost tables and calculations retained. | Desktop/mobile + contracts |
+| `inventory/component_group.html` | already aligned | Existing shared settings, component table and separate-component consequence retained; standard panel/legend hierarchy applies. | Desktop/mobile + contracts |
+| `inventory/costing_settings.html` | already aligned | Existing channel defaults/fees, costing defaults, equipment and payment profile sections already separate; calculation and unknown-versus-zero qualifiers retained. | Desktop/mobile + contracts |
+| `inventory/create_batches.html` | already aligned | Existing create-label form separate from recommendation table; planned-not-stock context and recipe estimates retained. | Desktop/mobile + contracts |
+| `inventory/edit_item.html` | already aligned | Existing identity/storage, purchase, specifications and recipe fieldsets already separate; same fields, barcode consequences, photo preview and save/cancel retained. | Desktop/mobile + contracts |
+| `inventory/edit_location.html` | already aligned | Existing standard form with parent/barcode controls and unchanged submission. | Desktop/mobile + contracts |
+| `inventory/history.html` | already aligned | Existing forest filters, item/action/time/receipt comparisons preserved with shared spacing and controls. | Desktop/mobile + contracts |
+| `inventory/home.html` | protected | Unchanged approved landing: three forest priority cards, white supporting tiles, gold/task icons and all original destinations. | Desktop/mobile + contracts |
+| `inventory/item.html` | updated | Stock/purchase/recipe/specifications retain all facts; Edit, Stock Card and History lead, labels/maintenance form a separate visible group; full costing tables and waste qualifiers retained. | Desktop/mobile + contracts |
+| `inventory/items.html` | protected | Protected square contained image cards, purchased/manufactured and stock facts, toolbar and existing catalogue/list distinction. | Desktop/mobile + contracts |
+| `inventory/label.html` | protected | Original screen/print label dimensions, controls and encoding untouched. | Print + exact source |
+| `inventory/location.html` | updated | Held stock remains primary; child locations now supporting link cards; built-in versus named Unassigned warning retained. | Desktop/mobile + contracts |
+| `inventory/locations.html` | already aligned | Existing forest filter bar, location/barcode identity and row actions retained; no new image cards. | Desktop/mobile + contracts |
+| `inventory/lookup.html` | already aligned | Primary lookup/camera/manual fallback already clear; HTTPS and camera diagnostics unchanged; no hiding interactive scanner region. | Desktop/mobile + contracts |
+| `inventory/preview.html` | updated | Expected/counted/difference facts emphasised; before/after movements, no-stock-changed qualifier, destination warnings and confirmation intact. | Desktop/mobile + contracts |
+| `inventory/retired_bundle.html` | already aligned | Historical label and original data remain accessible; no operational replacement or conversion invented. | Source/contracts |
+| `inventory/stock_card.html` | protected | Original stock-card layout, image, dimensions, barcode and warning geometry untouched. | Print + exact source |
+| `inventory/transaction.html` | updated | Immutable facts/movement rows retained; receipt technical identity secondary and accessible; reversal destination unchanged. | Desktop/mobile + contracts |
+| `inventory/upload_error.html` | updated | Shared error/title hierarchy; previous saved record/image unchanged notice and safe catalogue return retained. | Source/contracts |
+| `inventory/workflow.html` | already aligned | Existing item, quantity, source/destination and review fieldsets preserved and consistently titled; source/destination labels and distinct output/actual-material sections retained; all verification/reason controls unchanged. | Source/contracts |
+| `metadata_editor.html` | updated | Existing section/save/inheritance/BOM arrangement preserved; 44px controls, known profit hierarchy and shared warnings retained; no collapse of editable or blocking regions. | Desktop/mobile + contracts |
+| `metadata_reference.html` | updated | Section anchors, primary reference table header and white code examples; existing example loader and field data unchanged. | Desktop/mobile + contracts |
+| `operation_detail.html` | updated | Outcome/recovery and cancellation warning visible; optional ownership explanation disclosed; live progress and logs remain visible to preserve polling/follow behavior. | Desktop/mobile + contracts |
+| `operation_issues.html` | updated | Causes, resolution and unresolved-scope warnings remain visible; technical identity secondary; counting distinctions and actions preserved. | Desktop/mobile + contracts |
+| `operations.html` | already aligned | Existing separate task-run and operation sections, filters, historical outcomes and scan/publish links retained; history not reclassified as current failures. | Desktop/mobile + contracts |
+| `order_work/detail.html` | already aligned | Customer/delivery, proof, picking/production, shortages and unresolved matching remain available; standard section/action styling only. | Source/contracts |
+| `order_work/index.html` | already aligned | Existing lookup, camera/manual fallback, order table and truthful empty row retained. | Desktop/mobile + contracts |
+| `order_work/replenishment.html` | updated | Existing six counts/filter links; selected filter identified; nonzero low/out counts amber/red; stock/reservations/demand/plans table unchanged. | Desktop/mobile + contracts |
+| `order_work/sheet.html` | protected | Original print-specific layout and geometry untouched; no coloured print surfaces. | Source/contracts |
+| `order_work/webhooks.html` | already aligned | Existing receiver/subscription health, configuration and diagnostics sections retained; public URL/secret/signature/status projection warnings not hidden. | Desktop/mobile + contracts |
+| `orders/detail.html` | already aligned | Existing fulfilment heading action and customer/delivery/purchase cards retained; personalisations stay attached to lines and technical snapshots remain secondary. | Source/contracts |
+| `orders/index.html` | already aligned | Existing order table/filter form and repair disclosure retained; sync/reconciliation warnings and test-order inventory consequences visible. | Desktop/mobile + contracts |
+| `packaging/edit.html` | updated | Dimensions/weight and Shopify ID sections clearly headed; internal/purchase options already secondary; original package type hooks, fit and ID verification warnings retained. | Desktop/mobile + contracts |
+| `packaging/index.html` | already aligned | Existing filter/table/actions and Royal Mail help retained; stale-source/readiness and unverified-ID warnings remain visible. | Desktop/mobile + contracts |
+| `packaging/usage.html` | updated | Assignments lead; clear existing edit/return links; archive is supporting, with original dependent-count and confirmation hooks. | Source/contracts |
+| `planned.html` | updated | Neutral Planned badge on existing feature panel; no unavailable workflow presented as operational. | Source/contracts |
+| `product_detail.html` | already aligned | Existing identity/thumbnail/current state/Review & Sync summary already first; source comparisons and technical details secondary; effective tables/variation imagery preserved. | Desktop/mobile + contracts |
+| `promotions/edit.html` | already aligned | Existing offer, dates, quantity tiers, qualifying/excluded/reward groups and combinations already separate; type/eligibility JS and uncertainty warnings unchanged. | Desktop/mobile + contracts |
+| `promotions/index.html` | already aligned | Existing saved-plan table, create action and local-not-live warning retained; scope and contribution labels not reinterpreted. | Desktop/mobile + contracts |
+| `promotions/review.html` | updated | Existing scope counts now concise summary cards; price/cost/contribution table and uncertainty/loss/manual-publication warnings retained. | Desktop/mobile + contracts |
+| `publishing_events.html` | updated | Full-width shared history table; actual outcome/product/time leads; complete original receipt and verification qualifiers retained. | Desktop/mobile + contracts |
+| `publishing_queue.html` | updated | Full-width shared table/header; unchanged filters, reasons, safe next actions and uncertain/recovery distinctions. | Desktop/mobile + contracts |
+| `publishing_scan.html` | already aligned | Affected product, source checkpoint and scan/automatic-write consequences remain visible; mixed safety/authority explanation not hidden. | Desktop/mobile + contracts |
+| `relationships.html` | updated | Existing table and forest filters preserved; current local-versus-publication introduction replaces outdated platform-only phrasing; broken target warnings retained. | Desktop/mobile + contracts |
+| `relationships_mutual.html` | updated | Selection, proposal and explicit confirmation headings; optional transaction mechanics disclosed; same acknowledgement and JS selectors. | Desktop/mobile + contracts |
+| `scanner.html` | updated | Meaningful append/update/full icons; existing selected-mode emphasis and readiness retained; reconstruction/full-scan scope and all confirmations unchanged. | Desktop/mobile + contracts |
+| `scheduled_task_history.html` | already aligned | Existing progress, final outcome and raw checkpoint/evidence sections separate; polling nodes remain visible and unchanged. | Source/contracts |
+| `scheduled_tasks.html` | already aligned | Enabled/interval visually separate inside original per-task form; independent Save, prerequisites, unsaved state, activity and technical UTC details retained. | Desktop/mobile + contracts |
+| `settings.html` | updated | Overview first; configuration groups disclosed with Missing groups initially open; repeated where-to-change values consolidated without losing unique instructions; image-storage copy corrected. | Desktop/mobile + contracts |
+| `setup/initial_settings.html` | updated | Existing readiness grouping and next-step actions retained; obsolete publishing-unavailable claim corrected without granting authority; all identity/storage/isolation blockers visible. | Source/contracts |
+| `setup/setup.html` | updated | Existing Login-like form rhythm preserved; consistent focus/controls and accurate separate publishing authority copy; setup requirements unchanged. | Source/contracts |
+| `shopify_delete.html` | already aligned | Full destructive text, exact SKU and acknowledgement retained; no green/icon-only destructive action. | Source/contracts |
+| `shopify_discovery.html` | updated | Optional coverage explanation disclosed; bounded read scope, next-page controls, duplicate/similar-title/adoption warnings remain visible. | Desktop/mobile + contracts |
+| `shopify_draft_identity.html` | already aligned | Existing actual retained state/next safe read action first, complete receipts and technical IDs in existing details; no recovery automation added. | Desktop/mobile + contracts |
+| `shopify_drafts.html` | already aligned | Existing proposed changes/blockers first, matching/technical evidence secondary, explicit signed approval and all 15 scopes/details preserved. | Desktop/mobile + contracts |
+| `shopify_native_dimensions.html` | already aligned | Existing local-versus-readback evidence and narrow reviewed form retained; no packing/calculation/schema change. | Source/contracts |
+| `shopify_package_correction.html` | already aligned | Existing old/new assignment, narrow approval and prior-protected-issue warnings retained. | Source/contracts |
+| `shopify_stage_review.html` | already aligned | Existing current/proposed lifecycle/channels or regular/sale/expiry values explicit; all discovered memberships, timing/authority warnings and acknowledgements preserved. | Source/contracts |
+| `system_status.html` | updated | Compact runtime/environment/scanner overview before original evidence tables; unknown evidence remains neutral rather than a confirmed failure. | Desktop/mobile + contracts |
+| `system_tasks.html` | already aligned | Existing task table, separate enabled/running/outcome labels, configuration/history links and accessible Run Now retained. | Desktop/mobile + contracts |
+| `taxonomy/advanced.html` | already aligned | Existing technical editor toolbar, find/format/validation feedback and signed review retained; shared spacing/44px fields. | Desktop/mobile + contracts |
+| `taxonomy/attribute_identity.html` | already aligned | Local/source identity and retained remote verification remain distinct; existing read-only reconcile and advanced evidence retained. | Source/contracts |
+| `taxonomy/edit.html` | updated | Identity/lifecycle and storefront role/presentation/compatibility sections clearer; square collection image preview; all fields and removal consequences retained. | Desktop/mobile + contracts |
+| `taxonomy/error.html` | already aligned | Existing failure, retained unsaved source and safe fresh-review guidance remain visible; no retry or vocabulary loss. | Source/contracts |
+| `taxonomy/import.html` | already aligned | Existing source-upload/review scope and explicit confirmation retained; no automatic installation/adoption. | Source/contracts |
+| `taxonomy/index.html` | already aligned | Inherits current workspace; no parallel taxonomy workflow introduced. | Source/contracts |
+| `taxonomy/review.html` | updated | Current/proposed documents share a responsive comparison group; exact proposal and replacement/removal warnings and confirmation preserved. | Source/contracts |
+| `taxonomy/shopify.html` | already aligned | Current mapping workspace inherited; no new registration or authority behavior. | Source/contracts |
+| `taxonomy/sync.html` | already aligned | Existing local/saved/proposed grouping and reviewed controls retained; shared spacing only, compatibility scope unchanged. | Source/contracts |
+| `taxonomy/sync_result.html` | already aligned | Original per-item success/failure/uncertainty and regenerate-preview guidance retained; no historical result reclassified. | Source/contracts |
+| `taxonomy/sync_review.html` | already aligned | Exact selected actions, IDs, signature and acknowledgement preserved; shared white review surfaces. | Source/contracts |
+| `taxonomy/variation_proposal.html` | already aligned | Existing proposed attribute/term groups and affected-child context retained; all identity/compatibility and save acknowledgements preserved. | Source/contracts |
+| `taxonomy/workspace.html` | updated | Icon counts retained; existing collection images shown beside definitions, tags separated; registry issues initially open; no registration or publication change. | Desktop/mobile + contracts |
+| `woo_sync.html` | already aligned | Existing local identity, remote comparison and two-pass publishing controls retained; no Shopify/legacy workflow conflation. | Source/contracts |
+| `woocommerce.html` | already aligned | Existing WooCommerce Connection screen retains platform-specific read/review/approval actions, stale/uncertain-write warnings and original receipts; shared spacing/control treatment only. | Source/contracts |
+| `woocommerce_link_candidate_review.html` | already aligned | Existing Review &amp; Link screen retains platform-specific read/review/approval actions, stale/uncertain-write warnings and original receipts; shared spacing/control treatment only. | Source/contracts |
+| `woocommerce_preview.html` | already aligned | Existing Build Publish Preview screen retains platform-specific read/review/approval actions, stale/uncertain-write warnings and original receipts; shared spacing/control treatment only. | Source/contracts |
+| `woocommerce_preview_blocked.html` | already aligned | Existing Publishing prerequisites need attention screen retains platform-specific read/review/approval actions, stale/uncertain-write warnings and original receipts; shared spacing/control treatment only. | Source/contracts |
+| `woocommerce_preview_estimate.html` | already aligned | Existing Confirm Preview Scope screen retains platform-specific read/review/approval actions, stale/uncertain-write warnings and original receipts; shared spacing/control treatment only. | Source/contracts |
+| `woocommerce_preview_operation.html` | already aligned | Existing Publish Plan screen retains platform-specific read/review/approval actions, stale/uncertain-write warnings and original receipts; shared spacing/control treatment only. | Source/contracts |
+| `woocommerce_preview_product.html` | already aligned | Existing {{ product_plan.title }} screen retains platform-specific read/review/approval actions, stale/uncertain-write warnings and original receipts; shared spacing/control treatment only. | Source/contracts |
+| `woocommerce_publish_confirm.html` | already aligned | Existing Review Final Confirmation screen retains platform-specific read/review/approval actions, stale/uncertain-write warnings and original receipts; shared spacing/control treatment only. | Source/contracts |
+| `woocommerce_unlink_review.html` | already aligned | Existing Unlink from WooCommerce screen retains platform-specific read/review/approval actions, stale/uncertain-write warnings and original receipts; shared spacing/control treatment only. | Source/contracts |
+
+### Completion verification
+
+The source snapshots in `tests/fixtures/ui_audit_contracts.json` retain original
+form/control attributes, original link destinations and inline scripts across
+all 167 tracked template resources, plus exact hashes for eight protected
+reference/card/print sources. They must not be regenerated to conceal a visual
+regression. The 177 presentation/source checks and 41 distinct focused rendering/
+functional cases pass (218 checks in total). These use temporary fixtures only.
+
+Browser checks cover 74 before/after views at both 1440px and 390px, 38 additional
+rich/conditional states at both widths, 39 Production views at both widths,
+seven navigation/settings routes at 1440px/1024px/390px, and populated Orders at
+desktop/mobile. Checks include keyboard focus, native filter disclosure and GET
+submission, settings-save interception, responsive overflow, fixed navigation,
+44px controls, artwork containment, and protected print/barcode geometry.
+Final Collection, Intake and Taxonomy screenshots were visually inspected.
+
+Each ledger row distinguishes desktop/mobile rendering from source/contracts
+only; conditional and legacy states not rendered here are not browser-certified.
+Fixture-only updates enable template reload and complete a fictional notification
+record; no application behavior changes. No full backend suite, live Shopify
+write, inventory movement or Unraid update is performed for this visual release.
+
+## Earlier shared presentation pass (partial) — 29 November 2026
 
 Merchant explicitly approved applying the audited direction across the app,
 preserving every working workflow. The Production landing is the unchanged

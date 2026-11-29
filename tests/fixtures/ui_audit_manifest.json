@@ -1,0 +1,822 @@
+{
+  "baseline_revision": "af33f42d329c1819de4be48ed2d3de459a1a66fc",
+  "scope": "114 page templates; shared layout wrappers and partials are audited through their consumers.",
+  "exceptions": [
+    {
+      "template": "operation_detail.html",
+      "reason": "Interactive progress/log regions remain visible: collapsing them risks altering polling, scroll-follow and operational troubleshooting."
+    },
+    {
+      "template": "publishing_scan.html",
+      "reason": "Mixed explanatory/authority-consequence text remains visible rather than hiding information needed to approve a write."
+    },
+    {
+      "template": "inventory/lookup.html",
+      "reason": "Camera/manual fallback and errors remain visible rather than collapsing the interactive scanner."
+    },
+    {
+      "template": "inventory/item.html",
+      "reason": "Cost and waste qualifiers remain visible where shortening/collapsing them would impair cost interpretation."
+    }
+  ],
+  "pages": [
+    {
+      "template": "auth/forgot_password.html",
+      "audit_recommendation": "Password recovery compatibility",
+      "disposition": "updated",
+      "evidence": "Consistent 44px return action; honest unavailable recovery message retained.",
+      "validation": "Source/control/link/script contract; conditional/compatibility state not browser-certified in this pass"
+    },
+    {
+      "template": "auth/login.html",
+      "audit_recommendation": "Login",
+      "disposition": "updated",
+      "evidence": "Existing split identity/form preserved; shared control and keyboard-focus treatment applied to form panel.",
+      "validation": "Source/control/link/script contract; conditional/compatibility state not browser-certified in this pass"
+    },
+    {
+      "template": "auth/reset_password.html",
+      "audit_recommendation": "Reset compatibility",
+      "disposition": "already_aligned",
+      "evidence": "Inherits the unavailable-recovery screen; no reset workflow invented.",
+      "validation": "Source/control/link/script contract; conditional/compatibility state not browser-certified in this pass"
+    },
+    {
+      "template": "automatic_publishing.html",
+      "audit_recommendation": "Automatic Publishing Settings",
+      "disposition": "updated",
+      "evidence": "Existing enabled/paused state, scope, authority form and separate confirmations remain; explicit authority section added.",
+      "validation": "Representative desktop/mobile render + source/control/link/script contract"
+    },
+    {
+      "template": "collection_detail.html",
+      "audit_recommendation": "Collection detail",
+      "disposition": "updated",
+      "evidence": "Source/image facts consolidated; obsolete Woo label removed; non-healthy validation opens visibly; 44px filters and existing action destinations retained.",
+      "validation": "Representative desktop/mobile render + source/control/link/script contract"
+    },
+    {
+      "template": "collections.html",
+      "audit_recommendation": "Collections",
+      "disposition": "updated",
+      "evidence": "Square cards retained; icon counts retained; secondary GET filters/sorting disclosed, automatically open for active non-default choices.",
+      "validation": "Representative desktop/mobile render + source/control/link/script contract"
+    },
+    {
+      "template": "commerce_settings.html",
+      "audit_recommendation": "Connections",
+      "disposition": "updated",
+      "evidence": "Credential-method help separated from state/configuration; token-type, private-storage, deployment ownership and connection testing remain visible.",
+      "validation": "Representative desktop/mobile render + source/control/link/script contract"
+    },
+    {
+      "template": "customisation_invalid.html",
+      "audit_recommendation": "Invalid customisation",
+      "disposition": "updated",
+      "evidence": "Shared error/title surface; exact blocker, unchanged-source explanation and safe return remain.",
+      "validation": "Source/control/link/script contract; conditional/compatibility state not browser-certified in this pass"
+    },
+    {
+      "template": "customisation_templates.html",
+      "audit_recommendation": "Customer Customisation Templates",
+      "disposition": "updated",
+      "evidence": "Saved library and current unsaved draft visually distinguished; revision warnings and collapsed advanced JSON retained.",
+      "validation": "Representative desktop/mobile render + source/control/link/script contract"
+    },
+    {
+      "template": "dashboard.html",
+      "audit_recommendation": "Dashboard",
+      "disposition": "already_aligned",
+      "evidence": "Existing contrast, truthful recent Orders table and count destinations retained; independent safety/evidence qualifiers are not redundant and remain visible.",
+      "validation": "Representative desktop/mobile render + source/control/link/script contract"
+    },
+    {
+      "template": "edit_products.html",
+      "audit_recommendation": "Products",
+      "disposition": "already_aligned",
+      "evidence": "Approved grouped/mobile tables, forest group headers, scoped refresh labels and explicit publishing actions preserved.",
+      "validation": "Representative desktop/mobile render + source/control/link/script contract"
+    },
+    {
+      "template": "editor.html",
+      "audit_recommendation": "Legacy JSON editor",
+      "disposition": "already_aligned",
+      "evidence": "Compatibility fields, existing tabs and save actions preserved; shared screen control/card baseline retained, no workflow replacement.",
+      "validation": "Source/control/link/script contract; conditional/compatibility state not browser-certified in this pass"
+    },
+    {
+      "template": "image_preparation/direct_index.html",
+      "audit_recommendation": "Catalogue Intake landing",
+      "disposition": "updated",
+      "evidence": "Stage icons and forest-emphasised entry card; independent-stage wording, readiness and conflicts remain visible.",
+      "validation": "Representative desktop/mobile render + source/control/link/script contract"
+    },
+    {
+      "template": "image_preparation/direct_result.html",
+      "audit_recommendation": "Preparation result",
+      "disposition": "updated",
+      "evidence": "Actual outcome leads; operation identity secondary; installation/registration failure warnings and retry semantics unchanged.",
+      "validation": "Source/control/link/script contract; conditional/compatibility state not browser-certified in this pass"
+    },
+    {
+      "template": "image_preparation/direct_stage.html",
+      "audit_recommendation": "Grouping, folders, rename, metadata and handoff",
+      "disposition": "updated",
+      "evidence": "Source, stage settings/proposal and acceptance visibly separated; shared before/after table, collisions and exact acceptance fields retained.",
+      "validation": "Representative desktop/mobile render + source/control/link/script contract"
+    },
+    {
+      "template": "image_preparation/folders.html",
+      "audit_recommendation": "Historical Intake compatibility",
+      "disposition": "already_aligned",
+      "evidence": "Existing Folder Naming and Structure page retains current/proposed cards, original file-conflict/acceptance warnings and historical scope; shared card/control spacing only, no new sequence or resume behavior.",
+      "validation": "Source/control/link/script contract; conditional/compatibility state not browser-certified in this pass"
+    },
+    {
+      "template": "image_preparation/folders_edit.html",
+      "audit_recommendation": "Historical Intake compatibility",
+      "disposition": "already_aligned",
+      "evidence": "Existing Edit Folder Structure page retains current/proposed cards, original file-conflict/acceptance warnings and historical scope; shared card/control spacing only, no new sequence or resume behavior.",
+      "validation": "Source/control/link/script contract; conditional/compatibility state not browser-certified in this pass"
+    },
+    {
+      "template": "image_preparation/group.html",
+      "audit_recommendation": "Historical Intake compatibility",
+      "disposition": "already_aligned",
+      "evidence": "Existing Grouping preview page retains current/proposed cards, original file-conflict/acceptance warnings and historical scope; shared card/control spacing only, no new sequence or resume behavior.",
+      "validation": "Source/control/link/script contract; conditional/compatibility state not browser-certified in this pass"
+    },
+    {
+      "template": "image_preparation/handoff.html",
+      "audit_recommendation": "Historical Intake compatibility",
+      "disposition": "already_aligned",
+      "evidence": "Existing Catalogue Handoff page retains current/proposed cards, original file-conflict/acceptance warnings and historical scope; shared card/control spacing only, no new sequence or resume behavior.",
+      "validation": "Source/control/link/script contract; conditional/compatibility state not browser-certified in this pass"
+    },
+    {
+      "template": "image_preparation/handoff_history.html",
+      "audit_recommendation": "Historical Intake compatibility",
+      "disposition": "already_aligned",
+      "evidence": "Existing {{ 'Catalogue Destination' if catalogue_open else 'Review Handoff' }} page retains current/proposed cards, original file-conflict/acceptance warnings and historical scope; shared card/control spacing only, no new sequence or resume behavior.",
+      "validation": "Source/control/link/script contract; conditional/compatibility state not browser-certified in this pass"
+    },
+    {
+      "template": "image_preparation/handoff_review.html",
+      "audit_recommendation": "Historical Intake compatibility",
+      "disposition": "already_aligned",
+      "evidence": "Existing Final Validation page retains current/proposed cards, original file-conflict/acceptance warnings and historical scope; shared card/control spacing only, no new sequence or resume behavior.",
+      "validation": "Source/control/link/script contract; conditional/compatibility state not browser-certified in this pass"
+    },
+    {
+      "template": "image_preparation/import_structured.html",
+      "audit_recommendation": "Historical Intake compatibility",
+      "disposition": "already_aligned",
+      "evidence": "Existing Import Existing Structured Folder page retains current/proposed cards, original file-conflict/acceptance warnings and historical scope; shared card/control spacing only, no new sequence or resume behavior.",
+      "validation": "Source/control/link/script contract; conditional/compatibility state not browser-certified in this pass"
+    },
+    {
+      "template": "image_preparation/index.html",
+      "audit_recommendation": "Historical Intake compatibility",
+      "disposition": "already_aligned",
+      "evidence": "Existing Catalogue Intake page retains current/proposed cards, original file-conflict/acceptance warnings and historical scope; shared card/control spacing only, no new sequence or resume behavior.",
+      "validation": "Source/control/link/script contract; conditional/compatibility state not browser-certified in this pass"
+    },
+    {
+      "template": "image_preparation/metadata.html",
+      "audit_recommendation": "Historical Intake compatibility",
+      "disposition": "already_aligned",
+      "evidence": "Existing Prepared Metadata Builder page retains current/proposed cards, original file-conflict/acceptance warnings and historical scope; shared card/control spacing only, no new sequence or resume behavior.",
+      "validation": "Source/control/link/script contract; conditional/compatibility state not browser-certified in this pass"
+    },
+    {
+      "template": "image_preparation/metadata_edit.html",
+      "audit_recommendation": "Historical Intake compatibility",
+      "disposition": "already_aligned",
+      "evidence": "Existing {{ 'Edit' if preview and preview.existing else 'Create' }} Product Metadata page retains current/proposed cards, original file-conflict/acceptance warnings and historical scope; shared card/control spacing only, no new sequence or resume behavior.",
+      "validation": "Source/control/link/script contract; conditional/compatibility state not browser-certified in this pass"
+    },
+    {
+      "template": "image_preparation/preparation_result.html",
+      "audit_recommendation": "Preparation receipt",
+      "disposition": "already_aligned",
+      "evidence": "Outcome, partial completed changes, retained originals and next tool already visible in white receipt panels; no success inferred from colour.",
+      "validation": "Source/control/link/script contract; conditional/compatibility state not browser-certified in this pass"
+    },
+    {
+      "template": "image_preparation/rename.html",
+      "audit_recommendation": "Historical Intake compatibility",
+      "disposition": "already_aligned",
+      "evidence": "Existing Rename Images page retains current/proposed cards, original file-conflict/acceptance warnings and historical scope; shared card/control spacing only, no new sequence or resume behavior.",
+      "validation": "Source/control/link/script contract; conditional/compatibility state not browser-certified in this pass"
+    },
+    {
+      "template": "inventory/batch.html",
+      "audit_recommendation": "Batch detail",
+      "disposition": "updated",
+      "evidence": "Status/planned/available output facts emphasised; existing state-dependent completion/removal action retained.",
+      "validation": "Representative desktop/mobile render + source/control/link/script contract"
+    },
+    {
+      "template": "inventory/batch_label.html",
+      "audit_recommendation": "Batch Labels",
+      "disposition": "protected",
+      "evidence": "Original print dimensions, encoding and batch identity untouched.",
+      "validation": "Print rendering/geometry comparison + exact source hash"
+    },
+    {
+      "template": "inventory/batch_operation.html",
+      "audit_recommendation": "Batch completion/removal",
+      "disposition": "already_aligned",
+      "evidence": "Existing review/confirm panels and actual materials table retained; accepted output, consumption and stock constraints unchanged.",
+      "validation": "Representative desktop/mobile render + source/control/link/script contract"
+    },
+    {
+      "template": "inventory/blocked.html",
+      "audit_recommendation": "Blocked stock action",
+      "disposition": "already_aligned",
+      "evidence": "Existing explicit failure and safe fresh-preview action retained; no automatic retry or changed transaction.",
+      "validation": "Source/control/link/script contract; conditional/compatibility state not browser-certified in this pass"
+    },
+    {
+      "template": "inventory/bom_planner.html",
+      "audit_recommendation": "Standalone and loaded BOM",
+      "disposition": "updated",
+      "evidence": "Known profit/loss has correct contrast; chosen-price facts emphasised; loaded product/SKU, independent-copy notice, advisory prices, cost tables and calculations retained.",
+      "validation": "Representative desktop/mobile render + source/control/link/script contract"
+    },
+    {
+      "template": "inventory/component_group.html",
+      "audit_recommendation": "Manufactured Component Group",
+      "disposition": "already_aligned",
+      "evidence": "Existing shared settings, component table and separate-component consequence retained; standard panel/legend hierarchy applies.",
+      "validation": "Representative desktop/mobile render + source/control/link/script contract"
+    },
+    {
+      "template": "inventory/costing_settings.html",
+      "audit_recommendation": "Production & Costing Settings",
+      "disposition": "already_aligned",
+      "evidence": "Existing channel defaults/fees, costing defaults, equipment and payment profile sections already separate; calculation and unknown-versus-zero qualifiers retained.",
+      "validation": "Representative desktop/mobile render + source/control/link/script contract"
+    },
+    {
+      "template": "inventory/create_batches.html",
+      "audit_recommendation": "Batch Planning",
+      "disposition": "already_aligned",
+      "evidence": "Existing create-label form separate from recommendation table; planned-not-stock context and recipe estimates retained.",
+      "validation": "Representative desktop/mobile render + source/control/link/script contract"
+    },
+    {
+      "template": "inventory/edit_item.html",
+      "audit_recommendation": "Add/Edit inventory items",
+      "disposition": "already_aligned",
+      "evidence": "Existing identity/storage, purchase, specifications and recipe fieldsets already separate; same fields, barcode consequences, photo preview and save/cancel retained.",
+      "validation": "Representative desktop/mobile render + source/control/link/script contract"
+    },
+    {
+      "template": "inventory/edit_location.html",
+      "audit_recommendation": "Location editor",
+      "disposition": "already_aligned",
+      "evidence": "Existing standard form with parent/barcode controls and unchanged submission.",
+      "validation": "Representative desktop/mobile render + source/control/link/script contract"
+    },
+    {
+      "template": "inventory/history.html",
+      "audit_recommendation": "Stock History",
+      "disposition": "already_aligned",
+      "evidence": "Existing forest filters, item/action/time/receipt comparisons preserved with shared spacing and controls.",
+      "validation": "Representative desktop/mobile render + source/control/link/script contract"
+    },
+    {
+      "template": "inventory/home.html",
+      "audit_recommendation": "Production reference",
+      "disposition": "protected",
+      "evidence": "Unchanged approved landing: three forest priority cards, white supporting tiles, gold/task icons and all original destinations.",
+      "validation": "Representative desktop/mobile render + source/control/link/script contract"
+    },
+    {
+      "template": "inventory/item.html",
+      "audit_recommendation": "Material / purchased / manufactured detail",
+      "disposition": "updated",
+      "evidence": "Stock/purchase/recipe/specifications retain all facts; Edit, Stock Card and History lead, labels/maintenance form a separate visible group; full costing tables and waste qualifiers retained.",
+      "validation": "Representative desktop/mobile render + source/control/link/script contract"
+    },
+    {
+      "template": "inventory/items.html",
+      "audit_recommendation": "Materials, Components and Inventory Catalogue",
+      "disposition": "protected",
+      "evidence": "Protected square contained image cards, purchased/manufactured and stock facts, toolbar and existing catalogue/list distinction.",
+      "validation": "Representative desktop/mobile render + source/control/link/script contract"
+    },
+    {
+      "template": "inventory/label.html",
+      "audit_recommendation": "Barcode Labels",
+      "disposition": "protected",
+      "evidence": "Original screen/print label dimensions, controls and encoding untouched.",
+      "validation": "Print rendering/geometry comparison + exact source hash"
+    },
+    {
+      "template": "inventory/location.html",
+      "audit_recommendation": "Location detail",
+      "disposition": "updated",
+      "evidence": "Held stock remains primary; child locations now supporting link cards; built-in versus named Unassigned warning retained.",
+      "validation": "Representative desktop/mobile render + source/control/link/script contract"
+    },
+    {
+      "template": "inventory/locations.html",
+      "audit_recommendation": "Locations list",
+      "disposition": "already_aligned",
+      "evidence": "Existing forest filter bar, location/barcode identity and row actions retained; no new image cards.",
+      "validation": "Representative desktop/mobile render + source/control/link/script contract"
+    },
+    {
+      "template": "inventory/lookup.html",
+      "audit_recommendation": "Scan / Look up",
+      "disposition": "already_aligned",
+      "evidence": "Primary lookup/camera/manual fallback already clear; HTTPS and camera diagnostics unchanged; no hiding interactive scanner region.",
+      "validation": "Representative desktop/mobile render + source/control/link/script contract"
+    },
+    {
+      "template": "inventory/preview.html",
+      "audit_recommendation": "Transaction Review",
+      "disposition": "updated",
+      "evidence": "Expected/counted/difference facts emphasised; before/after movements, no-stock-changed qualifier, destination warnings and confirmation intact.",
+      "validation": "Representative desktop/mobile render + source/control/link/script contract"
+    },
+    {
+      "template": "inventory/retired_bundle.html",
+      "audit_recommendation": "Retained scenario",
+      "disposition": "already_aligned",
+      "evidence": "Historical label and original data remain accessible; no operational replacement or conversion invented.",
+      "validation": "Source/control/link/script contract; conditional/compatibility state not browser-certified in this pass"
+    },
+    {
+      "template": "inventory/stock_card.html",
+      "audit_recommendation": "Stock Cards",
+      "disposition": "protected",
+      "evidence": "Original stock-card layout, image, dimensions, barcode and warning geometry untouched.",
+      "validation": "Print rendering/geometry comparison + exact source hash"
+    },
+    {
+      "template": "inventory/transaction.html",
+      "audit_recommendation": "Transaction Receipt",
+      "disposition": "updated",
+      "evidence": "Immutable facts/movement rows retained; receipt technical identity secondary and accessible; reversal destination unchanged.",
+      "validation": "Representative desktop/mobile render + source/control/link/script contract"
+    },
+    {
+      "template": "inventory/upload_error.html",
+      "audit_recommendation": "Upload Error",
+      "disposition": "updated",
+      "evidence": "Shared error/title hierarchy; previous saved record/image unchanged notice and safe catalogue return retained.",
+      "validation": "Source/control/link/script contract; conditional/compatibility state not browser-certified in this pass"
+    },
+    {
+      "template": "inventory/workflow.html",
+      "audit_recommendation": "Receive / production / move / count / opening / use",
+      "disposition": "already_aligned",
+      "evidence": "Existing item, quantity, source/destination and review fieldsets preserved and consistently titled; source/destination labels and distinct output/actual-material sections retained; all verification/reason controls unchanged.",
+      "validation": "Source/control/link/script contract; conditional/compatibility state not browser-certified in this pass"
+    },
+    {
+      "template": "metadata_editor.html",
+      "audit_recommendation": "Shared and Override editors",
+      "disposition": "updated",
+      "evidence": "Existing section/save/inheritance/BOM arrangement preserved; 44px controls, known profit hierarchy and shared warnings retained; no collapse of editable or blocking regions.",
+      "validation": "Representative desktop/mobile render + source/control/link/script contract"
+    },
+    {
+      "template": "metadata_reference.html",
+      "audit_recommendation": "Metadata Reference",
+      "disposition": "updated",
+      "evidence": "Section anchors, primary reference table header and white code examples; existing example loader and field data unchanged.",
+      "validation": "Representative desktop/mobile render + source/control/link/script contract"
+    },
+    {
+      "template": "operation_detail.html",
+      "audit_recommendation": "Operation detail",
+      "disposition": "updated",
+      "evidence": "Outcome/recovery and cancellation warning visible; optional ownership explanation disclosed; live progress and logs remain visible to preserve polling/follow behavior.",
+      "validation": "Representative desktop/mobile render + source/control/link/script contract"
+    },
+    {
+      "template": "operation_issues.html",
+      "audit_recommendation": "Current Issues / Recovery / Historical Review",
+      "disposition": "updated",
+      "evidence": "Causes, resolution and unresolved-scope warnings remain visible; technical identity secondary; counting distinctions and actions preserved.",
+      "validation": "Representative desktop/mobile render + source/control/link/script contract"
+    },
+    {
+      "template": "operations.html",
+      "audit_recommendation": "Event History",
+      "disposition": "already_aligned",
+      "evidence": "Existing separate task-run and operation sections, filters, historical outcomes and scan/publish links retained; history not reclassified as current failures.",
+      "validation": "Representative desktop/mobile render + source/control/link/script contract"
+    },
+    {
+      "template": "order_work/detail.html",
+      "audit_recommendation": "Order Fulfilment detail",
+      "disposition": "already_aligned",
+      "evidence": "Customer/delivery, proof, picking/production, shortages and unresolved matching remain available; standard section/action styling only.",
+      "validation": "Source/control/link/script contract; conditional/compatibility state not browser-certified in this pass"
+    },
+    {
+      "template": "order_work/index.html",
+      "audit_recommendation": "Order Fulfilment list",
+      "disposition": "already_aligned",
+      "evidence": "Existing lookup, camera/manual fallback, order table and truthful empty row retained.",
+      "validation": "Representative desktop/mobile render + source/control/link/script contract"
+    },
+    {
+      "template": "order_work/replenishment.html",
+      "audit_recommendation": "Stock & Replenishment",
+      "disposition": "updated",
+      "evidence": "Existing six counts/filter links; selected filter identified; nonzero low/out counts amber/red; stock/reservations/demand/plans table unchanged.",
+      "validation": "Representative desktop/mobile render + source/control/link/script contract"
+    },
+    {
+      "template": "order_work/sheet.html",
+      "audit_recommendation": "Printable order/picking sheet",
+      "disposition": "protected",
+      "evidence": "Original print-specific layout and geometry untouched; no coloured print surfaces.",
+      "validation": "Source/control/link/script contract; conditional/compatibility state not browser-certified in this pass"
+    },
+    {
+      "template": "order_work/webhooks.html",
+      "audit_recommendation": "Shopify Webhooks",
+      "disposition": "already_aligned",
+      "evidence": "Existing receiver/subscription health, configuration and diagnostics sections retained; public URL/secret/signature/status projection warnings not hidden.",
+      "validation": "Representative desktop/mobile render + source/control/link/script contract"
+    },
+    {
+      "template": "orders/detail.html",
+      "audit_recommendation": "Order detail",
+      "disposition": "already_aligned",
+      "evidence": "Existing fulfilment heading action and customer/delivery/purchase cards retained; personalisations stay attached to lines and technical snapshots remain secondary.",
+      "validation": "Source/control/link/script contract; conditional/compatibility state not browser-certified in this pass"
+    },
+    {
+      "template": "orders/index.html",
+      "audit_recommendation": "Orders and Shopify Orders Settings",
+      "disposition": "already_aligned",
+      "evidence": "Existing order table/filter form and repair disclosure retained; sync/reconciliation warnings and test-order inventory consequences visible.",
+      "validation": "Representative desktop/mobile render + source/control/link/script contract"
+    },
+    {
+      "template": "packaging/edit.html",
+      "audit_recommendation": "Add/Edit Shipping Package",
+      "disposition": "updated",
+      "evidence": "Dimensions/weight and Shopify ID sections clearly headed; internal/purchase options already secondary; original package type hooks, fit and ID verification warnings retained.",
+      "validation": "Representative desktop/mobile render + source/control/link/script contract"
+    },
+    {
+      "template": "packaging/index.html",
+      "audit_recommendation": "Shipping Packages",
+      "disposition": "already_aligned",
+      "evidence": "Existing filter/table/actions and Royal Mail help retained; stale-source/readiness and unverified-ID warnings remain visible.",
+      "validation": "Representative desktop/mobile render + source/control/link/script contract"
+    },
+    {
+      "template": "packaging/usage.html",
+      "audit_recommendation": "Package Usage",
+      "disposition": "updated",
+      "evidence": "Assignments lead; clear existing edit/return links; archive is supporting, with original dependent-count and confirmation hooks.",
+      "validation": "Source/control/link/script contract; conditional/compatibility state not browser-certified in this pass"
+    },
+    {
+      "template": "planned.html",
+      "audit_recommendation": "Planned features",
+      "disposition": "updated",
+      "evidence": "Neutral Planned badge on existing feature panel; no unavailable workflow presented as operational.",
+      "validation": "Source/control/link/script contract; conditional/compatibility state not browser-certified in this pass"
+    },
+    {
+      "template": "product_detail.html",
+      "audit_recommendation": "Product detail",
+      "disposition": "already_aligned",
+      "evidence": "Existing identity/thumbnail/current state/Review & Sync summary already first; source comparisons and technical details secondary; effective tables/variation imagery preserved.",
+      "validation": "Representative desktop/mobile render + source/control/link/script contract"
+    },
+    {
+      "template": "promotions/edit.html",
+      "audit_recommendation": "Promotion editor",
+      "disposition": "already_aligned",
+      "evidence": "Existing offer, dates, quantity tiers, qualifying/excluded/reward groups and combinations already separate; type/eligibility JS and uncertainty warnings unchanged.",
+      "validation": "Representative desktop/mobile render + source/control/link/script contract"
+    },
+    {
+      "template": "promotions/index.html",
+      "audit_recommendation": "Promotions list",
+      "disposition": "already_aligned",
+      "evidence": "Existing saved-plan table, create action and local-not-live warning retained; scope and contribution labels not reinterpreted.",
+      "validation": "Representative desktop/mobile render + source/control/link/script contract"
+    },
+    {
+      "template": "promotions/review.html",
+      "audit_recommendation": "Promotion review / profitability",
+      "disposition": "updated",
+      "evidence": "Existing scope counts now concise summary cards; price/cost/contribution table and uncertainty/loss/manual-publication warnings retained.",
+      "validation": "Representative desktop/mobile render + source/control/link/script contract"
+    },
+    {
+      "template": "publishing_events.html",
+      "audit_recommendation": "Publishing Event History / detail",
+      "disposition": "updated",
+      "evidence": "Full-width shared history table; actual outcome/product/time leads; complete original receipt and verification qualifiers retained.",
+      "validation": "Representative desktop/mobile render + source/control/link/script contract"
+    },
+    {
+      "template": "publishing_queue.html",
+      "audit_recommendation": "Publishing Queue",
+      "disposition": "updated",
+      "evidence": "Full-width shared table/header; unchanged filters, reasons, safe next actions and uncertain/recovery distinctions.",
+      "validation": "Representative desktop/mobile render + source/control/link/script contract"
+    },
+    {
+      "template": "publishing_scan.html",
+      "audit_recommendation": "Collection Scan Evidence",
+      "disposition": "already_aligned",
+      "evidence": "Affected product, source checkpoint and scan/automatic-write consequences remain visible; mixed safety/authority explanation not hidden.",
+      "validation": "Representative desktop/mobile render + source/control/link/script contract"
+    },
+    {
+      "template": "relationships.html",
+      "audit_recommendation": "Relationships",
+      "disposition": "updated",
+      "evidence": "Existing table and forest filters preserved; current local-versus-publication introduction replaces outdated platform-only phrasing; broken target warnings retained.",
+      "validation": "Representative desktop/mobile render + source/control/link/script contract"
+    },
+    {
+      "template": "relationships_mutual.html",
+      "audit_recommendation": "Mutual Cross-Sell Family",
+      "disposition": "updated",
+      "evidence": "Selection, proposal and explicit confirmation headings; optional transaction mechanics disclosed; same acknowledgement and JS selectors.",
+      "validation": "Representative desktop/mobile render + source/control/link/script contract"
+    },
+    {
+      "template": "scanner.html",
+      "audit_recommendation": "Scanner / initial reconstruction",
+      "disposition": "updated",
+      "evidence": "Meaningful append/update/full icons; existing selected-mode emphasis and readiness retained; reconstruction/full-scan scope and all confirmations unchanged.",
+      "validation": "Representative desktop/mobile render + source/control/link/script contract"
+    },
+    {
+      "template": "scheduled_task_history.html",
+      "audit_recommendation": "Task History / Run detail",
+      "disposition": "already_aligned",
+      "evidence": "Existing progress, final outcome and raw checkpoint/evidence sections separate; polling nodes remain visible and unchanged.",
+      "validation": "Source/control/link/script contract; conditional/compatibility state not browser-certified in this pass"
+    },
+    {
+      "template": "scheduled_tasks.html",
+      "audit_recommendation": "Scheduled Tasks",
+      "disposition": "already_aligned",
+      "evidence": "Enabled/interval visually separate inside original per-task form; independent Save, prerequisites, unsaved state, activity and technical UTC details retained.",
+      "validation": "Representative desktop/mobile render + source/control/link/script contract"
+    },
+    {
+      "template": "settings.html",
+      "audit_recommendation": "Main Settings",
+      "disposition": "updated",
+      "evidence": "Overview first; configuration groups disclosed with Missing groups initially open; repeated where-to-change values consolidated without losing unique instructions; image-storage copy corrected.",
+      "validation": "Representative desktop/mobile render + source/control/link/script contract"
+    },
+    {
+      "template": "setup/initial_settings.html",
+      "audit_recommendation": "Deployment Readiness",
+      "disposition": "updated",
+      "evidence": "Existing readiness grouping and next-step actions retained; obsolete publishing-unavailable claim corrected without granting authority; all identity/storage/isolation blockers visible.",
+      "validation": "Source/control/link/script contract; conditional/compatibility state not browser-certified in this pass"
+    },
+    {
+      "template": "setup/setup.html",
+      "audit_recommendation": "Create Administrator",
+      "disposition": "updated",
+      "evidence": "Existing Login-like form rhythm preserved; consistent focus/controls and accurate separate publishing authority copy; setup requirements unchanged.",
+      "validation": "Source/control/link/script contract; conditional/compatibility state not browser-certified in this pass"
+    },
+    {
+      "template": "shopify_delete.html",
+      "audit_recommendation": "Delete from Shopify",
+      "disposition": "already_aligned",
+      "evidence": "Full destructive text, exact SKU and acknowledgement retained; no green/icon-only destructive action.",
+      "validation": "Source/control/link/script contract; conditional/compatibility state not browser-certified in this pass"
+    },
+    {
+      "template": "shopify_discovery.html",
+      "audit_recommendation": "Catalogue Discovery",
+      "disposition": "updated",
+      "evidence": "Optional coverage explanation disclosed; bounded read scope, next-page controls, duplicate/similar-title/adoption warnings remain visible.",
+      "validation": "Representative desktop/mobile render + source/control/link/script contract"
+    },
+    {
+      "template": "shopify_draft_identity.html",
+      "audit_recommendation": "Shopify Identity / History",
+      "disposition": "already_aligned",
+      "evidence": "Existing actual retained state/next safe read action first, complete receipts and technical IDs in existing details; no recovery automation added.",
+      "validation": "Representative desktop/mobile render + source/control/link/script contract"
+    },
+    {
+      "template": "shopify_drafts.html",
+      "audit_recommendation": "Review Shopify Changes",
+      "disposition": "already_aligned",
+      "evidence": "Existing proposed changes/blockers first, matching/technical evidence secondary, explicit signed approval and all 15 scopes/details preserved.",
+      "validation": "Representative desktop/mobile render + source/control/link/script contract"
+    },
+    {
+      "template": "shopify_native_dimensions.html",
+      "audit_recommendation": "Native Packed Dimensions",
+      "disposition": "already_aligned",
+      "evidence": "Existing local-versus-readback evidence and narrow reviewed form retained; no packing/calculation/schema change.",
+      "validation": "Source/control/link/script contract; conditional/compatibility state not browser-certified in this pass"
+    },
+    {
+      "template": "shopify_package_correction.html",
+      "audit_recommendation": "Package Correction",
+      "disposition": "already_aligned",
+      "evidence": "Existing old/new assignment, narrow approval and prior-protected-issue warnings retained.",
+      "validation": "Source/control/link/script contract; conditional/compatibility state not browser-certified in this pass"
+    },
+    {
+      "template": "shopify_stage_review.html",
+      "audit_recommendation": "Publication / Sale review",
+      "disposition": "already_aligned",
+      "evidence": "Existing current/proposed lifecycle/channels or regular/sale/expiry values explicit; all discovered memberships, timing/authority warnings and acknowledgements preserved.",
+      "validation": "Source/control/link/script contract; conditional/compatibility state not browser-certified in this pass"
+    },
+    {
+      "template": "system_status.html",
+      "audit_recommendation": "System Status",
+      "disposition": "updated",
+      "evidence": "Compact runtime/environment/scanner overview before original evidence tables; unknown evidence remains neutral rather than a confirmed failure.",
+      "validation": "Representative desktop/mobile render + source/control/link/script contract"
+    },
+    {
+      "template": "system_tasks.html",
+      "audit_recommendation": "Tasks overview",
+      "disposition": "already_aligned",
+      "evidence": "Existing task table, separate enabled/running/outcome labels, configuration/history links and accessible Run Now retained.",
+      "validation": "Representative desktop/mobile render + source/control/link/script contract"
+    },
+    {
+      "template": "taxonomy/advanced.html",
+      "audit_recommendation": "Advanced Registry JSON",
+      "disposition": "already_aligned",
+      "evidence": "Existing technical editor toolbar, find/format/validation feedback and signed review retained; shared spacing/44px fields.",
+      "validation": "Representative desktop/mobile render + source/control/link/script contract"
+    },
+    {
+      "template": "taxonomy/attribute_identity.html",
+      "audit_recommendation": "Informational Attribute Identity",
+      "disposition": "already_aligned",
+      "evidence": "Local/source identity and retained remote verification remain distinct; existing read-only reconcile and advanced evidence retained.",
+      "validation": "Source/control/link/script contract; conditional/compatibility state not browser-certified in this pass"
+    },
+    {
+      "template": "taxonomy/edit.html",
+      "audit_recommendation": "Taxonomy Add/Edit",
+      "disposition": "updated",
+      "evidence": "Identity/lifecycle and storefront role/presentation/compatibility sections clearer; square collection image preview; all fields and removal consequences retained.",
+      "validation": "Representative desktop/mobile render + source/control/link/script contract"
+    },
+    {
+      "template": "taxonomy/error.html",
+      "audit_recommendation": "Registry error",
+      "disposition": "already_aligned",
+      "evidence": "Existing failure, retained unsaved source and safe fresh-review guidance remain visible; no retry or vocabulary loss.",
+      "validation": "Source/control/link/script contract; conditional/compatibility state not browser-certified in this pass"
+    },
+    {
+      "template": "taxonomy/import.html",
+      "audit_recommendation": "Bootstrap Import",
+      "disposition": "already_aligned",
+      "evidence": "Existing source-upload/review scope and explicit confirmation retained; no automatic installation/adoption.",
+      "validation": "Source/control/link/script contract; conditional/compatibility state not browser-certified in this pass"
+    },
+    {
+      "template": "taxonomy/index.html",
+      "audit_recommendation": "Taxonomy compatibility index",
+      "disposition": "already_aligned",
+      "evidence": "Inherits current workspace; no parallel taxonomy workflow introduced.",
+      "validation": "Source/control/link/script contract; conditional/compatibility state not browser-certified in this pass"
+    },
+    {
+      "template": "taxonomy/review.html",
+      "audit_recommendation": "Registry Change Review",
+      "disposition": "updated",
+      "evidence": "Current/proposed documents share a responsive comparison group; exact proposal and replacement/removal warnings and confirmation preserved.",
+      "validation": "Source/control/link/script contract; conditional/compatibility state not browser-certified in this pass"
+    },
+    {
+      "template": "taxonomy/shopify.html",
+      "audit_recommendation": "Taxonomy Shopify compatibility",
+      "disposition": "already_aligned",
+      "evidence": "Current mapping workspace inherited; no new registration or authority behavior.",
+      "validation": "Source/control/link/script contract; conditional/compatibility state not browser-certified in this pass"
+    },
+    {
+      "template": "taxonomy/sync.html",
+      "audit_recommendation": "Legacy Woo Taxonomy Sync",
+      "disposition": "already_aligned",
+      "evidence": "Existing local/saved/proposed grouping and reviewed controls retained; shared spacing only, compatibility scope unchanged.",
+      "validation": "Source/control/link/script contract; conditional/compatibility state not browser-certified in this pass"
+    },
+    {
+      "template": "taxonomy/sync_result.html",
+      "audit_recommendation": "Legacy taxonomy result",
+      "disposition": "already_aligned",
+      "evidence": "Original per-item success/failure/uncertainty and regenerate-preview guidance retained; no historical result reclassified.",
+      "validation": "Source/control/link/script contract; conditional/compatibility state not browser-certified in this pass"
+    },
+    {
+      "template": "taxonomy/sync_review.html",
+      "audit_recommendation": "Legacy taxonomy confirmation",
+      "disposition": "already_aligned",
+      "evidence": "Exact selected actions, IDs, signature and acknowledgement preserved; shared white review surfaces.",
+      "validation": "Source/control/link/script contract; conditional/compatibility state not browser-certified in this pass"
+    },
+    {
+      "template": "taxonomy/variation_proposal.html",
+      "audit_recommendation": "Variation Taxonomy Proposal",
+      "disposition": "already_aligned",
+      "evidence": "Existing proposed attribute/term groups and affected-child context retained; all identity/compatibility and save acknowledgements preserved.",
+      "validation": "Source/control/link/script contract; conditional/compatibility state not browser-certified in this pass"
+    },
+    {
+      "template": "taxonomy/workspace.html",
+      "audit_recommendation": "Taxonomy categories/collections/attributes/navigation/mapping",
+      "disposition": "updated",
+      "evidence": "Icon counts retained; existing collection images shown beside definitions, tags separated; registry issues initially open; no registration or publication change.",
+      "validation": "Representative desktop/mobile render + source/control/link/script contract"
+    },
+    {
+      "template": "woo_sync.html",
+      "audit_recommendation": "Legacy Woo Product Sync",
+      "disposition": "already_aligned",
+      "evidence": "Existing local identity, remote comparison and two-pass publishing controls retained; no Shopify/legacy workflow conflation.",
+      "validation": "Source/control/link/script contract; conditional/compatibility state not browser-certified in this pass"
+    },
+    {
+      "template": "woocommerce.html",
+      "audit_recommendation": "Legacy Woo compatibility",
+      "disposition": "already_aligned",
+      "evidence": "Existing WooCommerce Connection screen retains platform-specific read/review/approval actions, stale/uncertain-write warnings and original receipts; shared spacing/control treatment only.",
+      "validation": "Source/control/link/script contract; conditional/compatibility state not browser-certified in this pass"
+    },
+    {
+      "template": "woocommerce_link_candidate_review.html",
+      "audit_recommendation": "Legacy Woo compatibility",
+      "disposition": "already_aligned",
+      "evidence": "Existing Review &amp; Link screen retains platform-specific read/review/approval actions, stale/uncertain-write warnings and original receipts; shared spacing/control treatment only.",
+      "validation": "Source/control/link/script contract; conditional/compatibility state not browser-certified in this pass"
+    },
+    {
+      "template": "woocommerce_preview.html",
+      "audit_recommendation": "Legacy Woo compatibility",
+      "disposition": "already_aligned",
+      "evidence": "Existing Build Publish Preview screen retains platform-specific read/review/approval actions, stale/uncertain-write warnings and original receipts; shared spacing/control treatment only.",
+      "validation": "Source/control/link/script contract; conditional/compatibility state not browser-certified in this pass"
+    },
+    {
+      "template": "woocommerce_preview_blocked.html",
+      "audit_recommendation": "Legacy Woo compatibility",
+      "disposition": "already_aligned",
+      "evidence": "Existing Publishing prerequisites need attention screen retains platform-specific read/review/approval actions, stale/uncertain-write warnings and original receipts; shared spacing/control treatment only.",
+      "validation": "Source/control/link/script contract; conditional/compatibility state not browser-certified in this pass"
+    },
+    {
+      "template": "woocommerce_preview_estimate.html",
+      "audit_recommendation": "Legacy Woo compatibility",
+      "disposition": "already_aligned",
+      "evidence": "Existing Confirm Preview Scope screen retains platform-specific read/review/approval actions, stale/uncertain-write warnings and original receipts; shared spacing/control treatment only.",
+      "validation": "Source/control/link/script contract; conditional/compatibility state not browser-certified in this pass"
+    },
+    {
+      "template": "woocommerce_preview_operation.html",
+      "audit_recommendation": "Legacy Woo compatibility",
+      "disposition": "already_aligned",
+      "evidence": "Existing Publish Plan screen retains platform-specific read/review/approval actions, stale/uncertain-write warnings and original receipts; shared spacing/control treatment only.",
+      "validation": "Source/control/link/script contract; conditional/compatibility state not browser-certified in this pass"
+    },
+    {
+      "template": "woocommerce_preview_product.html",
+      "audit_recommendation": "Legacy Woo compatibility",
+      "disposition": "already_aligned",
+      "evidence": "Existing {{ product_plan.title }} screen retains platform-specific read/review/approval actions, stale/uncertain-write warnings and original receipts; shared spacing/control treatment only.",
+      "validation": "Source/control/link/script contract; conditional/compatibility state not browser-certified in this pass"
+    },
+    {
+      "template": "woocommerce_publish_confirm.html",
+      "audit_recommendation": "Legacy Woo compatibility",
+      "disposition": "already_aligned",
+      "evidence": "Existing Review Final Confirmation screen retains platform-specific read/review/approval actions, stale/uncertain-write warnings and original receipts; shared spacing/control treatment only.",
+      "validation": "Source/control/link/script contract; conditional/compatibility state not browser-certified in this pass"
+    },
+    {
+      "template": "woocommerce_unlink_review.html",
+      "audit_recommendation": "Legacy Woo compatibility",
+      "disposition": "already_aligned",
+      "evidence": "Existing Unlink from WooCommerce screen retains platform-specific read/review/approval actions, stale/uncertain-write warnings and original receipts; shared spacing/control treatment only.",
+      "validation": "Source/control/link/script contract; conditional/compatibility state not browser-certified in this pass"
+    }
+  ]
+}

@@ -1,4 +1,5 @@
 {% extends 'promotions/base.html' %}
+{% from 'includes/summary.html' import summary_card %}
 {% block promotions %}
 <section class="table-panel">
   <header class="table-panel-header"><h2>Saved plan: {{ d.name }}</h2></header>
@@ -6,7 +7,7 @@
     {% if d.description %}<p>{{ d.description }}</p>{% endif %}
     <p>{{ kinds[d.kind] }} · {{ d.method|title }}{% if d.code %} ({{ d.code }}){% endif %} · {{ d.scope|title }} scope · Local {{ d.intent|title }}.</p>
     <p>Planned dates (UK): {{ uk(d.starts) or 'Not set' }} → {{ uk(d.ends) or 'No end' }}. These dates do not schedule Shopify.</p>
-    <p>Included selections: {{ d.targets|length }} · Exclusions: {{ d.exclusions|default([])|length }} · Resolved variants: {{ rows|length }}.</p>
+    <section class="collection-summary-grid" aria-label="Promotion planning scope">{{ summary_card('Included selections',d.targets|length,'collection',primary=True) }}{{ summary_card('Exclusions',d.exclusions|default([])|length,'minus-circle') }}{{ summary_card('Resolved variants',rows|length,'layers') }}</section>
     {% if error %}<p class="alert alert-warning" role="alert">Eligibility needs attention: {{ error }}</p>{% endif %}
     {% if included_labels %}<details><summary>Included collections, products and variants</summary><ul>{% for label in included_labels %}<li>{{ label }}</li>{% endfor %}</ul></details>{% endif %}
     {% if excluded_labels %}<details><summary>Excluded products and variants</summary><ul>{% for label in excluded_labels %}<li>{{ label }}</li>{% endfor %}</ul></details>{% endif %}

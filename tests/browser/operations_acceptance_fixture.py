@@ -37,7 +37,7 @@ with app.app_context():
         op=CatalogueOperation(id=f'fixture-event-{i}',operation_type='shopify_draft_publish',status='succeeded' if i%3 else 'partial',
             recovery_state='none' if i%3 else 'review_required',started_at=stamp,finished_at=stamp+timedelta(seconds=2),
             scope=json.dumps({'product_id':p.id,'sku':p.sku,'fixture_only':True,'automatic_publishing':{'trigger':'hourly'},
-                'shopify_discord_events':{'verified_success':{'state':'sent'}}}))
+                'shopify_discord_events':{'verified_success':{'state':'sent','attempts':1}}}))
         db.session.add(op)
         db.session.add(ShopifyPublishJob(product_id=p.id,source_identity=p.source_relpath,requested_revision='unscanned',
             trigger='bootstrap',state='attention',next_attempt=stamp,updated_at=stamp,

@@ -3,7 +3,7 @@
 {% block content %}
 <header class="page-header"><div><h1 class="page-title">{{ 'Edit' if package else 'Add' }} Package</h1><p>Save locally keeps measurements and the entered Shopify ID together. Existing product references and Shopify settings are unchanged.</p></div><a href="{{ url_for('packaging.index') }}" class="btn btn-ghost">All packages</a></header>
 <form class="app-card" data-package-form data-save-url="{{ url_for('packaging.edit',package_id=package.id) if package else url_for('packaging.new') }}">
-{% include 'packaging/_form.html' %}
+<h2 class="ui-section-title">Package dimensions &amp; empty weight</h2>{% include 'packaging/_form.html' %}
 <section data-package-id-form {% if package %}data-url="{{ url_for('packaging.shopify_id',package_id=package.id) }}"{% endif %}>
 <h2>Shopify Package ID</h2>
 <label>Shopify Package ID<input class="form-control" name="shopify_package_id" value="{{ package_link.id if package_link and package_link.id else '' }}" placeholder="gid://shopify/ShippingPackageV2/…" maxlength="96"></label>

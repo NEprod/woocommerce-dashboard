@@ -4,7 +4,7 @@
 {% block workshop %}
 {{ heading(title,tx.item.name + ' · ' + tx.created_at.strftime('%d %b %Y, %H:%M UTC')) }}
 <section class="workshop-panel"><h2>Receipt</h2><dl class="workshop-facts">
-  <dt>Transaction ID</dt><dd><code>{{ tx.id }}</code></dd><dt>Recorded by</dt><dd>{{ tx.actor_label }}</dd>
+  <dt>Recorded by</dt><dd>{{ tx.actor_label }}</dd>
   {% if details.batch_id %}<dt>Production batch</dt><dd><a href="{{ url_for('inventory.batch_detail',batch_id=details.batch_id) }}">{{ details.batch_code }}</a></dd>{% endif %}
   {% if details.good_pieces is defined %}<dt>Accepted good pieces</dt><dd>{{ details.good_pieces }}</dd>{% endif %}
   {% if details.failed_pieces is defined %}<dt>Failed / scrapped pieces</dt><dd>{{ details.failed_pieces }}</dd>{% endif %}
@@ -15,7 +15,7 @@
   {% if tx.kind == 'count' %}<dt>Count location</dt><dd><a href="{{ url_for('inventory.location',record_id=details.location_id) }}">{{ details.location }}</a></dd><dt>Expected / counted</dt><dd>{{ qty(details.expected) }} / {{ qty(details.physical) }} {{ tx.item.unit }}</dd><dt>Count difference</dt><dd>{{ qty(details.difference) }} {{ tx.item.unit }}</dd>{% endif %}
   {% if tx.reverses_id %}<dt>Reverses</dt><dd><a href="{{ url_for('inventory.transaction',transaction_id=tx.reverses_id) }}">Original transaction</a></dd>{% endif %}
   {% if reversed_by %}<dt>Reversed by</dt><dd><a href="{{ url_for('inventory.transaction',transaction_id=reversed_by) }}">Correction receipt</a></dd>{% endif %}
-</dl></section>
+</dl><details class="ui-guidance"><summary>Receipt identity</summary><p>Transaction ID <code>{{ tx.id }}</code></p></details></section>
 <h2 class="workshop-section-heading">Recorded movements</h2>
 <div class="workshop-list">{% for move in tx.moves %}<article class="workshop-list-row">
   <div><h2><a href="{{ url_for('inventory.item',record_id=move.item_id) }}">{{ move.item.name }}</a></h2><small>{{ move_names[move.kind] }} · Movement #{{ move.id }}</small></div>

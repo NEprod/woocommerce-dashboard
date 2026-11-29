@@ -1,8 +1,10 @@
 {% extends 'layouts/base.html' %}
+{% from 'includes/summary.html' import summary_card %}
 {% block title %}System Status{% endblock %}
 {% block content %}
 <nav class="workspace-breadcrumb" aria-label="Breadcrumb"><span>System</span><span aria-hidden="true">/</span><span aria-current="page">System Status</span></nav>
 <header class="page-heading"><p class="eyebrow">System · read-only health</p><h1>System Status</h1><p>Verified local facts are separated from configured, unavailable and untested services. No remote probe runs on page load.</p></header>
+<section class="collection-summary-grid" aria-label="Local system overview">{{ summary_card('Runtime',workspace.runtime,'settings',primary=True) }}{{ summary_card('Environment evidence',workspace.environment,'lock') }}{{ summary_card('Scanner mounts','Ready' if workspace.scanner.mounts_ready else 'Needs attention','scanner',state='warning' if not workspace.scanner.mounts_ready else None) }}</section>
 <section class="table-panel"><header class="table-panel-header"><h2>Application</h2></header><div class="table-responsive"><table class="table align-middle"><thead><tr><th>Item</th><th>Current evidence</th><th>Status</th></tr></thead><tbody>
 <tr><th scope="row">Application</th><td>TLCDashboard</td><td>{{ workspace.application }}</td></tr>
 <tr><th scope="row">Git revision</th><td><code>{{ workspace.revision }}</code></td><td>{{ 'Embedded' if workspace.revision != 'Not embedded' else 'Unavailable' }}</td></tr>

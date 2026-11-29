@@ -17,7 +17,8 @@
   differ from the row builder’s <code>upsells</code>/<code>crosssells</code>; and Woo-style rows expose five attribute slots.
 </div>
 
-<section class="card p-3 mb-4">
+<nav class="page-actions ui-section-nav" aria-label="Reference sections"><a class="btn btn-primary" href="#reference-fields">Field inventory</a><a class="btn btn-outline-primary" href="#reference-templates">Templates &amp; examples</a><a class="btn btn-outline-primary" href="#reference-complete">Complete example</a></nav>
+<section class="card p-3 mb-4" id="reference-templates">
   <h3 class="h5">Templates and examples</h3>
   <p class="small text-muted">A normal override starts from the minimal empty override, not the complete reference.</p>
   <p class="small">
@@ -33,15 +34,15 @@
   <pre id="templateView" class="code-block small mb-0">Select a template to view it.</pre>
 </section>
 
-<section class="card p-3 mb-4">
+<section class="card p-3 mb-4" id="reference-complete">
   <h3 class="h5">Complete all-fields example</h3>
   <p class="small text-muted">Ignored and legacy fields appear here for reference; the status table below is authoritative about what works.</p>
   <pre class="code-block small mb-0">{{ examples['complete'] | tojson(indent=2) }}</pre>
 </section>
 
-<section>
-  <h3 class="h5">Field inventory</h3>
+<section id="reference-fields">
   <div class="table-panel">
+    <header class="table-panel-header"><h2>Field inventory</h2></header>
     <div class="table-responsive">
       <table class="table table-sm table-striped table-hover align-middle small">
       <thead>

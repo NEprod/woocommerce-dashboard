@@ -1,4 +1,5 @@
 {% extends 'layouts/onboarding.html' if initial_setup else 'layouts/base.html' %}
+{% from 'includes/icons.html' import icon %}
 {% block title %}Scanner{% endblock %}
 {% block content %}
 {% if not initial_setup %}<nav class="workspace-breadcrumb" aria-label="Breadcrumb"><a href="{{ url_for('main.system_status') }}">System</a><span aria-hidden="true">/</span><span aria-current="page">Scanner</span></nav>{% endif %}
@@ -41,7 +42,7 @@
   {% for mode in modes %}
     {% if not initial_setup or mode.key != 'update' %}
     <article class="scan-mode-card {{ 'is-selected' if selected_mode == mode.key }}" data-scan-mode="{{ mode.key }}">
-      <div class="scan-mode-title"><span class="operation-mode-icon" aria-hidden="true">{{ loop.index }}</span><div><p class="eyebrow">{{ mode.impact }} impact</p><h3>{{ mode.label }}</h3></div></div>
+      <div class="scan-mode-title"><span class="operation-mode-icon" aria-hidden="true">{{ icon({'append':'layers','update':'run','full':'scanner'}.get(mode.key,'scanner')) }}</span><div><p class="eyebrow">{{ mode.impact }} impact</p><h3>{{ mode.label }}</h3></div></div>
       <p>{{ mode.description }}</p><p class="mode-detail">{{ mode.details }}</p>
       {% if initial_setup and mode.key == 'full' %}<p class="alert alert-warning">Intentional full regeneration is not reconstruction. It may regenerate parent and variation SKU identities. Confirm only if you intend that existing reset behaviour.</p>{% endif %}
       <button class="btn {{ 'btn-accent' if mode.key == 'append' else 'btn-primary' }}" type="button" data-open-scan-confirm="{{ mode.key }}" {% if not readiness.mounts_ready or readiness.active or (initial_setup and (not setup_state.safe_to_run or (setup_state.recommended_action == 'reconstruction' and mode.key != 'full'))) %}disabled{% endif %}>Review {{ mode.label }} scan</button>

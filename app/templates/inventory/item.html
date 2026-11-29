@@ -3,13 +3,16 @@
 {% set title = row.name %}
 {% block workshop %}
 {{ heading(row.name, kinds[row.kind] + ' · ' + row.identity.code + (' · Archived' if not row.active else '')) }}
-<div class="workshop-actions">
-  <a class="btn btn-outline-primary" href="{{ url_for('inventory.stock_card',record_id=row.id) }}">View Stock Card</a>
-  <a class="btn btn-outline-primary" href="{{ url_for('inventory.stock_card',record_id=row.id) }}#print-controls">Print Stock Card</a>
+<div class="workshop-actions" role="group" aria-label="Item actions">
   <a class="btn btn-primary" href="{{ url_for('inventory.edit_item',record_id=row.id) }}">Edit item</a>
-  <a class="btn btn-outline-danger" href="{{ url_for('inventory.edit_item',record_id=row.id) }}#delete-item">Delete unused item</a>
-  <a class="btn btn-outline-primary" href="{{ url_for('inventory.label',record_id=row.id) }}">Print barcode label</a>
+  <a class="btn btn-outline-primary" href="{{ url_for('inventory.stock_card',record_id=row.id) }}">View Stock Card</a>
   <a class="btn btn-outline-primary" href="{{ url_for('inventory.history',item_id=row.id) }}">Item stock history</a>
+</div>
+<div class="workshop-actions ui-secondary-actions" role="group" aria-label="Labels and maintenance">
+  <span class="field-helper">Labels &amp; maintenance</span>
+  <a class="btn btn-outline-primary" href="{{ url_for('inventory.stock_card',record_id=row.id) }}#print-controls">Print Stock Card</a>
+  <a class="btn btn-outline-primary" href="{{ url_for('inventory.label',record_id=row.id) }}">Print barcode label</a>
+  <a class="btn btn-outline-danger" href="{{ url_for('inventory.edit_item',record_id=row.id) }}#delete-item">Delete unused item</a>
 </div>
 <div class="workshop-grid{% if row.kind == 'manufactured' %} workshop-component-grid{% endif %}">
   <section class="workshop-panel"><h2>Stock by location</h2>

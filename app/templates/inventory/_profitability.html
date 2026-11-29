@@ -4,12 +4,12 @@
 <h3>Your selling price — profit per item</h3>
 <p>Based on: {{ comparison_name|default('Chosen selling price') }}. The suggested-price comparison is shown separately below.</p>
 {% set chosen_profit = result.get('profit') if result.complete and result.get('selling_price') is not none else none %}
-<div class="summary-stat" data-profit-summary>
+<div class="summary-stat ui-profit-summary{% if chosen_profit is not none %} {{ 'ui-profit-loss' if chosen_profit|float < 0 else 'ui-summary-primary' }}{% endif %}" data-profit-summary>
 <span>{{ 'Estimated loss per item' if chosen_profit is not none and chosen_profit|float < 0 else 'Estimated profit per item' }}</span>
 <strong>{{ '£' ~ chosen_profit if chosen_profit is not none else 'Not calculated' }}</strong>
 {% if result.get('selling_price') is none %}<span>Enter a selling price to calculate profit per item.</span>{% elif not result.complete %}<span>Complete the missing cost inputs above to calculate profit.</span>{% elif result.get('profit') is none %}<span>Profit was not calculated or retained for this estimate.</span>{% endif %}
 </div>
-<dl class="workshop-facts"><dt>{{ comparison_name|default('Chosen selling price') }}</dt><dd>{{ '£' ~ result.selling_price if result.get('selling_price') is not none else 'Not entered' }}</dd>
+<dl class="workshop-facts ui-key-facts"><dt>{{ comparison_name|default('Chosen selling price') }}</dt><dd>{{ '£' ~ result.selling_price if result.get('selling_price') is not none else 'Not entered' }}</dd>
 {% for key,label in [('cost','Production cost per item'),('fees','Estimated payment fees per item')] %}<dt>{{ label }}</dt><dd>{{ '£' ~ result.get(key) if result.get(key) is not none else 'Not calculated' }}</dd>{% endfor %}<dt>Profit margin at this selling price</dt><dd>{{ result.margin ~ '%' if chosen_profit is not none and result.get('margin') is not none else 'Not calculated' }}</dd></dl>
 <p class="field-helper">Estimated profit per item = selling price minus production cost minus payment fees. Production cost includes materials, components, waste allowances, packaging, electricity and labour where entered. This is not net business profit: tax and any business expenses not entered in the BOM/settings are excluded.</p>
 <h3>Suggested-price comparison — advisory only</h3><dl class="workshop-facts">

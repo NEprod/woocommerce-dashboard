@@ -1550,6 +1550,47 @@ a.metric-card:hover, a.products-stat-card:hover, a.dashboard-stat-card:hover { b
   .ui-consistent .orders-overview .table-panel { margin-top: var(--space-5); }
   .ui-consistent .intake-task-card { border-top: 3px solid var(--color-brand-gold); }
   .ui-consistent .intake-task-card > .dashboard-stat-icon { margin-bottom: var(--space-4); }
+  .ui-consistent .ui-section-title, .ui-consistent .workshop-panel > h2, .ui-consistent .workshop-panel > legend { border-left: 3px solid var(--color-brand-gold); padding-left: var(--space-4); margin-block: var(--space-5) var(--space-4); color: var(--color-brand-forest); font-size: 19px; font-weight: 700; line-height: 1.4; }
+  .ui-consistent .ui-section-nav { justify-content: flex-start; }
+  .ui-consistent .ui-more-filters { grid-column: 1 / -1; min-width: 0; }
+  .ui-consistent .ui-more-filters > summary { min-height: var(--control-height); padding-block: var(--space-3); cursor: pointer; font-weight: 650; color: var(--color-text-inverse); }
+  .ui-consistent .ui-more-filter-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,150px),1fr)); gap: var(--space-4); margin-top: var(--space-4); }
+  .ui-consistent .ui-taxonomy-image { width: 64px; height: 64px; object-fit: contain; flex: 0 0 auto; border: var(--border-default); border-radius: var(--radius-input); background: var(--color-surface-secondary); }
+  .ui-consistent .ui-taxonomy-image-preview { display: block; width: min(100%,192px); height: 192px; margin-block: var(--space-4); }
+  .ui-consistent .ui-comparison-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: var(--space-5); }
+  .ui-consistent .ui-comparison-grid > * { min-width: 0; }
+  .ui-consistent .ui-key-facts { padding: var(--space-5); border-radius: var(--radius-card-small); background: var(--color-surface-secondary); }
+  .ui-consistent .ui-key-facts dd { font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .ui-consistent .ui-link-list { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,180px),1fr)); gap: var(--space-4); padding: 0; list-style: none; }
+  .ui-consistent .ui-link-list li { padding: var(--space-4); border: var(--border-default); border-radius: var(--radius-card-small); }
+  .ui-consistent .ui-secondary-section { margin-top: var(--space-6); }
+  .ui-consistent .ui-summary-selected { outline: 2px solid var(--color-brand-gold); outline-offset: -3px; }
+  .ui-consistent .ui-summary-warning { border-color: var(--color-warning-ink); background: var(--color-warning-soft); }
+  .ui-consistent .ui-summary-danger, .ui-consistent .ui-profit-loss { border-color: var(--color-error); background: var(--color-error-soft); color: var(--color-error-ink); }
+  .ui-consistent .ui-profit-summary { margin-block: var(--space-5); }
+  .ui-consistent .ui-profit-summary span { color: inherit; }
+  .ui-consistent .bom-cost-summary tbody tr:last-child > * { background: var(--color-surface-secondary); border-top: 2px solid var(--color-brand-gold); font-weight: 700; }
+  .ui-consistent .ui-error-panel { border-left: 4px solid var(--color-error); }
+  .ui-consistent .ui-intake-entry { background: var(--color-brand-forest); color: var(--color-text-inverse); }
+  .ui-consistent .ui-intake-entry :is(h2,p) { color: var(--color-text-inverse); }
+  .ui-consistent .ui-intake-entry .dashboard-stat-icon { background: var(--color-brand-forest-hover); color: var(--color-brand-gold); }
+  .ui-consistent .ui-intake-entry .btn-primary { background: var(--color-brand-gold); border-color: var(--color-brand-gold); color: var(--color-brand-text); }
+  .ui-consistent .intake-direct-mappings table { min-width: 540px; }
+  .ui-consistent .intake-direct-mappings img { object-fit: contain; margin-right: var(--space-3); }
+  .ui-consistent .collection-source-overview { grid-row: span 2; }
+  .ui-consistent .collection-source-overview .ui-image-coverage { padding-top: var(--space-5); margin-top: var(--space-5); border-top: var(--border-default); }
+  .ui-consistent .dashboard-stat-card strong { overflow-wrap: anywhere; }
+  .ui-consistent [data-schedule-form] { display: grid; grid-template-columns: minmax(100px,1fr) minmax(180px,1fr); gap: var(--space-5); align-items: center; }
+  .ui-consistent .ui-secondary-actions { margin-bottom: var(--space-6); padding-bottom: var(--space-5); border-bottom: var(--border-default); }
+  .ui-consistent .workshop-form label:has(> select[name="source"]) { padding: var(--space-4); border: var(--border-default); border-radius: var(--radius-card-small); background: var(--color-surface-secondary); }
+  .ui-consistent [data-normal-move-destination]:not([hidden]) { margin-block: var(--space-4); padding-left: var(--space-4); border-left: 3px solid var(--color-brand-gold); }
+  .ui-consistent [data-catalogue-origin]:not(:empty) { padding: var(--space-4); border: var(--border-default); border-left: 3px solid var(--color-brand-forest); border-radius: var(--radius-input); background: var(--color-surface-secondary); }
+  .ui-consistent :is(.workspace-panel, .app-card, .workshop-panel) h3 { font-size: 17px; line-height: 1.4; }
+  .ui-consistent .panel-dark .intent-feature strong { color: var(--color-text-inverse); }
+  .ui-consistent details.workspace-panel.operator-help { padding: 0; }
+  .ui-consistent details.workspace-panel.operator-help > .workspace-card-body { margin: 0; padding: var(--space-5); }
+  .ui-consistent [data-intake-folder-picker] { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: var(--space-4); align-items: end; }
+  .ui-consistent [data-intake-folder-picker] > label { display: grid; gap: var(--space-3); min-width: 0; }
 }
 @media screen and (max-width: 767.98px) {
   .ui-consistent :is(.page-header, .page-heading-actions) { align-items: stretch; }
@@ -1557,6 +1598,9 @@ a.metric-card:hover, a.products-stat-card:hover, a.dashboard-stat-card:hover { b
   .ui-consistent :is(.operator-help, .ui-guidance) > summary { padding-inline: var(--space-4); }
   .ui-consistent .collection-summary-grid .dashboard-stat-card { padding: var(--space-4); gap: var(--space-3); }
   .ui-consistent .collection-summary-grid .dashboard-stat-icon { width: 32px; height: 32px; }
+  .ui-consistent .ui-comparison-grid { grid-template-columns: minmax(0,1fr); }
+  .ui-consistent [data-intake-folder-picker] { grid-template-columns: minmax(0,1fr); }
+  .ui-consistent [data-intake-folder-picker] > .btn { justify-self: start; }
 }
 
 /* One table layout at every viewport; each collection/comparison owns its scroll. */

@@ -1,6 +1,7 @@
 """First consistency batch: existing data/links, presentation only."""
 from html.parser import HTMLParser
 from flask import url_for
+import pytest
 
 from test_inventory import workshop, client_for, item
 from test_setup_flow import setup_app
@@ -134,3 +135,27 @@ def test_all_tracked_page_and_partial_templates_compile(workshop):
     templates = Path(workshop.root_path) / 'templates'
     for source in templates.rglob('*.html'):
         workshop.jinja_env.get_template(source.relative_to(templates).as_posix())
+
+
+@pytest.mark.parametrize('complete,profit,expected', [
+    (True, '2.00', 'ui-summary-primary'),
+    (True, '0.00', 'ui-summary-primary'),
+    (True, '-1.00', 'ui-profit-loss'),
+    (False, None, None),
+])
+def test_profit_emphasis_keeps_unknown_and_loss_distinct(workshop, complete, profit, expected):
+    from flask import render_template
+    result = dict(complete=complete, profit=profit, selling_price='5.00', cost='2.50',
+                  fees='0.50', margin='40.00', lines=[], missing=['Fictional missing input'] if not complete else [],
+                  assumption='Fictional rendering fixture only.')
+    with workshop.test_request_context('/production/bom'):
+        html = render_template('inventory/_profitability.html', result=result)
+    summary = next(attrs for tag, attrs in Elements(html).elements
+                   if tag == 'div' and 'ui-profit-summary' in attrs.get('class', ''))
+    if expected:
+        assert expected in summary['class']
+    else:
+        assert 'ui-summary-primary' not in summary['class']
+        assert 'ui-profit-loss' not in summary['class']
+        assert 'Not calculated' in html
+    assert 'This is not net business profit' in html

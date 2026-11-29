@@ -9,5 +9,5 @@
 <section class="workshop-panel"><h2>Stock held here</h2>
 {% if balances %}<dl class="workshop-facts">{% for item,amount in balances %}<dt><a href="{{ url_for('inventory.item',record_id=item.id) }}">{{ item.name }}</a> <small>{{ item.identity.code }}</small></dt><dd>{{ qty(amount) }} {{ item.unit }}</dd>{% endfor %}</dl>{% else %}<p>No stock recorded at this location.</p>{% endif %}
 </section>
-{% if children %}<section class="workshop-panel workshop-section-heading"><h2>Locations inside this one</h2><ul>{% for child in children %}<li><a href="{{ url_for('inventory.location',record_id=child.id) }}">{{ child.name }}</a>{% if not child.active %} (archived){% endif %}</li>{% endfor %}</ul></section>{% endif %}
+{% if children %}<section class="workshop-panel workshop-section-heading"><h2>Locations inside this one</h2><ul class="ui-link-list">{% for child in children %}<li><a href="{{ url_for('inventory.location',record_id=child.id) }}">{{ child.name }}</a>{% if not child.active %} (archived){% endif %}</li>{% endfor %}</ul></section>{% endif %}
 {% endblock %}

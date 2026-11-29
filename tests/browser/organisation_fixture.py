@@ -24,6 +24,8 @@ requests.sessions.Session.request=lambda *a,**k:(_ for _ in ()).throw(AssertionE
 patch=pytest.MonkeyPatch();directory=Path(tempfile.mkdtemp(prefix='tlc-organisation-browser-')).resolve()
 fixture=core.__wrapped__(directory,patch)
 app,_,catalogue,_,ids,*_=next(fixture)
+app.config['TEMPLATES_AUTO_RELOAD']=True
+app.jinja_env.auto_reload=True
 app.instance_path=str(directory/'private-instance');Path(app.instance_path).mkdir()
 atomic_write_json(Path(app.instance_path)/'commerce.json',{'version':1,'active_platform':'shopify','shopify':{}})
 taxonomy=directory/'taxonomy';taxonomy.mkdir();app.config['TAXONOMY_ROOT']=str(taxonomy)

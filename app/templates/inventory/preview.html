@@ -6,7 +6,7 @@
 {% if change.details.placement == 'explicit_unassigned' %}<p class="alert alert-info">Unassigned explicitly selected. No physical destination will be recorded.</p>
 {% elif change.details.placement == 'barcode_verified' %}<p class="alert alert-success">Physical destination verified by barcode.</p>{% endif %}
 {% if change.kind == 'count' %}<section class="workshop-panel"><h2>Count at {{ change.details.location }}</h2>
-  <dl class="workshop-facts"><dt>Expected</dt><dd>{{ qty(change.details.expected) }} {{ change.unit }}</dd><dt>Counted</dt><dd>{{ qty(change.details.physical) }} {{ change.unit }}</dd><dt>Difference</dt><dd>{{ qty(change.details.difference) }} {{ change.unit }}</dd></dl>
+  <dl class="workshop-facts ui-key-facts"><dt>Expected</dt><dd>{{ qty(change.details.expected) }} {{ change.unit }}</dd><dt>Counted</dt><dd>{{ qty(change.details.physical) }} {{ change.unit }}</dd><dt>Difference</dt><dd>{{ qty(change.details.difference) }} {{ change.unit }}</dd></dl>
   {% if not change.moves %}<p>This count matches the ledger. Confirmation records that you counted it, without adding a movement.</p>{% endif %}
 </section>{% endif %}
 {% if change.moves %}<div class="workshop-list">

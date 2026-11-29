@@ -44,6 +44,14 @@ style the navigation shell, approved Production landing or inventory image lists
 `ui-summary-primary` gives a deliberately selected count forest/gold emphasis;
 other summaries stay white. It is not a stock-health or success status.
 
+Completion patterns in that same stylesheet: `ui-section-title` for restrained
+forest/gold section hierarchy, `ui-key-facts` for existing key/value facts,
+`ui-more-filters` for secondary GET filters, `ui-guidance` for optional native
+details, and `ui-taxonomy-image` for square contained existing collection artwork.
+Selected filter links use `aria-current` and a gold outline; actual nonzero low/
+out-of-stock counts use the existing warning/error tokens. Never infer success
+from an unknown value or recolour every supporting card as primary.
+
 Use the existing icon macro and SVG stroke style. Save already has `icon-save`;
 refresh has `icon-run`, and edit has `icon-edit`. Reuse `icon_action` from the
 same template include for compact links with hover/focus help. Check the sprite

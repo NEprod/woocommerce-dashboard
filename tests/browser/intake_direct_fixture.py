@@ -22,6 +22,8 @@ directory = Path(tempfile.mkdtemp(prefix='tlc-intake-browser-'))
 patch = pytest.MonkeyPatch()
 fixture = workspace.__wrapped__(directory, patch)
 app, _, intake, catalogue, output = next(fixture)
+app.config['TEMPLATES_AUTO_RELOAD'] = True
+app.jinja_env.auto_reload = True
 app.config['INTAKE_RUN_INLINE'] = False
 for name in ['Dogs Desktop', 'Dogs Mobile']:
     for index, filename in enumerate(['hound 1.png', 'hound 2.png', 'beagle 1.png', 'beagle 2.png']):
