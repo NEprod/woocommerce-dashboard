@@ -35,6 +35,7 @@ colours. Brass is not a suitable small-text colour on cream.
 | Collection image cards | `app/templates/collections.html`, `collection-card` classes |
 | Materials/components image cards | `app/templates/inventory/items.html`, same collection-card classes |
 | Inventory heading/fields | `app/templates/inventory/_fields.html` |
+| Production landing cards | `app/templates/inventory/home.html` tile macro; scoped `.workshop-home` styles in `inventory.css` |
 | Reference table behaviour | Existing Products/Recent Products tables; preserve mobile presentation |
 
 Use the existing icon macro and SVG stroke style. Save already has `icon-save`;
@@ -43,6 +44,14 @@ same template include for compact links with hover/focus help. Check the sprite
 before adding symbols; extend the same local set rather than importing a library.
 Icon-only buttons need an accessible action/target name, a hover/focus tooltip,
 and a 44px target. Keep saving/loading/disabled states understandable.
+
+Production task symbols in the same sprite: `printer`, `receive`, `move`,
+`clipboard-check`, `flag`, `layers`, `location` and `minus-circle`. Use
+`arrow-right` as a decorative open cue, not a separately nested button. Cards
+retain visible action names; the SVGs are decorative for assistive technology.
+The Production landing page uses `is-primary-action` on Order Fulfilment,
+Create Production and Complete a Planned Batch: forest surface, inverse text,
+gold icon accents. This denotes a primary destination, never stock/status health.
 
 Images use existing local inventory/catalogue image routes and fallback states.
 Keep image areas square with the whole image visible; do not introduce cropping,

@@ -29,7 +29,7 @@ try {
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
     await page.screenshot({path:`/tmp/tlc-summary-${width}-dashboard.png`,fullPage:true});
     await page.goto(origin+'/production/',{waitUntil:'networkidle'});
-    assert.equal(await page.locator('.workshop-home > section.app-card').count(),3);
+    assert.equal(await page.locator('.workshop-home > section[aria-labelledby]').count(),3);
     assert.equal(await page.locator('.workshop-home a').count(),15);
     assert.equal(await page.locator('.workshop-home .workshop-tile').count(),13);
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));

@@ -1,4 +1,4 @@
-{% macro heading(title, description='', section='Production & Operations') %}<header class="page-header workshop-heading"><div><p class="eyebrow">{{ section }}</p><h1>{{ title }}</h1>{% if description %}<p>{{ description }}</p>{% endif %}</div></header>{% endmacro %}
+{% macro heading(title, description='', section='Production & Operations') %}<header class="page-header workshop-heading"><div><p class="eyebrow">{{ section }}</p><h1 class="page-title">{{ title }}</h1>{% if description %}<p class="page-lede">{{ description }}</p>{% endif %}</div></header>{% endmacro %}
 {% macro csrf() %}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% endmacro %}
 {% macro error(message) %}{% if message %}<p class="alert alert-danger" role="alert">{{ message }}</p>{% endif %}{% endmacro %}
 {% macro field(label,name,values,type='text',required=false,limit=100,placeholder='') %}

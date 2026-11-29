@@ -1,35 +1,38 @@
 {% extends 'inventory/base.html' %}
 {% from 'includes/icons.html' import icon %}
-{% macro tile(destination, name, description, symbol='box') %}
-<a class="workshop-tile" href="{{ destination }}"><span class="workshop-tile-heading"><span class="dashboard-stat-icon">{{ icon(symbol) }}</span><strong>{{ name }}</strong></span><span>{{ description }}</span></a>
+{% macro tile(destination, name, description, symbol='box', prominent=false) %}
+<a class="workshop-tile{% if prominent %} is-primary-action{% endif %}" href="{{ destination }}">
+  <span class="workshop-tile-top"><span class="workshop-tile-icon">{{ icon(symbol) }}</span><span class="workshop-tile-arrow">{{ icon('arrow-right') }}</span></span>
+  <strong>{{ name }}</strong><span class="workshop-tile-description">{{ description }}</span>
+</a>
 {% endmacro %}
 {% block workshop %}
 <header class="page-header workshop-heading"><div><p class="eyebrow">Production &amp; Operations</p><h1 class="page-title">Production &amp; Operations</h1><p class="page-lede">Receive materials, record completed batches and keep workshop stock accurate. All inventory here stays in TLC.</p></div></header>
 <div class="workshop-home">
-<section class="app-card" aria-labelledby="workshop-stock-title">
+<section aria-labelledby="workshop-stock-title">
 <div class="dashboard-card-heading"><h2 id="workshop-stock-title">Orders &amp; stock planning</h2></div>
 <div class="workshop-grid">
-  {{ tile(url_for('fulfilment.index'), 'Order Fulfilment', 'Find or scan incoming orders, proofs, picking, production, quality, packing and dispatch.', 'orders') }}
+  {{ tile(url_for('fulfilment.index'), 'Order Fulfilment', 'Find or scan incoming orders, proofs, picking, production, quality, packing and dispatch.', 'orders', true) }}
   {{ tile(url_for('fulfilment.replenishment'), 'Stock & Replenishment Tracker', 'Available stock, reservations, uncovered order demand and planning.', 'chart') }}
 </div>
 </section>
-<section class="app-card" aria-labelledby="workshop-tasks-title">
+<section aria-labelledby="workshop-tasks-title">
 <div class="dashboard-card-heading"><h2 id="workshop-tasks-title">Stock operations</h2></div>
 <div class="workshop-grid">
-  {{ tile(url_for('inventory.lookup'), 'Complete a Planned Batch', 'Scan the batch label to record accepted output and actual materials.', 'scanner') }}
-  {{ tile(url_for('inventory.workflow',kind='use'), 'Use / Remove Stock', 'Record non-order use of unbatched components or materials. For batch stock, scan the batch label.') }}
-  {{ tile(url_for('inventory.create_batches'), 'Create Production', 'Reserve one permanent label per planned manufacturing run. No stock changes yet.', 'file') }}
-  {% for kind, intro in [('receive','Receive a delivery in packs or stock units.'),('production','Record actual material used and good components made.'),('move','Transfer stock between shelves, bins or drawers.'),('count','Compare a physical count and record any difference.'),('opening','Record the initial stock at a location.' )] %}
-  {{ tile(url_for('inventory.workflow',kind=kind), steps[kind], intro) }}
+  {{ tile(url_for('inventory.lookup'), 'Complete a Planned Batch', 'Scan the batch label to record accepted output and actual materials.', 'scanner', true) }}
+  {{ tile(url_for('inventory.workflow',kind='use'), 'Use / Remove Stock', 'Record non-order use of unbatched components or materials. For batch stock, scan the batch label.', 'minus-circle') }}
+  {{ tile(url_for('inventory.create_batches'), 'Create Production', 'Reserve one permanent label per planned manufacturing run. No stock changes yet.', 'printer', true) }}
+  {% for kind, intro, symbol in [('receive','Receive a delivery in packs or stock units.','receive'),('production','Record actual material used and good components made.','check'),('move','Transfer stock between shelves, bins or drawers.','move'),('count','Compare a physical count and record any difference.','clipboard-check'),('opening','Record the initial stock at a location.','flag')] %}
+  {{ tile(url_for('inventory.workflow',kind=kind), steps[kind], intro, symbol) }}
   {% endfor %}
 </div>
 </section>
-<section class="app-card" aria-labelledby="workshop-manage-title">
+<section aria-labelledby="workshop-manage-title">
 <div class="dashboard-card-heading"><h2 id="workshop-manage-title">Manage inventory</h2></div>
 <div class="workshop-grid">
   {{ tile(url_for('inventory.items',group='materials'), 'Materials', 'Raw materials, suppliers and reorder levels.') }}
-  {{ tile(url_for('inventory.items',group='components'), 'Components', 'Purchased parts and manufactured recipes.') }}
-  {{ tile(url_for('inventory.locations'), 'Locations', "Manage storage and see what's held where.", 'collection') }}
+  {{ tile(url_for('inventory.items',group='components'), 'Components', 'Purchased parts and manufactured recipes.', 'layers') }}
+  {{ tile(url_for('inventory.locations'), 'Locations', "Manage storage and see what's held where.", 'location') }}
 </div>
 <div class="workshop-actions workshop-home-tools">
   <a class="btn btn-outline-primary" href="{{ url_for('inventory.bom_planner') }}">{{ icon('chart') }} Standalone BOM &amp; Viability Planner</a>

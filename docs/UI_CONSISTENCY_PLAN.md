@@ -45,6 +45,53 @@ batch with the second batch to main/develop and both Docker tags, not to Unraid.
 
 ## Agreed direction
 
+### Production landing refinement — 29 November 2026
+
+Merchant requested a more substantial presentation clean-up of the main
+Production & Operations page only. Removed nested group boxes in favour of
+individual white rounded cards on cream, retaining the same three labelled
+sections. Cards use an icon tile, visible action heading, existing description
+and a decorative open arrow. Task-specific local SVGs replace repeated box
+symbols for production, receiving, moving, counting, opening and locations.
+No new page palette, framework, route, form or behaviour was introduced.
+
+The focused destination test passed: all 15 links and all 13 card labels/
+descriptions remain, with no new form or action button. Local browser checks
+passed at 1440px and 390px for white card surfaces, headings, available decorative
+SVGs, distinct task symbols, focus feedback and no horizontal overflow. Both
+screenshots were visually inspected. Validation made no live stock/store writes.
+Merchant subsequently requested a Production-section layout pass and publishing
+to main/develop and both Docker tags; Unraid remains merchant-controlled.
+
+### Production-section layout and emphasis pass
+
+The shared inventory heading now uses the standard page-title/page-lede classes.
+Inventory panels, list surfaces and spacing use existing tokens; 44px controls
+are retained. Locations and Stock History filters match the existing Materials/
+Components toolbar. Per-piece/batch component breakdowns use shared forest table
+headers and rounded table panels; quantities, costs and table content are unchanged.
+Existing responsive table scrolling and BOM mobile row layout remain intact.
+Materials/Components image mini cards and print-card geometry are preserved.
+
+Per merchant feedback, Order Fulfilment, Create Production and Complete a Planned
+Batch are forest-green cards with inverse text and gold icon accents. Supporting
+cards remain white. This is action emphasis, not a new operational status.
+
+Focused verification: 39 Production page views at each of 1440px and 390px passed
+heading, 44px visible control, themed-table, preserved mini-card and document
+overflow checks, with no JavaScript page errors. Coverage includes inventory
+lists/details/editors, group editor, locations/editors, lookup, populated history
+and receipt, review-only count preview, batch planning/detail/completion, costing,
+standalone BOM, empty order fulfilment and replenishment, and six stock operations
+both before and after item selection. It does not certify every order/proof state
+or live data combination. Green landing cards also passed the focused icon/focus/
+destination checks at both widths. Component detail and costing screenshots were
+visually reviewed. No source data, costing, inventory or publishing logic changed.
+Seven focused Python cases passed across destination/mini-card contracts,
+component cost display, inventory access/navigation/CSRF and print-card markup.
+The stock-card check used the existing barcode dependency in a temporary test
+directory; no project dependencies or deployed environment were changed.
+
 Keep TLC's current cream canvas, forest green structural surfaces/actions, gold
 accents, white cards and existing semantic status colours. The palette is recorded
 in [ASSETS.md](ASSETS.md) and [tlc-brand-colours.md](tlc-brand-colours.md).

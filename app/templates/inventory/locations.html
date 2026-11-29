@@ -4,7 +4,7 @@
 {% block workshop %}
 {{ heading(title,'Organise shelves, drawers, bins or any other workshop storage.') }}
 <a class="btn btn-primary" href="{{ url_for('inventory.edit_location') }}">Add location</a>
-<form method="get" class="workshop-search workshop-actions">
+<form method="get" class="products-toolbar inventory-list-filters" aria-label="Filter locations">
   <label>Search locations<input class="form-control" type="search" name="q" value="{{ search }}" maxlength="120"></label>
   <label>Status<select class="form-select" name="state">{% for option in ['active','archived','all'] %}<option value="{{ option }}" {% if state == option %}selected{% endif %}>{{ option|capitalize }}</option>{% endfor %}</select></label>
   <button class="btn btn-outline-primary">Filter</button>

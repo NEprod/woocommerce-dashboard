@@ -1,4 +1,10 @@
-.workshop { --workshop-gap: 1rem; }
+.workshop { --workshop-gap: var(--space-5); min-width: 0; }
+.workshop .btn { min-height: var(--control-height); }
+.workshop > :is(.workshop-actions, .workshop-grid, .workshop-panel, .table-panel, .workshop-form) { margin-block: var(--space-5); }
+.workshop .table-responsive { max-width: 100%; }
+.workshop .table-panel-header { flex-wrap: wrap; }
+.workshop .table-panel-header :is(h2,h3) { margin: 0; color: inherit; font-size: 15px; font-weight: 700; }
+.workshop-breakdown-table { margin-block: var(--space-5); }
 .workshop [hidden] { display: none !important; }
 .workshop .page-header { margin-block: .75rem 1rem; }
 .workshop-nav, .workshop-actions { display: flex; gap: .65rem; flex-wrap: wrap; align-items: center; }
@@ -10,12 +16,22 @@
 .inventory-list-filters label { display: grid; gap: var(--space-3); }
 @media(max-width:767px) { .inventory-list-heading .workshop-actions { justify-content: flex-start; } }
 .workshop-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: var(--workshop-gap); }
-.workshop-home { display: grid; gap: var(--space-5); }
-.workshop-home > .app-card { min-width: 0; }
-.workshop-home .workshop-tile { border-radius: var(--radius-card-small); background: var(--color-surface-secondary); padding: var(--space-5); }
-.workshop-home .workshop-tile:hover, .workshop-home .workshop-tile:focus-visible { background: var(--color-surface-elevated); }
-.workshop-home .workshop-tile-heading { display: flex; align-items: center; gap: var(--space-4); }
-.workshop-home .workshop-tile-heading strong { color: var(--color-brand-text); font-size: 16px; line-height: 1.4; }
+.workshop-home { display: grid; gap: var(--space-8); }
+.workshop-home > section { min-width: 0; }
+.workshop-home .workshop-tile { border-radius: var(--radius-card-large); background: var(--color-surface-primary); padding: var(--space-6); gap: var(--space-3); box-shadow: var(--shadow-card); text-decoration: none; }
+.workshop-home .workshop-tile:hover { border-color: var(--color-brand-forest); background: var(--color-surface-elevated); }
+.workshop-home .workshop-tile:focus-visible { outline: 2px solid var(--color-brand-forest); outline-offset: 3px; box-shadow: var(--focus-ring); }
+.workshop-home .workshop-tile-top { display: flex; justify-content: space-between; align-items: center; gap: var(--space-4); margin-bottom: var(--space-3); }
+.workshop-home .workshop-tile-icon, .workshop-home .workshop-tile-arrow { display: inline-grid; place-items: center; width: var(--control-height); height: var(--control-height); border-radius: var(--radius-card-small); color: var(--color-brand-forest); background: var(--color-canvas); }
+.workshop-home .workshop-tile-icon .app-icon { width: 24px; height: 24px; }
+.workshop-home .workshop-tile-arrow { width: 32px; height: 32px; border: var(--border-default); border-radius: var(--radius-pill); background: var(--color-surface-primary); }
+.workshop-home .workshop-tile:hover .workshop-tile-arrow, .workshop-home .workshop-tile:focus-visible .workshop-tile-arrow { background: var(--color-brand-forest); color: var(--color-brand-gold); border-color: var(--color-brand-forest); }
+.workshop-home .workshop-tile strong { color: var(--color-brand-text); font-size: 16px; line-height: 1.4; }
+.workshop-home .workshop-tile-description { color: var(--color-text-secondary); font-size: 14px; line-height: 1.6; }
+.workshop-home .workshop-tile.is-primary-action { background: var(--color-brand-forest); border-color: var(--color-brand-forest); }
+.workshop-home .workshop-tile.is-primary-action:hover { background: var(--color-brand-forest-hover); }
+.workshop-home .is-primary-action :is(strong, .workshop-tile-description) { color: var(--color-text-inverse); }
+.workshop-home .is-primary-action :is(.workshop-tile-icon, .workshop-tile-arrow) { color: var(--color-brand-gold); background: var(--color-brand-forest-hover); border-color: var(--color-brand-gold); }
 .workshop-home-tools { margin-top: var(--space-5); }
 .workshop-component-recipe { grid-column: 1 / -1; order: 1; }
 .workshop-component-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -25,7 +41,7 @@
 .table.bom-cost-summary th { width: 70%; white-space: normal; overflow-wrap: anywhere; }
 .table.bom-cost-summary td { width: 30%; white-space: nowrap; }
 .workshop-tile, .workshop-panel, .workshop-list-row {
-  background: var(--color-surface-primary); border: 1px solid var(--color-border); border-radius: 1rem; padding: 1rem;
+  background: var(--color-surface-primary); border: var(--border-default); border-radius: var(--radius-card-large); padding: var(--space-5);
   overflow-wrap: anywhere; min-width: 0;
 }
 .workshop-tile { display: grid; align-content: start; gap: .35rem; color: var(--color-text-primary); text-decoration: none; min-height: 6rem; }

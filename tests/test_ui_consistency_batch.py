@@ -73,6 +73,13 @@ def test_operations_groups_retain_all_fifteen_destinations(workshop):
     home = html.split('class="workshop-home"', 1)[1]
     links = [attrs['href'] for tag, attrs in Elements(home).elements if tag == 'a']
     assert sorted(links) == sorted(expected)
-    assert home.count('class="app-card"') == 3
-    assert home.count('class="workshop-tile"') == 13
+    assert home.count('<section aria-labelledby=') == 3
+    assert 'class="app-card"' not in home
+    tiles = [attrs for tag, attrs in Elements(home).elements if tag == 'a' and 'workshop-tile' in attrs.get('class', '').split()]
+    assert len(tiles) == 13
+    assert sum('is-primary-action' in attrs['class'] for attrs in tiles) == 3
     assert 'No stock changes yet.' in home
+    for symbol in ['printer', 'receive', 'move', 'clipboard-check', 'flag', 'layers', 'location', 'minus-circle']:
+        assert f'#icon-{symbol}' in home
+    assert home.count('#icon-arrow-right') == 13
+    assert not any(tag in {'form', 'button'} for tag, _ in Elements(home).elements)

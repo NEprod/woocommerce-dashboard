@@ -331,7 +331,7 @@ def test_admin_only_local_pages_csrf_and_navigation(workshop):
     assert b"Production &amp; Operations" in home.data and b"Complete Production" in home.data
     assert b"/static/assets/css/inventory.css" in home.data
     css=client.get("/static/assets/css/inventory.css").data
-    assert b"@media (max-width: 680px)" in css and b"min-height: 48px" in css
+    assert b"@media (max-width: 680px)" in css and b"min-height: var(--control-height)" in css
     script=client.get("/static/assets/js/inventory.mjs")
     assert script.status_code == 200 and "javascript" in script.mimetype
     workshop.config["WTF_CSRF_ENABLED"]=True

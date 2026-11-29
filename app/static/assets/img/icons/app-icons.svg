@@ -27,4 +27,13 @@
   <symbol id="icon-alert" viewBox="0 0 24 24"><path d="m12 3 10 18H2zM12 9v5M12 17v1"/></symbol>
   <symbol id="icon-save" viewBox="0 0 24 24"><path d="M3 3h15l3 3v15H3zM7 3v6h10V3M7 21v-8h10v8"/></symbol>
   <symbol id="icon-edit" viewBox="0 0 24 24"><path d="m15 4 5 5M4 15 16 3l5 5L9 20l-6 1z"/></symbol>
+  <symbol id="icon-arrow-right" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></symbol>
+  <symbol id="icon-minus-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12h8"/></symbol>
+  <symbol id="icon-printer" viewBox="0 0 24 24"><path d="M5 21V3h14v18M3 21h18M8 6h8M12 6v4m-2 0h4l-2 3zM8 17l4-2 4 2v4H8z"/></symbol>
+  <symbol id="icon-receive" viewBox="0 0 24 24"><path d="M3 11h5l2 4h4l2-4h5v9H3zM12 2v9m-4-4 4 4 4-4"/></symbol>
+  <symbol id="icon-move" viewBox="0 0 24 24"><path d="M3 7h18m-5-5 5 5-5 5M21 17H3m5-5-5 5 5 5"/></symbol>
+  <symbol id="icon-clipboard-check" viewBox="0 0 24 24"><path d="M8 4H5v17h14V4h-3M9 12l2 2 4-4"/><rect x="8" y="2" width="8" height="4" rx="1"/></symbol>
+  <symbol id="icon-flag" viewBox="0 0 24 24"><path d="M5 22V3m0 0h14l-3 4 3 4H5"/></symbol>
+  <symbol id="icon-layers" viewBox="0 0 24 24"><path d="m3 7 9-5 9 5-9 5zM3 12l9 5 9-5M3 17l9 5 9-5"/></symbol>
+  <symbol id="icon-location" viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0z"/><circle cx="12" cy="10" r="3"/></symbol>
 </svg>
