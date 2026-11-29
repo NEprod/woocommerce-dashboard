@@ -1,10 +1,10 @@
 {% extends 'layouts/base.html' %}
 {% block title %}Collections{% endblock %}
 {% block content %}
-<section class="page-heading page-heading-actions">
-  <div><p class="eyebrow">Catalogue</p><h1>Collections</h1><p>Browse shared metadata, catalogue health, publishing intent, and image coverage.</p></div>
+<header class="page-header catalogue-listing-header">
+  <div><p class="eyebrow">Catalogue</p><h1 class="page-title">Collections</h1><p class="page-lede">Browse shared metadata, catalogue health, publishing intent, and image coverage.</p></div>
   <a class="btn btn-outline-primary" href="{{ url_for('main.products') }}">View Products</a>
-</section>
+</header>
 
 <section class="collection-summary-grid" aria-label="Collection summary">
   <article class="summary-stat"><span>Collections</span><strong>{{ workspace.summary.collections }}</strong></article>
@@ -13,7 +13,7 @@
   <article class="summary-stat"><span>Issues in view</span><strong>{{ workspace.summary.issues }}</strong></article>
 </section>
 
-<form class="collections-toolbar" action="/collections" method="get" aria-label="Filter collections">
+<form class="collections-toolbar catalogue-listing-filters" action="{{ url_for('main.collections') }}" method="get" aria-label="Filter collections">
   <label class="collections-search"><span>Search</span><input type="search" name="q" value="{{ workspace.filters.q }}" placeholder="Collection, product, or SKU"></label>
   <label><span>Type</span><select name="type"><option value="">All types</option>{% for value in ['Simple', 'Variable Collection', 'Single Variable'] %}<option value="{{ value }}"{% if workspace.filters.type == value %} selected{% endif %}>{{ value }}</option>{% endfor %}</select></label>
   <label><span>Health</span><select name="health"><option value="">All health</option>{% for value, label in [('healthy','Valid'),('issues','Has issues'),('missing','Missing metadata'),('invalid','Invalid metadata')] %}<option value="{{ value }}"{% if workspace.filters.health == value %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>

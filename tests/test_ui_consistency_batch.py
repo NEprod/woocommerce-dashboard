@@ -1,5 +1,6 @@
 """First consistency batch: existing data/links, presentation only."""
 from html.parser import HTMLParser
+from flask import url_for
 
 from test_inventory import workshop, client_for, item
 from test_setup_flow import setup_app
@@ -50,3 +51,28 @@ def test_dashboard_heading_precedes_stock_and_retains_all_destinations(workshop)
     assert len(stock_links) == 6
     for key in ['total', 'healthy', 'low', 'out', 'manufacture', 'order']:
         assert any(f'filter={key}' in link for link in stock_links)
+    assert 'class="app-card dashboard-stock"' not in html
+    assert 'class="app-card orders-overview"' not in html
+    assert html.count('#icon-orders') >= 3
+
+
+def test_operations_groups_retain_all_fifteen_destinations(workshop):
+    client = client_for(workshop)
+    with workshop.test_request_context():
+        destination = url_for('inventory.home')
+        expected = [url_for('fulfilment.index'), url_for('fulfilment.replenishment'),
+                    url_for('inventory.lookup'), url_for('inventory.create_batches'),
+                    url_for('inventory.bom_planner'), url_for('inventory.costing_settings'),
+                    url_for('inventory.locations')]
+        expected += [url_for('inventory.workflow', kind=kind) for kind in
+                     ['use', 'receive', 'production', 'move', 'count', 'opening']]
+        expected += [url_for('inventory.items', group=group) for group in ['materials', 'components']]
+    response = client.get(destination)
+    assert response.status_code == 200
+    html = response.text
+    home = html.split('class="workshop-home"', 1)[1]
+    links = [attrs['href'] for tag, attrs in Elements(home).elements if tag == 'a']
+    assert sorted(links) == sorted(expected)
+    assert home.count('class="app-card"') == 3
+    assert home.count('class="workshop-tile"') == 13
+    assert 'No stock changes yet.' in home

@@ -1,7 +1,47 @@
 # Focused UI consistency plan — 29 November 2026
 
-Status: first page batch approved and implemented; focused validation recorded
+Status: first three page batches approved and implemented; focused validation recorded
 below. This is a visual consistency pass, not a workflow redesign.
+
+## Second batch — dashboard summaries and Operations overview
+
+Merchant requested Orders and Stock match the local catalogue pills more closely
+and approved continuing the next bounded batch. Orders/Stock now use the same
+white metric surfaces, icons, sizing and mobile horizontal layout as the local
+catalogue summary, without an extra outer card. All counts, filters, sync warnings,
+test-order context and explanatory disclosures remain unchanged.
+
+Production & Operations overview now groups the existing destinations into
+Orders & stock planning, Stock operations and Manage inventory. It uses shared
+card/radius/spacing and local icon assets. All 15 destinations and their task
+descriptions are retained; no inventory action or route behaviour changed.
+
+Four focused Python checks passed (summary markup/destinations and healthy
+webhook warning behaviour). Browser checks passed at 1440px and 390px: identical
+summary styling/responsive layout, all icons, count-help disclosure, three overview
+groups, all destinations and no document overflow. Desktop Operations and mobile
+Dashboard screenshots were inspected. Validation used a disposable outbound-blocked
+local fixture; no live data, Unraid or publishing operations were performed.
+
+## Third batch — Products and Collections listings
+
+Both listing headers now use the shared page title/description rhythm and
+reciprocal listing navigation. Filters align labels and actions with 44px controls,
+forest surfaces and existing spacing/radius tokens. Products keeps labels visible
+after selection. Collections retains its responsive filter grid; Products retains
+its wrapping toolbar. Existing field names, values, GET submission, pagination,
+square image cards, product tables and publishing controls remain unchanged.
+
+Refresh Visible/All keep their scope labels and existing handlers, with the
+existing refresh icon added. There is no new refresh or publishing behaviour.
+
+Validation: 12 focused Python cases passed for the combined UI batch, collection
+filter/sort/pagination and product issue filters. Local-only browser checks passed
+at 1440px and 390px for labelled 44px inputs/actions, focus, GET filtering,
+collection card proportions, product tables and refresh scope labels. Desktop
+Products and mobile Collections screenshots were inspected. No full regression
+suite or live Shopify operation was run. The merchant approved publishing this
+batch with the second batch to main/develop and both Docker tags, not to Unraid.
 
 ## Agreed direction
 

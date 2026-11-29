@@ -2,12 +2,13 @@
 {% from 'includes/icons.html' import icon %}
 {% block title %}Products{% endblock %}
 {% block content %}
-<header class="page-header products-page-header">
+<header class="page-header products-page-header catalogue-listing-header">
   <div>
     <p class="eyebrow">Catalogue</p>
     <h1 class="page-title">Products</h1>
     <p class="page-lede">Manage local products by collection, then review only the Shopify changes you intend to publish.</p>
   </div>
+  <a class="btn btn-outline-primary" href="{{ url_for('main.collections') }}">View Collections</a>
 </header>
 <details class="operator-help"><summary>How scanning, status and publishing work</summary><p>Local scans refresh the catalogue without publishing. Saved Shopify evidence is refreshed independently; its age alone does not prove a product difference. Review &amp; Sync requires a separate approval for each parent product, including eligible channel publication. Full receipts remain in Identity &amp; History.</p></details>
 
@@ -28,28 +29,28 @@
 </section>
 <p class="panel-note" data-source-health-pending hidden></p>
 
-<form class="products-toolbar" method="get" action="{{ url_for('main.products') }}" aria-label="Product catalogue filters">
+<form class="products-toolbar catalogue-listing-filters" method="get" action="{{ url_for('main.products') }}" aria-label="Product catalogue filters">
   {% if issue_filter %}<input type="hidden" name="issue" value="{{ issue_filter.key }}">{% endif %}
   <label class="products-search">
-    <span class="visually-hidden">Search product title or SKU</span>
+    <span>Search product title or SKU</span>
     {{ icon('search') }}
     <input type="search" name="q" value="{{ products_filters.q }}" placeholder="Search title or SKU…" autocomplete="off">
   </label>
-  <label><span class="visually-hidden">Collection</span><select name="collection" aria-label="Collection">
+  <label><span>Collection</span><select name="collection" aria-label="Collection">
     <option value="">All collections</option>
     {% for collection in product_collections %}<option value="{{ collection.id }}"{% if products_filters.collection == collection.id %} selected{% endif %}>{{ collection.name }}</option>{% endfor %}
   </select></label>
-  <label><span class="visually-hidden">Product type</span><select name="type" aria-label="Product type">
+  <label><span>Product type</span><select name="type" aria-label="Product type">
     <option value="">All product types</option>
     <option value="simple"{% if products_filters.type == 'simple' %} selected{% endif %}>Simple</option>
     <option value="variable"{% if products_filters.type == 'variable' %} selected{% endif %}>Variable</option>
   </select></label>
-  <label><span class="visually-hidden">Catalogue status</span><select name="status" aria-label="Catalogue status">
+  <label><span>Catalogue status</span><select name="status" aria-label="Catalogue status">
     <option value="">All statuses</option>
     <option value="active"{% if products_filters.status == 'active' %} selected{% endif %}>Active</option>
     <option value="missing"{% if products_filters.status == 'missing' %} selected{% endif %}>Missing</option>
   </select></label>
-  <label><span class="visually-hidden">Metadata source</span><select name="source" aria-label="Metadata source">
+  <label><span>Metadata source</span><select name="source" aria-label="Metadata source">
     <option value="">All metadata sources</option>
     <option value="override"{% if products_filters.source == 'override' %} selected{% endif %}>Product override</option>
     <option value="shared"{% if products_filters.source == 'shared' %} selected{% endif %}>Shared only</option>
@@ -98,7 +99,7 @@
   </div>
   <div class="products-groups" data-products-groups></div>
   {% if current_user.is_admin %}<section class="workspace-card workspace-card-body" aria-label="Shopify status refresh">
-    <div class="page-actions"><button type="button" class="btn btn-outline-primary" data-shopify-refresh-visible>Refresh Visible</button><button type="button" class="btn btn-ghost" data-shopify-refresh-all>Refresh All</button></div>
+    <div class="page-actions"><button type="button" class="btn btn-outline-primary" data-shopify-refresh-visible>{{ icon('run') }} Refresh Visible</button><button type="button" class="btn btn-ghost" data-shopify-refresh-all>{{ icon('run') }} Refresh All</button></div>
     <p data-shopify-refresh-progress role="status" aria-live="polite">Saved evidence shown. Background reconciliation runs independently; these Refresh actions are explicit read-only exceptions.</p>
   </section>{% endif %}
   <section class="workspace-card workspace-card-body" aria-label="Shopify review selection">

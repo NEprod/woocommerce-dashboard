@@ -13,11 +13,11 @@
 {% if orders_overview %}{% include 'orders/overview.html' %}{% endif %}
 
 {% if stock_overview %}
-<section class="app-card dashboard-stock" aria-labelledby="stock-summary-title">
+<section class="dashboard-stock" aria-labelledby="stock-summary-title">
   <div class="dashboard-card-heading"><h2 id="stock-summary-title">Stock &amp; Replenishment</h2></div>
   <div class="dashboard-stats" aria-label="Stock summary">
     {% for key,label in [('total','Total stocked items'),('healthy','Healthy stock'),('low','Low stock'),('out','Out of stock'),('manufacture','Need manufacturing'),('order','Need ordering')] %}
-    <a class="dashboard-stat-card" href="{{ url_for('fulfilment.replenishment',filter=key) }}"><div><p>{{ label }}</p><strong>{{ stock_overview[key] }}</strong></div></a>
+    <a class="dashboard-stat-card" href="{{ url_for('fulfilment.replenishment',filter=key) }}"><span class="dashboard-stat-icon">{{ icon('box') }}</span><div><p>{{ label }}</p><strong>{{ stock_overview[key] }}</strong></div></a>
     {% endfor %}
   </div>
 </section>

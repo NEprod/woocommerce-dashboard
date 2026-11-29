@@ -10,6 +10,13 @@
 .inventory-list-filters label { display: grid; gap: var(--space-3); }
 @media(max-width:767px) { .inventory-list-heading .workshop-actions { justify-content: flex-start; } }
 .workshop-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: var(--workshop-gap); }
+.workshop-home { display: grid; gap: var(--space-5); }
+.workshop-home > .app-card { min-width: 0; }
+.workshop-home .workshop-tile { border-radius: var(--radius-card-small); background: var(--color-surface-secondary); padding: var(--space-5); }
+.workshop-home .workshop-tile:hover, .workshop-home .workshop-tile:focus-visible { background: var(--color-surface-elevated); }
+.workshop-home .workshop-tile-heading { display: flex; align-items: center; gap: var(--space-4); }
+.workshop-home .workshop-tile-heading strong { color: var(--color-brand-text); font-size: 16px; line-height: 1.4; }
+.workshop-home-tools { margin-top: var(--space-5); }
 .workshop-component-recipe { grid-column: 1 / -1; order: 1; }
 .workshop-component-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .workshop-component-recipe .table { min-width: 44rem; }
