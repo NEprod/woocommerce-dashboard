@@ -1,8 +1,6 @@
 {% extends "layouts/base.html" %}
 {% from 'includes/icons.html' import icon %}
 {% block content %}
-{% if stock_overview %}<section class="app-card"><h2>Stock &amp; Replenishment</h2><div class="page-actions">{% for key,label in [('total','Total stocked items'),('healthy','Healthy stock'),('low','Low stock'),('out','Out of stock'),('manufacture','Need manufacturing'),('order','Need ordering')] %}<a class="btn btn-outline-primary" href="{{ url_for('fulfilment.replenishment',filter=key) }}">{{ label }} · {{ stock_overview[key] }}</a>{% endfor %}</div></section>{% endif %}
-{% if dashboard.source_health_pending %}<p class="panel-note">{{ dashboard.source_health_pending }} products await saved source-health projection. Image-issue counts remain incomplete until that finishes. Local catalogue availability and Shopify verification are separate.</p>{% endif %}
 <header class="page-header dashboard-header">
   <div>
     <p class="eyebrow">Catalogue overview</p>
@@ -11,7 +9,19 @@
   </div>
   <p class="dashboard-generated">Updated {{ dashboard.generated_at.strftime('%d %b %Y, %H:%M') }} UTC</p>
 </header>
+{% if dashboard.source_health_pending %}<p class="panel-note">{{ dashboard.source_health_pending }} products await saved source-health projection. Image-issue counts remain incomplete until that finishes. Local catalogue availability and Shopify verification are separate.</p>{% endif %}
 {% if orders_overview %}{% include 'orders/overview.html' %}{% endif %}
+
+{% if stock_overview %}
+<section class="app-card dashboard-stock" aria-labelledby="stock-summary-title">
+  <div class="dashboard-card-heading"><h2 id="stock-summary-title">Stock &amp; Replenishment</h2></div>
+  <div class="dashboard-stats" aria-label="Stock summary">
+    {% for key,label in [('total','Total stocked items'),('healthy','Healthy stock'),('low','Low stock'),('out','Out of stock'),('manufacture','Need manufacturing'),('order','Need ordering')] %}
+    <a class="dashboard-stat-card" href="{{ url_for('fulfilment.replenishment',filter=key) }}"><div><p>{{ label }}</p><strong>{{ stock_overview[key] }}</strong></div></a>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
 
 <section class="dashboard-stats" aria-label="Catalogue summary">
   {% set cards = [

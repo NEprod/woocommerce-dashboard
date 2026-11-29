@@ -1,0 +1,56 @@
+# UI assets and reusable components
+
+This is an index, not a second theme. See [UI_CONSISTENCY_PLAN.md](UI_CONSISTENCY_PLAN.md)
+for the agreed direction and rollout scope.
+
+## Palette
+
+Runtime authority: `app/static/assets/css/custom.css`. Approved palette mapping:
+[tlc-brand-colours.md](tlc-brand-colours.md). Older navy/lime decorative examples
+in DESIGN_SYSTEM are not permission to restore the old palette.
+
+| Role | Agreed colour |
+| --- | --- |
+| Canvas | Warm Cream `#F8F3E7` |
+| Primary actions, navigation, strong headers | Forest Green `#1F3D2E` |
+| Dark hover | `#294D3B` |
+| Main text | Charcoal `#2E2E2E` |
+| Supporting text | `#5F6B64` |
+| Accent/focus | Muted Gold `#D4B574` |
+| Decorative accent only | Antique Brass `#B08D57` |
+| Cards and input fills | White |
+
+Use existing semantic variables, not new literal colours in page styles. Status
+success/warning/error/information colours remain separate from decorative brand
+colours. Brass is not a suitable small-text colour on cream.
+
+## Existing building blocks
+
+| Need | Reuse |
+| --- | --- |
+| Runtime tokens, shared controls, cards | `app/static/assets/css/custom.css` |
+| Icon rendering | `app/templates/includes/icons.html` |
+| Local SVG icon set | `app/static/assets/img/icons/app-icons.svg` |
+| Shell and navigation | `app/templates/layouts/base.html` and its existing includes |
+| Collection image cards | `app/templates/collections.html`, `collection-card` classes |
+| Materials/components image cards | `app/templates/inventory/items.html`, same collection-card classes |
+| Inventory heading/fields | `app/templates/inventory/_fields.html` |
+| Reference table behaviour | Existing Products/Recent Products tables; preserve mobile presentation |
+
+Use the existing icon macro and SVG stroke style. Save already has `icon-save`;
+refresh has `icon-run`, and edit has `icon-edit`. Reuse `icon_action` from the
+same template include for compact links with hover/focus help. Check the sprite
+before adding symbols; extend the same local set rather than importing a library.
+Icon-only buttons need an accessible action/target name, a hover/focus tooltip,
+and a 44px target. Keep saving/loading/disabled states understandable.
+
+Images use existing local inventory/catalogue image routes and fallback states.
+Keep image areas square with the whole image visible; do not introduce cropping,
+new upload/storage mechanisms or third-party placeholder services.
+
+## Reference intent
+
+The five merchant-supplied photos from 29 November 2026 guide rounded surfaces,
+grouping, restrained pills and clear information hierarchy, not their colours,
+charts, sample content or exact compositions. No new raster assets are required.
+These written rules remain usable without access to temporary chat attachments.

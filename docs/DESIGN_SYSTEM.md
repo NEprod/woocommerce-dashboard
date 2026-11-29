@@ -1,5 +1,12 @@
 # WooCommerce Dashboard Design System
 
+## Current visual direction — 29 November 2026
+
+For new UI work, first read [UI_CONSISTENCY_PLAN.md](UI_CONSISTENCY_PLAN.md) and
+[ASSETS.md](ASSETS.md). The agreed cream/forest/gold palette and 44px standard
+single-line controls at all widths supersede older decorative navy/lime and 48px
+mobile control guidance below. Preserve existing responsive tables and image cards.
+
 Batch 1 implementation and operator contracts are tracked in
 [UI_OPERATOR_REGISTER.md](UI_OPERATOR_REGISTER.md). Use that register alongside
 these shared visual tokens when auditing subsequent pages.

@@ -1,15 +1,18 @@
 {% extends 'inventory/base.html' %}
-{% from 'inventory/_fields.html' import heading,pagination %}
+{% from 'inventory/_fields.html' import pagination %}
+{% from 'includes/icons.html' import icon_action %}
 {% set title = 'Inventory Catalogue' if group == 'catalogue' else group|capitalize %}
 {% block workshop %}
-{{ heading(title,'Search by name, supplier SKU, category or internal barcode.') }}
-<div class="workshop-actions">
+<header class="page-header workshop-heading inventory-list-heading">
+<div><p class="eyebrow">Production &amp; Operations</p><h1 class="page-title">{{ title }}</h1><p class="page-lede">Search by name, supplier SKU, category or internal barcode.</p></div>
+<div class="workshop-actions" aria-label="Add inventory">
   {% if group == 'catalogue' %}<a class="btn btn-outline-primary" href="{{ url_for('inventory.edit_item',kind='material') }}">Add raw material</a>{% endif %}
   {% if group == 'materials' %}<a class="btn btn-primary" href="{{ url_for('inventory.edit_item',kind='material') }}">Add material</a>
   {% else %}<a class="btn btn-primary" href="{{ url_for('inventory.edit_item',kind='purchased') }}">Add purchased component</a><a class="btn btn-outline-primary" href="{{ url_for('inventory.edit_item',kind='manufactured') }}">Add manufactured component</a>{% endif %}
 {% if group != 'materials' %}<a class="btn btn-outline-primary" href="{{ url_for('inventory.component_group') }}">Add component group</a>{% endif %}
 </div>
-<form method="get" class="workshop-search workshop-actions">
+</header>
+<form method="get" class="products-toolbar inventory-list-filters" aria-label="Filter {{ title|lower }}">
   <label>Search<input type="search" class="form-control" name="q" value="{{ search }}" maxlength="120"></label>
   {% if group == 'components' %}<label>Component type<select class="form-select" name="kind"><option value="">All types</option>{% for option in ['purchased','manufactured'] %}<option value="{{ option }}" {% if kind == option %}selected{% endif %}>{{ kinds[option] }}</option>{% endfor %}</select></label>{% endif %}
   <label>Status<select class="form-select" name="state">{% for option in ['active','archived','all'] %}<option value="{{ option }}" {% if state == option %}selected{% endif %}>{{ option|capitalize }}</option>{% endfor %}</select></label>
@@ -38,7 +41,7 @@
       <div class="collection-card-actions">
         <a class="btn btn-primary btn-sm" href="{{ url_for('inventory.item',record_id=row.id) }}">View {{ card_label }} <span class="visually-hidden">{{ row.name }}</span></a>
         <a class="btn btn-outline-primary btn-sm" href="{{ url_for('inventory.stock_card',record_id=row.id) }}">Stock Card <span class="visually-hidden">{{ row.name }}</span></a>
-        <a class="btn btn-outline-primary btn-sm" href="{{ url_for('inventory.edit_item',record_id=row.id) }}">Edit <span class="visually-hidden">{{ row.name }}</span></a>
+        {{ icon_action(url_for('inventory.edit_item',record_id=row.id), 'edit', 'Edit ' ~ row.name) }}
       </div>
     </div>
   </article>

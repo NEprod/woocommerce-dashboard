@@ -3,3 +3,9 @@
   <use href="{{ url_for('static', filename='assets/img/icons/app-icons.svg') }}#icon-{{ name }}"></use>
 </svg>
 {%- endmacro %}
+
+{% macro icon_action(href, name, label) -%}
+<a class="btn btn-outline-primary icon-action" href="{{ href }}" aria-label="{{ label }}">
+  {{ icon(name) }}<span class="icon-action-tooltip" aria-hidden="true">{{ label }}</span>
+</a>
+{%- endmacro %}

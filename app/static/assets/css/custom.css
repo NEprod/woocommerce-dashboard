@@ -212,6 +212,10 @@ a:hover { color: var(--color-brand-forest-hover); }
 .app-icon { width: 18px; height: 18px; flex: 0 0 auto; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.8; }
 .icon-button { display: inline-flex; width: 44px; height: 44px; align-items: center; justify-content: center; border: var(--border-default); border-radius: 50%; background: var(--color-surface-primary); color: var(--color-brand-text); }
 .icon-button:hover { background: var(--color-surface-secondary); color: var(--color-brand-forest); }
+.icon-action { position: relative; display: inline-flex; align-items: center; justify-content: center; flex: 0 0 var(--control-height); width: var(--control-height); height: var(--control-height); min-height: var(--control-height); padding: 0; border-radius: var(--radius-button); }
+.icon-action-tooltip { position: absolute; right: 0; bottom: calc(100% + var(--space-2)); z-index: 10; width: max-content; max-width: 220px; padding: var(--space-3) var(--space-4); border-radius: var(--radius-input); background: var(--color-brand-forest); color: var(--color-text-inverse); font-size: 12px; line-height: 1.4; text-align: left; white-space: normal; overflow-wrap: anywhere; visibility: hidden; }
+.icon-action:hover .icon-action-tooltip, .icon-action:focus-visible .icon-action-tooltip { visibility: visible; }
+.icon-action:focus-visible { outline: 2px solid var(--color-brand-forest); outline-offset: 3px; box-shadow: var(--focus-ring); }
 .mobile-bottom-nav { display: none; }
 .offcanvas.app-offcanvas { width: min(88vw, 360px); border-left: var(--border-default); background: var(--color-surface-elevated); color: var(--color-brand-text); }
 .app-offcanvas .offcanvas-header { padding: var(--space-7); border-bottom: var(--border-subtle); }
@@ -234,6 +238,9 @@ a:hover { color: var(--color-brand-forest-hover); }
 .status-dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
 
 .dashboard-header { align-items: center; }
+.dashboard-stock { margin-bottom: var(--space-6); }
+.dashboard-stock .dashboard-stats { margin-bottom: 0; }
+.dashboard-stock .dashboard-stat-card { min-height: 96px; box-shadow: none; background: var(--color-surface-secondary); }
 .dashboard-generated { margin: 0; color: var(--color-brand-muted); font-size: 12px; white-space: nowrap; }
 .dashboard-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); gap: var(--space-4); margin-bottom: var(--space-5); }
 .dashboard-stat-card, .products-stat-card, .metric-card { display: flex; min-height: 112px; align-items: center; gap: var(--space-4); padding: var(--space-5); border: var(--border-default); border-radius: var(--radius-card-large); background: var(--color-surface-primary); box-shadow: var(--shadow-card); color: var(--color-brand-text); text-decoration: none; }
@@ -489,7 +496,8 @@ a:hover { color: var(--color-brand-forest-hover); }
 .btn:disabled, .btn.disabled { border-color: var(--color-divider); background: var(--color-surface-secondary); color: var(--color-text-muted); opacity: 1; }
 
 .form-label, .form-group label { margin-bottom: var(--space-3); color: var(--color-brand-text); font-size: 13px; font-weight: 650; }
-.form-control, .form-select, .input-group-text { min-height: 44px; border-color: var(--color-brand-forest); border-radius: var(--radius-input); background-color: var(--color-surface-primary); color: var(--color-brand-text); }
+.form-control, .form-select, .input-group-text { min-height: var(--control-height); border-color: var(--color-brand-forest); border-radius: var(--radius-input); background-color: var(--color-surface-primary); color: var(--color-brand-text); }
+.form-control:not(textarea), .form-select:not([multiple]):not([size]) { height: var(--control-height); }
 .input-group-text { color: var(--color-brand-muted); }
 .form-control::placeholder { color: var(--color-brand-muted); }
 .form-control:focus, .form-select:focus, .form-check-input:focus { border-color: var(--color-brand-forest); background-color: var(--color-surface-primary); color: var(--color-brand-text); box-shadow: var(--focus-ring); }
@@ -647,8 +655,7 @@ code { color: var(--color-brand-forest); font-family: var(--font-mono); }
   .auth-brand-panel .auth-brand-kicker, .auth-brand-panel > p.small { display: none; }
   .auth-brand-panel .auth-brand-title { display: block; margin: 0; font-size: 20px; }
   .auth-form-panel { min-height: auto; padding: var(--space-7) var(--space-5); }
-  .btn, .btn-sm { min-height: 48px; }
-  .form-control, .form-select, .input-group-text { min-height: 48px; }
+  .btn, .btn-sm { min-height: var(--control-height); }
   .table { min-width: 760px; }
   .app-footer { padding-inline: var(--space-5); }
   .operation-progress-header, .operation-stage { align-items: flex-start; flex-direction: column; }
@@ -671,7 +678,7 @@ code { color: var(--color-brand-forest); font-family: var(--font-mono); }
   .products-stat-card { min-height: 96px; scroll-snap-align: start; }
   .products-toolbar { grid-template-columns: 1fr; padding: var(--space-4); }
   .products-search { grid-column: auto; }
-  .products-toolbar input, .products-toolbar select { min-height: 48px; }
+  .products-toolbar input, .products-toolbar select { min-height: var(--control-height); }
   .products-filter-submit, .products-clear-filters { width: 100%; }
   .products-filter-notice { align-items: flex-start; flex-wrap: wrap; }
   .products-filter-notice > .btn { width: 100%; }
@@ -1526,7 +1533,7 @@ a.metric-card:hover, a.products-stat-card:hover, a.dashboard-stat-card:hover { b
 }
 @media (max-width: 767.98px) {
   .metadata-editor-main .editor-workspace-section.table-panel > :not(header) { margin-inline: var(--space-5); }
-  .metadata-editor-main .guided-field :is(input:not([type="checkbox"]), select), .metadata-editor-main .btn { min-height: 48px; }
+  .metadata-editor-main .guided-field :is(input:not([type="checkbox"]), select), .metadata-editor-main .btn { min-height: var(--control-height); }
   .products-mobile-cards { display: none; }
   .products-desktop-table { display: block; }
   .collection-group-header { max-width: 100%; }

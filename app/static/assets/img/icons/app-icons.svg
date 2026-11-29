@@ -26,4 +26,5 @@
   <symbol id="icon-check" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6"/></symbol>
   <symbol id="icon-alert" viewBox="0 0 24 24"><path d="m12 3 10 18H2zM12 9v5M12 17v1"/></symbol>
   <symbol id="icon-save" viewBox="0 0 24 24"><path d="M3 3h15l3 3v15H3zM7 3v6h10V3M7 21v-8h10v8"/></symbol>
+  <symbol id="icon-edit" viewBox="0 0 24 24"><path d="m15 4 5 5M4 15 16 3l5 5L9 20l-6 1z"/></symbol>
 </svg>
