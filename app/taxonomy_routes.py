@@ -310,7 +310,10 @@ def collection_image(digest):
 @login_required
 def confirm():
     signed = verified(request.form.get("review", ""))
-    document = request.form.get("document", "")
+    # Native textarea form submission serialises line endings as CRLF. The
+    # reviewed JSON is generated with LF; restore that transport-only change
+    # before checking the signed digest. All other bytes remain significant.
+    document = request.form.get("document", "").replace("\r\n", "\n")
     if request.form.get("acknowledge") != "yes":
         raise service.RegistryEditError("Explicit acknowledgement is required. Return to review.")
     if signed.get("digest") != hashlib.sha256(document.encode()).hexdigest() or signed.get("mode") not in {"bootstrap", "advanced", "guided"}:

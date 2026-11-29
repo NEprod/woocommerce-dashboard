@@ -165,6 +165,32 @@ def test_review_backup_history_and_no_product_side_effects(registry_app):
     assert confirm(client, page).status_code == 409  # Replay cannot overwrite.
 
 
+@pytest.mark.parametrize("kind,extra", [("attributes", {"navigation": "yes"}), ("tags", {}), ("terms", {})])
+def test_native_browser_newlines_save_and_remove(registry_app, kind, extra):
+    """Browsers submit textarea LF as CRLF; signed contents must still match."""
+    _, client, root, _ = registry_app
+    suffix = "&attribute=finish" if kind == "terms" else ""
+    url = f"/taxonomy/edit/{kind}?{suffix}"
+    page = client.get(url)
+    original = (root / "registry.json").read_bytes()
+    reviewed = client.post(url, data={"base": field(page, "base"),
+        "csrf_token": field(page, "csrf_token"), "key": "fictional",
+        "name": "Fictional", "slug": "fictional", "state": "active", **extra})
+    assert reviewed.status_code == 200
+    assert (root / "registry.json").read_bytes() == original
+    assert confirm(client, reviewed, document=field(reviewed, "document").replace("\n", "\r\n")).status_code == 200
+    saved = json.loads((root / "registry.json").read_bytes())
+    rows = saved[kind] if kind != "terms" else saved["attributes"][0]["terms"]
+    assert any(row["key"] == "fictional" for row in rows)
+    page = client.get(f"/taxonomy/edit/{kind}?key=fictional{suffix}")
+    reviewed = client.post(f"/taxonomy/edit/{kind}?key=fictional{suffix}", data={
+        "base": field(page, "base"), "csrf_token": field(page, "csrf_token"), "action": "remove"})
+    assert confirm(client, reviewed, document=field(reviewed, "document").replace("\n", "\r\n")).status_code == 200
+    saved = json.loads((root / "registry.json").read_bytes())
+    rows = saved[kind] if kind != "terms" else saved["attributes"][0]["terms"]
+    assert not any(row["key"] == "fictional" for row in rows)
+
+
 @pytest.mark.parametrize("failure", ["stale", "tamper", "ack", "root", "user"])
 def test_signed_confirmation_safety(registry_app, failure):
     app, client, root, data = registry_app
