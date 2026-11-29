@@ -23,7 +23,8 @@
         </div>
       </header>
       <main id="main-content" class="app-main" tabindex="-1">
-        <div class="app-content">
+        {# Screen-only presentation scope; approved reference, image lists and print views stay untouched. #}
+        <div class="app-content{% if request.endpoint not in ['inventory.home', 'inventory.items', 'inventory.stock_card', 'inventory.label', 'inventory.batch_label', 'fulfilment.sheet'] %} ui-consistent{% endif %}">
           {% block content %}{% endblock %}
         </div>
       </main>

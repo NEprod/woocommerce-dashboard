@@ -1,7 +1,59 @@
 # Focused UI consistency plan — 29 November 2026
 
-Status: first three page batches approved and implemented; focused validation recorded
-below. This is a visual consistency pass, not a workflow redesign.
+Status: approved application-wide visual consistency pass implemented following
+the 114-page-template audit; focused verification recorded below. This is a
+presentation pass, not a workflow redesign.
+
+## Application-wide implementation — 29 November 2026
+
+Merchant explicitly approved applying the audited direction across the app,
+preserving every working workflow. The Production landing is the unchanged
+reference. Shared screen-only presentation in the existing stylesheet standardises
+headings, spacing, rounded surfaces, table section headers with a restrained gold
+edge, action rows and 44px single-line controls. It does not replace table layouts,
+change JavaScript hooks or introduce another theme/framework.
+
+Existing stock, Collections and Taxonomy counts use the dashboard summary-card
+language and local icons. One deliberately important summary may use forest/gold;
+supporting counts remain white. Counts, destinations and filters are unchanged.
+Dashboard recent orders use a real table with a truthful empty row. Order detail
+groups the existing fulfilment link with its header actions. Intake stage cards
+gain recognition icons, not a new sequence or requirement. Settings overview now
+precedes the full configuration inventory; all rows/statuses remain visible.
+Only Royal Mail import instructions move into a labelled disclosure; stale-source
+and unverified-package warnings remain outside it. Image-storage guidance now
+distinguishes catalogue files from inventory images stored in the database.
+
+Protected unchanged areas: Production landing, Materials/Components image-card
+lists, fixed mobile navigation, print/barcode geometry and stock-card dimensions.
+Complex publishing/recovery/permission panels, BOM calculations and operational
+warnings retain their content and controls; no attempt was made to simplify
+them by changing workflows or hiding important information. Existing correct
+pages inherit the shared baseline without gratuitous template rewrites.
+
+Verification uses clean temporary snapshots because the working directory has
+unrelated duplicate/untracked files. They are not removed or committed. All
+existing 165 HTML templates plus the new summary partial compile. Before/after
+browser comparisons cover 74 representative page views at each of 1440px and
+390px, checking form/control contracts, 44px single-line fields, overflow, fixed
+navigation, editor save-bar clearance, unchanged protected card/reference
+geometry, and print/barcode geometry. The existing Production test additionally
+covers 39 views at both widths, including its own receipt and count preview.
+Settings/navigation checks cover seven routes at 1440px, 1024px and 390px with
+an intercepted fictional task-save request; no scheduled task is run.
+Populated Orders checks at desktop/mobile verify recent order links and amounts,
+the unchanged fulfilment destination, keyboard focus and the forest/gold action
+focus treatment (rather than the vendor stylesheet's blue fallback). Dashboard,
+Taxonomy, Collections and populated Order screenshots were visually inspected.
+
+24 distinct focused Python cases pass for UI summaries/templates, preserved
+destinations/cards, print markup, collection filtering/pagination, editor save
+contracts, order safety/escaping, taxonomy semantics and package controls.
+An existing order-count test also fails identically on the original revision:
+it expects an `include_test` argument to override the saved policy, which the
+current backend deliberately does not do. No backend or test-policy fix is
+included in this visual-only release. No full backend suite, physical-device
+certification, live Shopify write, stock movement or Unraid update is performed.
 
 ## Second batch — dashboard summaries and Operations overview
 

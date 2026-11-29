@@ -12,8 +12,6 @@
   <p><strong>Read-only Docker configuration</strong><span>Change environment values and mounts in Unraid, then recreate/restart the container. Secrets are shown only as Configured or Missing. Existing application settings retain their own safe forms.</span></p>
 </div>
 <div class="page-actions">{% if current_user.is_admin %}<a class="btn btn-outline-primary" href="{{ url_for('commerce.settings') }}">Connections</a>{% endif %}<a class="btn btn-outline-primary" href="{{ url_for('main.woocommerce') }}">WooCommerce connection</a>{% if current_user.is_admin %}<a class="btn btn-outline-primary" href="{{ url_for('tasks.index') }}">Scheduled Tasks</a>{% endif %}<a class="btn btn-outline-primary" href="{{ url_for('main.initial_settings') }}">Existing application setup</a></div>
-{% for group in configuration_groups %}<section class="table-panel settings-inventory-panel" aria-labelledby="settings-group-{{ loop.index }}"><header class="table-panel-header"><h2 id="settings-group-{{ loop.index }}">{{ group.label }}</h2></header><div class="table-responsive"><table class="table align-middle"><thead><tr><th scope="col">Setting</th><th scope="col">Effective Value</th><th scope="col">Source</th><th scope="col">Status</th><th scope="col">Where to Change</th></tr></thead><tbody>{% for item in group.rows %}<tr><th scope="row">{{ item.label }}</th><td>{{ item.value }}</td><td>{{ item.source }}</td><td><span class="status-badge {{ 'status-failed' if item.status == 'Missing' else '' }}">{{ item.status }}</span></td><td>{{ item.where }}</td></tr>{% endfor %}</tbody></table></div></section>{% endfor %}
-<p class="field-helper">This is an explicit supported-setting inventory, not a dump of every process variable. Optional integrations may be absent without stopping the core dashboard. Container and application settings remain distinct.</p>
 
 <section class="settings-summary-grid" aria-label="Configuration overview">
   <article><span>Database</span><strong>{{ 'Available' if workspace.application.database_available else 'Unavailable' }}</strong><small>Migration {{ workspace.application.migration_head }}</small></article>
@@ -72,9 +70,13 @@
       <li><strong>Bounded live logs</strong><span>Maximum {{ workspace.retention.log_lines }} lines / {{ workspace.retention.log_kib }} KiB per operation snapshot.</span></li>
       <li><strong>Metadata backups</strong><span>Newest {{ workspace.retention.metadata_count }} per source plus backups newer than {{ workspace.retention.metadata_days }} days.</span></li>
       <li><strong>Secret redaction</strong><span>Credentials, tokens, webhook values, and sensitive configured paths are removed from diagnostics.</span></li>
-      <li><strong>Image storage</strong><span>Image binaries are not stored in SQLite or app data.</span></li>
+      <li><strong>Image storage</strong><span>Catalogue images remain in catalogue storage. Inventory item images are retained in the application database.</span></li>
     </ul>
   </section>
 
 </div>
+
+<h2>Effective configuration</h2>
+<p class="field-helper">Supported settings for this running container, not every process variable. Optional integrations may be absent without stopping the core dashboard. Container and application settings remain distinct.</p>
+{% for group in configuration_groups %}<section class="table-panel settings-inventory-panel" aria-labelledby="settings-group-{{ loop.index }}"><header class="table-panel-header"><h2 id="settings-group-{{ loop.index }}">{{ group.label }}</h2></header><div class="table-responsive"><table class="table align-middle"><thead><tr><th scope="col">Setting</th><th scope="col">Effective Value</th><th scope="col">Source</th><th scope="col">Status</th><th scope="col">Where to Change</th></tr></thead><tbody>{% for item in group.rows %}<tr><th scope="row">{{ item.label }}</th><td>{{ item.value }}</td><td>{{ item.source }}</td><td><span class="status-badge {{ 'status-failed' if item.status == 'Missing' else '' }}">{{ item.status }}</span></td><td>{{ item.where }}</td></tr>{% endfor %}</tbody></table></div></section>{% endfor %}
 {% endblock %}

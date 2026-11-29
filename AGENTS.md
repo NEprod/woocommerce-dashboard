@@ -6,6 +6,9 @@ The 29 November 2026 direction in the consistency plan overrides older visual
 guidance where they disagree; behaviour and safety contracts remain unchanged.
 
 - Keep the established cream/forest/gold palette and semantic status colours.
+- Use the approved Production landing as the visual reference: a cream canvas,
+  restrained forest emphasis, white supporting cards and small gold accents.
+  Do not recolour every summary or table as a primary surface.
 - Reuse existing components and tokens; do not add a styling framework or a
   page-specific theme. Preserve the existing desktop/mobile tables and square
   Collections/Materials/Components image cards.
@@ -15,6 +18,12 @@ guidance where they disagree; behaviour and safety contracts remain unchanged.
   unfamiliar, destructive and consequential publishing actions retain text.
 - Keep primary facts/actions visible; put optional explanations and diagnostics
   behind labelled disclosure controls. Never hide blocking or safety warnings.
+- Visual work must preserve form names/values/actions, JS hooks, permissions and
+  all operational information. Do not change business logic or API contracts.
+- Keep the permanently fixed mobile navigation, print/barcode geometry and
+  stock-card dimensions. Screen-only styles must not leak into print layouts.
+- Use `includes/summary.html` for count cards, supplying existing values/links.
+  Do not invent metrics, statuses or workflows to fill a layout.
 - Work in the requested page batch only. Validate affected desktop/mobile
   layouts and interactions; do not run broad audits or unrelated refactors.
 - Do not publish images, push releases or update Unraid unless requested for

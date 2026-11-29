@@ -17,7 +17,7 @@
   <div class="dashboard-card-heading"><h2 id="stock-summary-title">Stock &amp; Replenishment</h2></div>
   <div class="dashboard-stats" aria-label="Stock summary">
     {% for key,label in [('total','Total stocked items'),('healthy','Healthy stock'),('low','Low stock'),('out','Out of stock'),('manufacture','Need manufacturing'),('order','Need ordering')] %}
-    <a class="dashboard-stat-card" href="{{ url_for('fulfilment.replenishment',filter=key) }}"><span class="dashboard-stat-icon">{{ icon('box') }}</span><div><p>{{ label }}</p><strong>{{ stock_overview[key] }}</strong></div></a>
+    <a class="dashboard-stat-card{% if loop.first %} ui-summary-primary{% endif %}" href="{{ url_for('fulfilment.replenishment',filter=key) }}"><span class="dashboard-stat-icon">{{ icon({'total':'box','healthy':'check','low':'alert','out':'minus-circle','manufacture':'printer','order':'orders'}[key]) }}</span><div><p>{{ label }}</p><strong>{{ stock_overview[key] }}</strong></div></a>
     {% endfor %}
   </div>
 </section>

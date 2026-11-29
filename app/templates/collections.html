@@ -1,4 +1,5 @@
 {% extends 'layouts/base.html' %}
+{% from 'includes/summary.html' import summary_card %}
 {% block title %}Collections{% endblock %}
 {% block content %}
 <header class="page-header catalogue-listing-header">
@@ -7,10 +8,10 @@
 </header>
 
 <section class="collection-summary-grid" aria-label="Collection summary">
-  <article class="summary-stat"><span>Collections</span><strong>{{ workspace.summary.collections }}</strong></article>
-  <article class="summary-stat"><span>Products in view</span><strong>{{ workspace.summary.products }}</strong></article>
-  <article class="summary-stat"><span>Variations in view</span><strong>{{ workspace.summary.variations }}</strong></article>
-  <article class="summary-stat"><span>Issues in view</span><strong>{{ workspace.summary.issues }}</strong></article>
+  {{ summary_card('Collections', workspace.summary.collections, 'collection', primary=True) }}
+  {{ summary_card('Products in view', workspace.summary.products, 'box') }}
+  {{ summary_card('Variations in view', workspace.summary.variations, 'layers') }}
+  {{ summary_card('Issues in view', workspace.summary.issues, 'alert') }}
 </section>
 
 <form class="collections-toolbar catalogue-listing-filters" action="{{ url_for('main.collections') }}" method="get" aria-label="Filter collections">

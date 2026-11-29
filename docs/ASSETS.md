@@ -37,6 +37,12 @@ colours. Brass is not a suitable small-text colour on cream.
 | Inventory heading/fields | `app/templates/inventory/_fields.html` |
 | Production landing cards | `app/templates/inventory/home.html` tile macro; scoped `.workshop-home` styles in `inventory.css` |
 | Reference table behaviour | Existing Products/Recent Products tables; preserve mobile presentation |
+| Count summaries | `app/templates/includes/summary.html`, using existing `dashboard-stat-card` / `dashboard-stat-icon` classes and existing values/links |
+
+The `ui-consistent` content scope in `custom.css` is screen-only and does not
+style the navigation shell, approved Production landing or inventory image lists.
+`ui-summary-primary` gives a deliberately selected count forest/gold emphasis;
+other summaries stay white. It is not a stock-health or success status.
 
 Use the existing icon macro and SVG stroke style. Save already has `icon-save`;
 refresh has `icon-run`, and edit has `icon-edit`. Reuse `icon_action` from the

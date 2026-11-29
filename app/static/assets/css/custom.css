@@ -1511,6 +1511,54 @@ a.metric-card:hover, a.products-stat-card:hover, a.dashboard-stat-card:hover { b
 .intake-direct-accept { position:sticky; bottom:var(--space-4); display:flex; justify-content:space-between; align-items:center; gap:var(--space-3); z-index:10; }
 @media(max-width:767px) { .intake-direct-mappings article, .intake-direct-folder { grid-template-columns:minmax(0,1fr); } .intake-direct-accept { bottom:80px; flex-wrap:wrap; } }
 
+/* Approved Production visual language for ordinary screens. Never print geometry,
+   the navigation shell, protected image lists or the Production reference itself. */
+@media screen {
+  .ui-consistent :is(.page-header, .page-heading) { gap: var(--space-6); margin-bottom: var(--space-7); }
+  .ui-consistent :is(.page-header, .page-heading) h1 { margin: 0; color: var(--color-brand-text); font-size: clamp(32px, 4vw, 40px); font-weight: 750; line-height: 1.2; letter-spacing: -.035em; }
+  .ui-consistent :is(.page-header, .page-heading) > div > p:not(.eyebrow) { max-width: 72ch; margin-top: var(--space-3); color: var(--color-brand-muted); }
+  .ui-consistent .page-heading > p:not(.eyebrow) { max-width: 72ch; margin-block: var(--space-3) var(--space-5); color: var(--color-brand-muted); }
+  .ui-consistent :is(.page-actions, .panel-actions) { flex-wrap: wrap; gap: var(--space-3); align-items: flex-end; }
+  .ui-consistent > .page-actions { justify-content: flex-start; margin-block: var(--space-5); }
+  .ui-consistent .btn { min-height: var(--control-height); }
+  .ui-consistent :is(.btn-primary, .btn-app-primary):is(:focus, :active) { background: var(--color-brand-forest-hover); border-color: var(--color-brand-forest-hover); color: var(--color-text-inverse); }
+  .ui-consistent :is(.btn-secondary, .btn-outline-secondary, .btn-outline-primary):is(:focus, :active) { background: var(--color-surface-secondary); border-color: var(--color-brand-muted); color: var(--color-brand-text); }
+  .ui-consistent :is(.operational-panel, .feature-panel, .products-toolbar, .sync-toolbar, .metadata-mobile-savebar) :is(.btn-primary, .btn-dark):is(:focus, :active) { background: var(--color-brand-gold); border-color: var(--color-brand-gold); color: var(--color-brand-text); }
+  .ui-consistent .btn:focus-visible { box-shadow: var(--focus-ring); }
+  .ui-consistent :is(.form-control, .form-select, .inline-filter select):not(textarea):not([multiple]):not([size]):not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):not([type="color"]):not([type="hidden"]) { min-height: var(--control-height); height: var(--control-height); }
+  .ui-consistent input:is(:not([type]), [type="text"], [type="search"], [type="number"], [type="email"], [type="url"], [type="password"], [type="tel"], [type="date"], [type="time"], [type="datetime-local"]) { min-height: var(--control-height); height: var(--control-height); box-sizing: border-box; }
+  .ui-consistent :is(.variation-toggle, .products-page-link) { min-height: var(--control-height); }
+  .ui-consistent .inline-filter { flex-wrap: wrap; }
+  .ui-consistent :is(.app-card, .workspace-panel, .table-panel, .workspace-card) { border-radius: var(--radius-card-large); }
+  .ui-consistent .table-panel { margin-bottom: var(--space-6); }
+  .ui-consistent .table-panel-header { border-bottom: 2px solid var(--color-brand-gold); }
+  .ui-consistent .table-panel-header :is(h2, h3) { margin: 0; font-size: 19px; line-height: 1.35; }
+  .ui-consistent .table thead th { background: var(--color-surface-secondary); color: var(--color-brand-muted); }
+  .ui-consistent :is(.app-card, .workspace-panel) > h2 { margin-bottom: var(--space-4); }
+  .ui-consistent :is(.operator-help, .ui-guidance) { margin-block: var(--space-4); border: var(--border-default); border-radius: var(--radius-card-small); background: var(--color-surface-primary); }
+  .ui-consistent :is(.operator-help, .ui-guidance) > summary { min-height: var(--control-height); padding: var(--space-4) var(--space-5); color: var(--color-brand-forest); font-weight: 650; cursor: pointer; }
+  .ui-consistent :is(.operator-help, .ui-guidance) > :not(summary) { margin: var(--space-4) var(--space-5); }
+  .ui-consistent :is(.operator-help, .ui-guidance) > summary:focus-visible { outline: 0; box-shadow: var(--focus-ring); border-radius: var(--radius-input); }
+  .ui-consistent .dashboard-stat-card p { margin: 0; font-size: 12px; line-height: 1.4; }
+  .ui-consistent .dashboard-stat-card .dashboard-stat-icon { background: var(--color-surface-secondary); color: var(--color-brand-forest); }
+  .ui-consistent .ui-summary-primary { background: var(--color-brand-forest); border-color: var(--color-brand-forest); color: var(--color-text-inverse); }
+  .ui-consistent .ui-summary-primary :is(p, strong) { color: var(--color-text-inverse); }
+  .ui-consistent .ui-summary-primary .dashboard-stat-icon { background: var(--color-brand-forest-hover); color: var(--color-brand-gold); }
+  .ui-consistent .ui-summary-primary:hover { color: var(--color-text-inverse); }
+  .ui-consistent a.dashboard-stat-card:focus-visible { outline: 0; box-shadow: var(--focus-ring); }
+  .ui-consistent .collection-summary-grid .dashboard-stat-card { min-width: 0; }
+  .ui-consistent .orders-overview .table-panel { margin-top: var(--space-5); }
+  .ui-consistent .intake-task-card { border-top: 3px solid var(--color-brand-gold); }
+  .ui-consistent .intake-task-card > .dashboard-stat-icon { margin-bottom: var(--space-4); }
+}
+@media screen and (max-width: 767.98px) {
+  .ui-consistent :is(.page-header, .page-heading-actions) { align-items: stretch; }
+  .ui-consistent :is(.page-header, .page-heading) .panel-actions { justify-content: flex-start; }
+  .ui-consistent :is(.operator-help, .ui-guidance) > summary { padding-inline: var(--space-4); }
+  .ui-consistent .collection-summary-grid .dashboard-stat-card { padding: var(--space-4); gap: var(--space-3); }
+  .ui-consistent .collection-summary-grid .dashboard-stat-icon { width: 32px; height: 32px; }
+}
+
 /* One table layout at every viewport; each collection/comparison owns its scroll. */
 .products-desktop-table, .operator-table-scroll, .variation-list { max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; overscroll-behavior-inline: contain; }
 .metadata-editor-main .guided-field :is(input:not([type="checkbox"]), select) { box-sizing: border-box; min-height: var(--control-height); }

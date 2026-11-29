@@ -83,3 +83,54 @@ def test_operations_groups_retain_all_fifteen_destinations(workshop):
         assert f'#icon-{symbol}' in home
     assert home.count('#icon-arrow-right') == 13
     assert not any(tag in {'form', 'button'} for tag, _ in Elements(home).elements)
+
+
+def test_full_ui_summary_links_and_visible_operational_context(workshop):
+    client = client_for(workshop)
+    item(client, 'material', 'PLA', 'Test PLA', unit='g')
+    response = client.get('/production/orders/replenishment')
+    assert response.status_code == 200
+    assert 'Stock filters' in response.text
+    elements = Elements(response.text).elements
+    summaries = [attrs for tag, attrs in elements if tag == 'a' and
+                 'dashboard-stat-card' in attrs.get('class', '')]
+    assert len(summaries) == 6
+    assert sum('ui-summary-primary' in row['class'] for row in summaries) == 1
+    for key in ['total', 'healthy', 'low', 'out', 'manufacture', 'order']:
+        assert any(row['href'].endswith('filter=' + key) for row in summaries)
+    assert 'plans are not stock' in response.text
+    assert 'planned, not received' in response.text
+
+    packages = client.get('/packaging/').text
+    help_start = packages.index('<details class="ui-guidance">')
+    help_end = packages.index('</details>', help_start)
+    assert 'Non-standardised Manufacturer ID' in packages[help_start:help_end]
+    assert 'source-stale' not in packages[help_start:help_end]
+    assert 'not remotely verified' not in packages[help_start:help_end]
+    assert 'source-stale' in packages and 'not remotely verified' in packages
+
+
+def test_dashboard_empty_orders_still_has_truthful_table(workshop):
+    html = client_for(workshop).get('/').text
+    assert 'aria-label="Recent saved orders"' in html
+    assert '<th scope="col">Received (UK)</th>' in html
+    assert '<td colspan="3">No saved ' in html
+
+
+def test_presentation_scope_does_not_include_approved_reference_or_image_lists(workshop):
+    client = client_for(workshop)
+    for path in ['/production/', '/production/items/materials', '/production/items/components']:
+        html = client.get(path).text
+        wrapper = next(attrs for tag, attrs in Elements(html).elements
+                       if tag == 'div' and 'app-content' in attrs.get('class', '').split())
+        assert 'ui-consistent' not in wrapper['class']
+    html = client.get('/settings').text
+    assert 'app-content ui-consistent' in html
+    assert html.index('aria-label="Configuration overview"') < html.index('id="settings-group-1"')
+
+
+def test_all_tracked_page_and_partial_templates_compile(workshop):
+    from pathlib import Path
+    templates = Path(workshop.root_path) / 'templates'
+    for source in templates.rglob('*.html'):
+        workshop.jinja_env.get_template(source.relative_to(templates).as_posix())

@@ -7,6 +7,31 @@ For new UI work, first read [UI_CONSISTENCY_PLAN.md](UI_CONSISTENCY_PLAN.md) and
 single-line controls at all widths supersede older decorative navy/lime and 48px
 mobile control guidance below. Preserve existing responsive tables and image cards.
 
+### Approved application-wide presentation
+
+The current Production landing is the reference, not a page to restyle. Use a
+cream canvas, rounded white supporting cards and selective forest emphasis with
+small gold accents. Green emphasis means importance, not an invented healthy
+status; retain the separate semantic status palette. Do not make all cards green.
+
+- Page rhythm: title/context, grouped actions, filters, then primary content.
+  Put existing summary facts near the top; no invented charts or metrics.
+- Reuse `includes/summary.html` and existing dashboard count-card classes for
+  compact count groups; pass existing values and destinations only.
+- Standard single-line fields and action targets are 44px at every width.
+  Multi-selects, textareas and native checkboxes/radios retain their own sizing.
+  Wrapped action labels may expand; never clip warnings or action scope.
+- Keep the established Products desktop/mobile table behavior, full-width
+  section headers, square contained image cards and familiar labelled/icon actions.
+- Optional repeated help can use a labelled native disclosure. Blocking warnings,
+  permissions, confirmations, recovery states and operational facts stay visible.
+- Shared screen rules live in the existing `custom.css` presentation scope.
+  Do not change event hooks, form contracts, routes, data or calculations for
+  visual consistency. Preserve fixed mobile navigation and all print geometry.
+
+This section overrides conflicting historical examples below. Existing workflow
+and accessibility contracts continue to apply.
+
 Batch 1 implementation and operator contracts are tracked in
 [UI_OPERATOR_REGISTER.md](UI_OPERATOR_REGISTER.md). Use that register alongside
 these shared visual tokens when auditing subsequent pages.
