@@ -2,6 +2,45 @@
 
 ## Local hero campaign iteration — 6 December 2026
 
+### Occasion calendar addition — 6 December 2026
+
+Explicitly authorised local expansion: 33 occasion presets, year-specific date
+recommendations, approval notices and Settings → Occasions & Events. Existing
+white panels, one forest summary, gold accents, labelled controls and fixed
+mobile navigation are reused; no new styling system. Custom annual campaigns
+and release/fallback behaviour remain unchanged. Linked moving occasions need
+explicit approval per year; approving another year retains previous approvals.
+
+Recommendations/settings/check history live in a separate local instance file.
+The dedicated worker checks local rules daily (configurable 12/24/48 hours) and
+two allowlisted official organiser pages weekly (7/14/30 days). Settings must be
+saved to activate automatic checks; Check now is an explicit bounded read.
+No web-search/AI service or arbitrary reference URL fetching is introduced.
+Unpublished/ambiguous dates remain unconfirmed; last known dates survive failed
+lookups. The check history records attempts and failures. School dates require
+a council/school calendar for North East England, not a fabricated regional date.
+Manual school anchors are shared by related recommendations only.
+
+Only the editor's explicit date approval can change campaign windows. Daily
+library checks cannot change content, artwork, enabled state or dates. One
+Dashboard notice per enabled linked occasion covers recommendation changes and
+120/90/60/30/14-day review milestones before banner start. Notifications are
+in-dashboard, not email/Discord. Source checks are recommendations, not confirmed
+dispatch or delivery cut-offs. Shopify and Unraid are out of scope; release to
+main/develop and Docker is explicitly requested for this addition.
+
+The original iteration description below records its earlier, timer-free state.
+
+Validation for the occasion addition: 36 focused local schedule/calendar/storage/
+permission/CSRF cases and 177 unchanged historical source contracts pass (213).
+Desktop 1440px and mobile 390px browser checks cover the original create/upload/
+release flow plus settings, shared school anchors, source-failure history,
+recommendation loading, custom-date retention, additive year approval, review
+notices, 44px controls, overflow and fixed mobile navigation. Settings and editor
+screenshots were visually inspected. The two official-source parsers were also
+verified against their public pages, without any Shopify request. Tests/builds
+use a clean tracked snapshot; unrelated working files are excluded.
+
 New, explicitly authorised planning feature: Tools → Hero Campaigns and an
 administrator-only Dashboard summary. Uses existing shell, panels, summary
 cards, forest actions, gold accents and 44px controls. Desktop/mobile artwork,

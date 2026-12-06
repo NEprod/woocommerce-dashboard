@@ -1,9 +1,10 @@
 """Administrator-only local hero library and deterministic schedule previews."""
 from datetime import datetime
-from flask import Blueprint, abort, flash, redirect, render_template, request, Response, url_for
+from flask import Blueprint, abort, flash, redirect, render_template, request, Response, url_for, jsonify
 from flask_login import current_user, login_required
 from app import hero_campaigns as heroes
 from app.inventory.images import ImageUploadError
+from app import hero_occasions as occasions
 
 hero = Blueprint('hero', __name__, url_prefix='/hero-campaigns')
 
@@ -14,7 +15,8 @@ def dashboard_summary():
         return {}
     try:
         data, _ = heroes.load()
-        return {'hero_overview': heroes.schedule(data)}
+        config,_=occasions.load()
+        return {'hero_overview': heroes.schedule(data), 'hero_notices':occasions.notices(data['campaigns'],config)}
     except (heroes.CampaignError, OSError):
         return {'hero_overview_error': 'Local hero schedule could not be read. Open Hero Campaigns to inspect it.'}
 
@@ -61,7 +63,9 @@ def index():
             error = 'Choose an unambiguous Europe/London time between 2000 and 2100, outside the clock-change gap/repeated hour.'
             at = None
     view = heroes.schedule(data, at)
-    return render_template('hero/index.html', data=data, revision=revision, view=view, error=error), 422 if error else 200
+    config,_=occasions.load()
+    return render_template('hero/index.html', data=data, revision=revision, view=view, error=error,
+                           notices=occasions.notices(data['campaigns'],config), presets=occasions.LIBRARY), 422 if error else 200
 
 
 @hero.route('/new', methods=['GET', 'POST'])
@@ -72,9 +76,11 @@ def edit(campaign_id=None):
     if old is None:
         abort(404)
     row, error = dict(old), None
+    config,_=occasions.load()
     if request.method == 'POST':
         try:
             row = heroes.from_form(request.form, old)
+            occasions.approve(row, request.form, old, config)
             # Failed uploads never replace saved references; the complete draft
             # is committed only after validation and a matching revision check.
             for key in ('desktop', 'mobile'):
@@ -98,7 +104,84 @@ def edit(campaign_id=None):
         except (heroes.CampaignError, ImageUploadError) as invalid:
             error = str(invalid)
             revision = request.form.get('revision', revision)
-    return render_template('hero/edit.html', row=row, revision=revision, error=error), 422 if error else 200
+    try:
+        year=int(request.values.get('occasion_year',request.args.get('year',datetime.now(heroes.LONDON).year+1)))
+        if not 2000<=year<=2100: raise ValueError()
+    except ValueError:
+        year=datetime.now(heroes.LONDON).year+1
+    selected=request.form.get('occasion_id',row.get('occasion_id',''))
+    rec=occasions.recommendation(selected,year,config) if selected in occasions.LIBRARY else None
+    approved=row.get('occasion_windows',{}).get(str(year),{})
+    return render_template('hero/edit.html', row=row, revision=revision, error=error,
+                           presets=occasions.PRESETS, selected_occasion=selected, occasion_year=year,
+                           rec=rec, approved=approved, existing=bool(campaign_id)), 422 if error else 200
+
+
+@hero.route('/occasion-recommendation')
+def occasion_recommendation():
+    try:
+        key=request.args['occasion']; year=int(request.args['year'])
+        if key not in occasions.LIBRARY or not 2000<=year<=2100: raise ValueError()
+    except (KeyError,ValueError):
+        abort(400)
+    config,_=occasions.load()
+    return jsonify(occasions.recommendation(key,year,config))
+
+
+@hero.route('/settings',methods=['GET','POST'])
+def settings():
+    config,revision=occasions.load(); error=None
+    today=datetime.now(heroes.LONDON).date()
+    try:
+        year=int(request.values.get('year',today.year+1))
+        if not 2000<=year<=2100: raise ValueError()
+    except ValueError:
+        year=today.year+1
+    if request.method=='POST':
+        try:
+            with occasions.edit(request.form.get('revision')) as current:
+                action=request.form.get('action')
+                if action=='timers':
+                    current['enabled']=request.form.get('enabled')=='yes'
+                    current['local_hours']=int(request.form.get('local_hours',''))
+                    current['source_days']=int(request.form.get('source_days',''))
+                    current['school_name']=request.form.get('school_name','').strip()
+                    current['school_source']=request.form.get('school_source','').strip()
+                elif action=='preset':
+                    key=request.form.get('occasion_id')
+                    if key not in occasions.LIBRARY: raise ValueError('Choose a known occasion.')
+                    lead=int(request.form.get('lead','')); finish=int(request.form.get('finish',''))
+                    current['rules'][key]={'lead':lead,'finish':finish}
+                    p=occasions.LIBRARY[key]
+                    date_key=(p['rule'] if p['rule'] in occasions.SCHOOL_LABELS else key)+':'+str(year)
+                    if p['rule'] in ('manual','organiser') or p['rule'] in occasions.SCHOOL_LABELS:
+                        value=request.form.get('event_date','').strip()
+                        if value: current['dates'][date_key]=value
+                        else: current['dates'].pop(date_key,None)
+                    recommendation=occasions.recommendation(key,year,current)
+                    if recommendation['start'] and recommendation['end']<recommendation['start']:
+                        raise ValueError('The recommended end must not precede its start.')
+                else: raise ValueError('Choose a valid settings action.')
+                current['configured']=True
+            flash('Occasion recommendations saved. Existing campaign dates and content were not changed.','success')
+            return redirect(url_for('hero.settings',year=year))
+        except (ValueError,heroes.CampaignError) as exc:
+            error=str(exc) or 'Choose valid settings values.'
+    entries=[occasions.recommendation(p['id'],year,config) for p in occasions.PRESETS]
+    stamp=lambda value: datetime.fromtimestamp(value,heroes.LONDON).strftime('%d %b %Y, %H:%M %Z') if value else 'Not checked yet'
+    return render_template('hero/settings.html',config=config,revision=revision,error=error,year=year,
+                           years=range(today.year,today.year+3),entries=entries,library=occasions.LIBRARY,
+                           school_rules=occasions.SCHOOL_LABELS,stamp=stamp,
+                           next_local=stamp(config['last_local']+config['local_hours']*3600) if config['last_local'] else 'Due on next worker check',
+                           next_source=stamp(config['last_source']+config['source_days']*86400) if config['last_source'] else 'Due on next worker check'),422 if error else 200
+
+
+@hero.route('/settings/check',methods=['POST'])
+def check_occasions():
+    checked=occasions.check(force=True)
+    flash('Occasion check finished. See the check history for source results; saved campaigns are unchanged.' if checked
+          else 'An occasion check is already running. Reload settings shortly to see its result.','success' if checked else 'info')
+    return redirect(url_for('hero.settings'))
 
 
 @hero.route('/images/<digest>.webp')

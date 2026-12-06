@@ -1,0 +1,5 @@
+{% if notices %}
+<section class="workspace-panel" aria-label="Occasion date reviews"><h2>Occasions · date reviews</h2>
+<p class="field-helper">Review 120, 90, 60, 30 and 14 days before the banner starts. One notice per campaign; library checks never alter saved dates. Moving occasions need explicit approval for each year.</p>
+<ul>{% for notice in notices %}<li><a href="{{ url_for('hero.edit',campaign_id=notice.id,year=notice.year) }}">{{ notice.name }} · {{ notice.year }}</a> — {{ notice.message }}{% if notice.start %} · banner starts {{ notice.start }}{% endif %}</li>{% endfor %}</ul></section>
+{% endif %}

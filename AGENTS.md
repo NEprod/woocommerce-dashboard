@@ -35,3 +35,7 @@ guidance where they disagree; behaviour and safety contracts remain unchanged.
   layouts and interactions; do not run broad audits or unrelated refactors.
 - Do not publish images, push releases or update Unraid unless requested for
   the current work. Report what was checked versus merely planned.
+- Hero occasion recommendations/checks are separate from saved campaigns.
+  Never silently rewrite campaign dates/content from the calendar library;
+  moving occasions require explicit approval per year. North East school dates
+  need a confirmed council/school anchor, not a region-wide guess.

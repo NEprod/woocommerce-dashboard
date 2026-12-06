@@ -6,6 +6,61 @@
   const previews = [...form.querySelectorAll('.hero-preview')];
   const savedImages = previews.map(p => p.querySelector('img')?.getAttribute('src') || '');
   const uploads = {};
+  let recommendation = null;
+  let lookup = 0;
+  function occasionVisibility() {
+    const linked = !!form.elements.occasion_id.value;
+    form.querySelector('[data-custom-occasion]').hidden = linked;
+    form.querySelector('[data-occasion-planner]').hidden = !linked;
+  }
+  async function loadRecommendation(prefill = false) {
+    const key = form.elements.occasion_id.value;
+    const year = form.elements.occasion_year.value;
+    const sequence = ++lookup;
+    recommendation = null;
+    form.elements.recommendation_digest.value = '';
+    form.elements.date_review.checked = false;
+    form.elements.confirm_unverified.checked = false;
+    occasionVisibility();
+    if (!key) return;
+    const message = form.querySelector('[data-recommendation-text]');
+    message.textContent = 'Loading local recommendation…';
+    try {
+      const url = new URL(form.dataset.recommendationUrl, location.origin);
+      url.searchParams.set('occasion',key); url.searchParams.set('year',year);
+      const response = await fetch(url,{credentials:'same-origin',headers:{Accept:'application/json'}});
+      if (!response.ok) throw new Error('Unavailable');
+      const rec = await response.json();
+      if (sequence !== lookup) return;
+      recommendation = rec;
+      form.elements.recommendation_digest.value = rec.digest;
+      message.textContent = `${rec.label} · ${rec.status} · event ${rec.anchor || 'unconfirmed'} · recommended ${rec.start || 'unconfirmed'} → ${rec.end || 'unconfirmed'}. ${rec.moving ? 'Approve each year separately.' : 'Saved month/day dates repeat annually.'}`;
+      if (prefill) applyRecommendation();
+    } catch (error) {
+      if (sequence === lookup) message.textContent = 'Recommendation unavailable. Retry loading before approving dates. Saved dates have not changed.';
+    }
+  }
+  function applyRecommendation() {
+    if (!recommendation) return;
+    if (!recommendation.start || !recommendation.end) {
+      form.querySelector('[data-recommendation-text]').textContent += ' Enter confirmed dates manually, or configure the school / organiser date in settings.';
+      return;
+    }
+    form.elements.occasion_start.value = recommendation.start;
+    form.elements.occasion_end.value = recommendation.end;
+    form.elements.date_review.checked = false;
+    dirty = true;
+  }
+  form.elements.occasion_id.addEventListener('change', () => loadRecommendation(form.dataset.existing === 'no'));
+  form.elements.occasion_year.addEventListener('change', () => loadRecommendation(false));
+  form.querySelector('[data-load-recommendation]').addEventListener('click', () => loadRecommendation(false));
+  form.querySelector('[data-apply-recommendation]').addEventListener('click', async () => {
+    if (!recommendation) await loadRecommendation(false);
+    applyRecommendation();
+  });
+  form.addEventListener('input', event => {
+    if (['occasion_start','occasion_end'].includes(event.target.name)) form.elements.date_review.checked = false;
+  });
   function refresh() {
     form.querySelectorAll('[data-hero-type]').forEach(p => { p.hidden = p.dataset.heroType !== form.elements.kind.value; });
     form.querySelectorAll('[data-hero-copy]').forEach(node => {
@@ -31,4 +86,5 @@
   form.addEventListener('submit', () => { dirty = false; });
   window.addEventListener('beforeunload', event => { if (dirty) { event.preventDefault(); event.returnValue = ''; } });
   refresh();
+  occasionVisibility();
 })();

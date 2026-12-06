@@ -802,6 +802,12 @@ to the mark and product name. The form is one column, fills available width with
 
 ## Forms and long-form composition
 
+Hero occasion settings reuse these forms/panels and summary cards. Distinguish
+recommended dates, saved campaign dates and year approvals in plain text; a
+local preview or a successful date check is not Shopify publishing success.
+Keep missing/unconfirmed school or organiser-date warnings visible. Calendar
+refreshes must never silently rewrite saved campaign content or timing.
+
 - Use two-column field grids only when fields are naturally paired.
 - Use a single column on mobile.
 - Group fields into cards/sections; never produce an uninterrupted wall.

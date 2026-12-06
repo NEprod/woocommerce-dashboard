@@ -2,7 +2,7 @@
 {% block title %}Hero Campaigns{% endblock %}
 {% block content %}
 <div class="hero-workspace">
-<header class="page-header"><div><p class="eyebrow">Homepage · local planning</p><h1>Hero Campaigns</h1><p class="page-lede">Prepare seasonal occasions and new-release banners, then preview their shared rotation.</p></div><div class="page-actions"><a class="btn btn-outline-primary" href="{{ url_for('hero.index') }}">Schedule &amp; previews</a><a class="btn btn-primary" href="{{ url_for('hero.edit') }}">Create campaign</a></div></header>
+<header class="page-header"><div><p class="eyebrow">Homepage · local planning</p><h1>Hero Campaigns</h1><p class="page-lede">Prepare seasonal occasions and new-release banners, then preview their shared rotation.</p></div><div class="page-actions"><a class="btn btn-outline-primary" href="{{ url_for('hero.index') }}">Schedule &amp; previews</a><a class="btn btn-outline-primary" href="{{ url_for('hero.settings') }}">Occasions &amp; settings</a><a class="btn btn-primary" href="{{ url_for('hero.edit') }}">Create campaign</a></div></header>
 <p class="alert alert-info">Local preview only. Saving stores images on this dashboard; nothing is uploaded, scheduled or changed in Shopify.</p>
 {% for category,message in get_flashed_messages(with_categories=true) %}<p class="alert alert-{{ category }}" role="status">{{ message }}</p>{% endfor %}
 {% block heroes %}{% endblock %}

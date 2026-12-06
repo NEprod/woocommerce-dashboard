@@ -138,6 +138,8 @@ def validate(row):
         raise CampaignError('Choose a valid campaign type and schedule state.')
     if row['kind'] == 'occasion':
         month_day(row['start_md']); month_day(row['end_md'])
+        from app.hero_occasions import validate_campaign
+        validate_campaign(row)
     if row['kind'] == 'release':
         try:
             start = date.fromisoformat(row['starts'])
@@ -193,7 +195,15 @@ def timing(row, at):
         return {'label': 'Paused / draft', 'start': None, 'end': None}
     if row['kind'] == 'fallback':
         return {'label': 'Fallback', 'start': None, 'end': None}
-    windows = [window(row, at.year)] if row['kind'] == 'release' else [window(row, y) for y in (at.year-1, at.year, at.year+1)]
+    from app.hero_occasions import LIBRARY, moving
+    if row['kind']=='occasion' and row.get('occasion_id') and moving(LIBRARY[row['occasion_id']]):
+        windows=[(datetime.combine(date.fromisoformat(w['start']),time(),LONDON),
+                  datetime.combine(date.fromisoformat(w['end'])+timedelta(days=1),time(),LONDON))
+                 for w in row.get('occasion_windows',{}).values()]
+        if not windows:
+            return {'label':'Year approval needed','start':None,'end':None}
+    else:
+        windows = [window(row, at.year)] if row['kind'] == 'release' else [window(row, y) for y in (at.year-1, at.year, at.year+1)]
     for start, end in windows:
         if start <= at < end:
             return {'label': 'Eligible locally', 'start': start, 'end': end}
@@ -201,7 +211,8 @@ def timing(row, at):
     if future:
         start, end = min(future)
         return {'label': 'Upcoming', 'start': start, 'end': end}
-    return {'label': 'Expired', 'start': windows[0][0], 'end': windows[0][1]}
+    start,end=max(windows)
+    return {'label': 'Year approval needed' if row.get('occasion_id') and row['kind']=='occasion' else 'Expired', 'start': start, 'end': end}
 
 
 def schedule(data, at=None):

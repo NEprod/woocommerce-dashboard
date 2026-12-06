@@ -12,6 +12,7 @@
 {% if current_user.is_admin %}
 <section class="workspace-panel" aria-label="Local homepage hero plan"><div class="panel-heading"><h2>Homepage hero · local preview</h2><a class="btn btn-outline-primary" href="{{ url_for('hero.index') }}">Hero campaigns</a></div>
 {% if hero_overview_error %}<p class="alert alert-warning">{{ hero_overview_error }}</p>{% elif hero_overview %}<p><strong>{{ hero_overview.selected.name if hero_overview.selected else 'No campaign selected' }}</strong> · {{ 'Rotation' if hero_overview.eligible|length > 1 else 'Static' if hero_overview.selected else 'No eligible campaign or fallback' }} · {{ hero_overview.interval }} minute slots.</p><p class="field-helper">Not connected to Shopify.{% if hero_overview.next_change %} Next local schedule boundary: {{ hero_overview.next_change.strftime('%d %b, %H:%M %Z') }}.{% endif %}</p>{% endif %}</section>
+{% with notices=hero_notices %}{% include 'hero/_notices.html' %}{% endwith %}
 {% endif %}
 {% if dashboard.source_health_pending %}<p class="panel-note">{{ dashboard.source_health_pending }} products await saved source-health projection. Image-issue counts remain incomplete until that finishes. Local catalogue availability and Shopify verification are separate.</p>{% endif %}
 {% if orders_overview %}{% include 'orders/overview.html' %}{% endif %}

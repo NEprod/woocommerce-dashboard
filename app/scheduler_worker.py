@@ -30,6 +30,11 @@ def main():
                 app.logger.warning("Scheduled worker needs attention: %s",sanitize_operation_error(exc))
             finally:
                 db.session.remove()
+            try:
+                from app.hero_occasions import worker_tick
+                worker_tick()
+            except Exception as exc:
+                app.logger.warning('Local occasion check needs attention: %s', sanitize_operation_error(exc))
         stop.wait(2)
 
 
