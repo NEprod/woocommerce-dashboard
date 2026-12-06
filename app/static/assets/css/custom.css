@@ -3,6 +3,20 @@
 .packaging-checks { display: grid; grid-template-columns: repeat(auto-fit,minmax(16rem,1fr)); gap: .7rem; margin: 1rem 0; }
 .packaging-checks input { appearance: auto; width: auto; }
 .packaging-dialog { color: var(--color-brand-text); background: var(--color-surface-primary); border: 1px solid var(--color-border); border-radius: 1rem; width: min(60rem,94vw); max-height: 88dvh; padding: 1.2rem; overflow-y: auto; }
+/* Hero planner: isolated preview geometry, shared application tokens/surfaces. */
+.hero-workspace .hero-previews { display:grid; grid-template-columns:minmax(0,2fr) minmax(0,1fr); gap:var(--space-5); }
+.hero-workspace .hero-preview { position:relative; isolation:isolate; min-width:0; min-height:22rem; overflow:hidden; border-radius:var(--radius-card-large); background:var(--color-brand-forest); color:var(--color-text-inverse); display:flex; align-items:flex-end; }
+.hero-workspace .hero-preview > img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; z-index:-2; }
+.hero-workspace .hero-preview:after { content:''; position:absolute; inset:0; background:linear-gradient(transparent, var(--color-brand-forest)); z-index:-1; }
+.hero-workspace .hero-preview-copy { padding:var(--space-6); width:100%; overflow-wrap:anywhere; }
+.hero-workspace .hero-preview .hero-preview-copy h3 { color:var(--color-text-inverse); font-size:clamp(1.5rem,3vw,2.5rem); }
+.hero-workspace .hero-preview-body { white-space:pre-line; }
+.hero-workspace .hero-preview .btn { background:var(--color-brand-gold); color:var(--color-brand-forest); border-color:var(--color-brand-gold); }
+.hero-workspace .hero-preview-mobile { max-width:24rem; min-height:30rem; margin-inline:auto; }
+.hero-workspace .hero-editor > section { margin-block-end:var(--space-6); }
+.hero-workspace .hero-local-status { background:var(--color-surface-secondary); color:var(--color-brand-muted); }
+.hero-workspace [hidden] { display:none !important; }
+@media (max-width:767px) { .hero-workspace .hero-previews { grid-template-columns:minmax(0,1fr); } .hero-workspace .hero-preview { min-height:20rem; } .hero-workspace .hero-preview-mobile { min-height:30rem; width:100%; } }
 .packaging-dialog::backdrop { background: var(--color-brand-forest); opacity: .55; }
 .packaging-dialog .page-actions { position: sticky; bottom: 0; background: var(--color-surface-primary); padding: .8rem 0; }
 [data-packaging-controls] select, [data-packaging-controls] input { max-width: 100%; }

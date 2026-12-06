@@ -1,0 +1,9 @@
+{% macro preview(row, mobile=False) %}
+<div class="hero-preview{% if mobile %} hero-preview-mobile{% endif %}" aria-label="{{ 'Mobile' if mobile else 'Desktop' }} campaign preview">
+{% if row %}
+{% set digest = (row.mobile or row.desktop) if mobile else row.desktop %}
+{% if digest %}<img src="{{ url_for('hero.image',digest=digest) }}" alt="{{ row.alt }}">{% endif %}
+<div class="hero-preview-copy"><p data-hero-copy="eyebrow"{% if not row.eyebrow %} hidden{% endif %}>{{ row.eyebrow }}</p><h3 data-hero-copy="heading">{{ row.heading }}</h3><p class="hero-preview-body" data-hero-copy="body"{% if not row.body %} hidden{% endif %}>{{ row.body }}</p><span class="btn btn-primary" data-hero-copy="cta_label"{% if not row.cta_label %} hidden{% endif %}>{{ row.cta_label }}</span></div>
+{% else %}<div class="hero-preview-copy"><h3>No eligible campaign</h3><p>Create an occasion or release, or enable an evergreen fallback.</p></div>{% endif %}
+</div>
+{% endmacro %}

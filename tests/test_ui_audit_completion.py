@@ -27,6 +27,8 @@ def test_existing_form_controls_and_inline_scripts_are_unchanged(name):
     controls = '\n'.join(re.sub(r'\s+', ' ', re.sub(r'\sclass="[^"]*"', '', tag)).strip() for tag in tags)
     scripts = '\n'.join(re.findall(r'<script\b[^>]*>([\s\S]*?)</script>', source))
     added_navigation = {
+        # Explicitly authorised local hero feature; historical audit controls remain protected.
+        'dashboard.html': {"{{ url_for('hero.index') }}"},
         'metadata_reference.html': {'#reference-fields', '#reference-templates', '#reference-complete'},
         'packaging/usage.html': {"{{ url_for('packaging.edit',package_id=package.id) }}"},
     }.get(name, set())

@@ -71,6 +71,13 @@ Images use existing local inventory/catalogue image routes and fallback states.
 Keep image areas square with the whole image visible; do not introduce cropping,
 new upload/storage mechanisms or third-party placeholder services.
 
+The separately authorised Hero Campaigns planner is an exception for banner
+previews only: its local content-addressed WebP artwork is stored in persistent
+instance `hero-campaigns/`, using the existing bounded image optimiser. Desktop
+and portrait mobile previews illustrate cover cropping; existing image cards are
+unchanged. `.hero-workspace` scopes this preview geometry using shared tokens.
+Do not treat its local schedule or previews as verified Shopify publication.
+
 ## Reference intent
 
 The five merchant-supplied photos from 29 November 2026 guide rounded surfaces,

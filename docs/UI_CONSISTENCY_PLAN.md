@@ -1,5 +1,34 @@
 # Focused UI consistency plan — 29 November 2026
 
+## Local hero campaign iteration — 6 December 2026
+
+New, explicitly authorised planning feature: Tools → Hero Campaigns and an
+administrator-only Dashboard summary. Uses existing shell, panels, summary
+cards, forest actions, gold accents and 44px controls. Desktop/mobile artwork,
+eyebrow, heading, body and CTA preview are grouped as one campaign. Hero preview
+cropping is illustrative and does not change catalogue image-card geometry.
+
+Local instance files only: annual MM-DD occasions, one-off 2/4-week releases,
+paused drafts, an optional single evergreen fallback and 15/30/60-minute rotation
+(default 30). The chosen-time simulator is deterministic, with London calendar
+boundaries and UTC rotation slots. No live timer, Shopify upload, API definition,
+background task, product availability verification or theme modification exists
+in this iteration. Saved local preview WebP files are limited to 1600px; a future
+Shopify upload stage must settle full-resolution source handling explicitly.
+
+The historical 114-page ledger remains a record of the previous visual pass,
+not an inventory of these newly authorised feature pages. Existing control/link/
+inline-script snapshots stay unchanged, except the test explicitly allows the
+new Dashboard navigation destination; the original links remain protected.
+
+Acceptance: 16 focused schedule/storage/permission/CSRF cases and 177 historical
+presentation/source contracts pass. Browser checks exercised creation, both image
+uploads, local text/CTA preview, type/date/duration selection, save and local
+schedule at 1440px and 390px, including 44px controls, overflow and fixed mobile
+navigation. Desktop schedule and mobile editor screenshots were inspected.
+These are representative local previews, not Shopify or physical-device tests.
+No release, Docker publication or Unraid update is authorised for this iteration.
+
 Status: the full 114-page audit is reconciled in the completion ledger below.
 This remains a presentation-only pass. The earlier shared release was partial;
 its historical validation is preserved separately.

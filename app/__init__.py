@@ -52,6 +52,10 @@ def create_app(*, recover=None):
     @app.before_request
     def taxonomy_request_bounds():
         # Apply before CSRF parses multipart/form data; other workflows unchanged.
+        if request.blueprint == 'hero':
+            request.max_content_length = 52 * 1024 * 1024 if request.endpoint == 'hero.edit' else 128 * 1024
+            request.max_form_memory_size = 128 * 1024
+            request.max_form_parts = 40
         if request.blueprint == "inventory":
             # Raise only the image-edit request; other inventory operations keep
             # their existing smaller bound. One MiB covers multipart form overhead.
@@ -100,6 +104,8 @@ def create_app(*, recover=None):
     app.register_blueprint(inventory)
     from app.promotions.routes import promotions
     app.register_blueprint(promotions)
+    from .hero_routes import hero
+    app.register_blueprint(hero)
 
     @app.context_processor
     def commerce_context():
