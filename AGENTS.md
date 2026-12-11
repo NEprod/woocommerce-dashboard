@@ -39,3 +39,7 @@ guidance where they disagree; behaviour and safety contracts remain unchanged.
   Never silently rewrite campaign dates/content from the calendar library;
   moving occasions require explicit approval per year. North East school dates
   need a confirmed council/school anchor, not a region-wide guess.
+- Hero Shopify preparation retains store-bound image hashes and file IDs per
+  campaign/role. Reuse unchanged images on later saves/runs; never replace files
+  already used by a theme. Upload-on-save is opt-in and cannot write active hero
+  metafields or theme files. Reconcile uncertain creation before any retry.

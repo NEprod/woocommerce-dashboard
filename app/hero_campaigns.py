@@ -164,6 +164,9 @@ def validate(row):
     for key in ('desktop', 'mobile'):
         if row[key] is not None and not re.fullmatch('[0-9a-f]{64}', row[key]):
             raise CampaignError('Invalid image reference.')
+        source=row.get(key+'_source')
+        if source is not None and (not isinstance(source,str) or not re.fullmatch('[0-9a-f]{64}',source) or not row[key]):
+            raise CampaignError('Invalid full-resolution hero source reference.')
     if row['enabled'] and (not row['desktop'] or not row['alt'].strip()):
         raise CampaignError('Add a desktop image and image description before including this campaign in the schedule.')
 

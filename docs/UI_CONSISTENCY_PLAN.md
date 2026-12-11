@@ -1,5 +1,63 @@
 # Focused UI consistency plan — 29 November 2026
 
+## Hero Shopify preparation — 11 December 2026
+
+Subsequent explicit approval on 11 December authorises publishing this tested
+preparation update to main/develop and Docker. This does not authorise setting
+hero values, editing/publishing a theme, enabling a live hero scheduler or
+updating Unraid. The opt-in upload setting remains off in new installations.
+
+Authorised scope: create eight empty merchant-owned SHOP metafield definitions
+under `tlc_hero`, prepare new desktop/mobile images in Shopify Files, and show
+how to connect a theme later. Shared panels, real summary counts, explicit
+consequential labels, visible uncertainty/legacy-quality warnings and existing
+44px controls are reused. Print, Production, image-card geometry and historical
+audit snapshots remain unchanged.
+
+The preparation page is administrator-only and GET is local/read-only. Setup
+creates only missing compatible definitions; it refuses conflicts and does not
+write or clear existing values. Merchant ownership permits the theme and other
+merchant tools to use the same definitions independently of the dashboard app.
+The eight definitions were created and verified on Tender Loving Creations on
+11 December; readback confirmed there were no `tlc_hero` values. No live theme
+edit or active hero assignment was made.
+
+New artwork selections keep a full-resolution metadata-free master alongside
+the existing preview. Preparation retains store-bound campaign/role/content-hash
+and Shopify file ID receipts. Unchanged images are reused for subsequent saves
+and annual runs, with zero image upload requests for text/date-only changes.
+Changed artwork adds a new file; existing files are never replaced or deleted.
+File processing is not called failure. Uncertain creation is reconciled by ID /
+deterministic filename instead of blind retry. Legacy preview-only campaigns
+need one-time original selection or explicit preview-quality consent before the
+first upload; retained Shopify references need no repeated selection.
+
+Upload-on-save is opt-in after definition/access verification. Local campaign
+saves succeed independently of upload failure, with visible pending/recovery
+messages. No hero metafield value mutation, theme writer, scheduler activation
+or release push is authorised by this preparation stage. Theme-picker support
+for shop-level fields is not assumed: an unpublished duplicate may need a
+one-time Liquid binding. Prepared definitions remain empty pending separate
+approval of preview values. No real campaign files are present in this local
+workspace, so real image uploads must use the saved artwork on the deployed
+dashboard or merchant-provided files; fictional test artwork is never uploaded
+to the real store.
+
+Verification: 20 focused preparation cases cover full-resolution retention,
+definition compatibility/idempotence, file processing and uncertain creation,
+stale forms, legacy consent, source safety, permissions/CSRF, stored references,
+text/date-only reuse, changed-image uploads and local-save survival on failure.
+The existing 36 local schedule/calendar cases and 177 historical presentation/
+source contracts also passed. Four targeted shared adapter cases passed for
+original byte uploads, credential/redirect protection, single-attempt mutation
+transport and fixed-operation allowlists. Six new GraphQL operations validate
+against pinned Admin API 2026-10. Browser checks at 1440px and 390px cover the
+local create/save flow, preparation consent, retained IDs, no duplicate upload
+on text saves, exactly one new file for changed artwork, warning visibility,
+touch targets, field-map scrolling and fixed mobile navigation. Both preparation
+screenshots were inspected. These are fake-store upload checks, not a claim
+that real campaign images were uploaded or the live theme was tested/changed.
+
 ## Local hero campaign iteration — 6 December 2026
 
 ### Occasion calendar addition — 6 December 2026

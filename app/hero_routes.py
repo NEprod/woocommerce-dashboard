@@ -5,6 +5,9 @@ from flask_login import current_user, login_required
 from app import hero_campaigns as heroes
 from app.inventory.images import ImageUploadError
 from app import hero_occasions as occasions
+from app import hero_artwork, hero_shopify
+from app.shopify_connection import ShopifyError
+from app.commerce_config import CommerceConfigError
 
 hero = Blueprint('hero', __name__, url_prefix='/hero-campaigns')
 
@@ -84,11 +87,12 @@ def edit(campaign_id=None):
             # Failed uploads never replace saved references; the complete draft
             # is committed only after validation and a matching revision check.
             for key in ('desktop', 'mobile'):
-                uploaded = heroes.image(request.files.get(key))
+                uploaded = hero_artwork.save(request.files.get(key))
                 if uploaded:
-                    row[key] = uploaded
+                    row[key],row[key+'_source'] = uploaded
                 elif key == 'mobile' and request.form.get('remove_mobile') == 'yes':
                     row[key] = None
+                    row.pop(key+'_source',None)
             heroes.validate(row)
             with heroes.edit(request.form.get('revision')) as current:
                 if row['kind'] == 'fallback' and row['enabled'] and any(
@@ -99,7 +103,17 @@ def edit(campaign_id=None):
                 current['campaigns'] = [row if r['id'] == row['id'] else r for r in current['campaigns']]
                 if not campaign_id:
                     current['campaigns'].append(row)
-            flash('Campaign saved locally. No image or content has been sent to Shopify.', 'success')
+            flash('Campaign saved locally. The live hero was not changed.', 'success')
+            try:
+                _,saved_revision=heroes.load()
+                pending=hero_shopify.automatic_saved(row['id'],saved_revision)
+                for message in pending: flash(message+' Open Shopify preparation to resolve it. The campaign is saved; the live hero is unchanged.','warning')
+                if hero_shopify.load()['auto_upload']:
+                    flash('Upload-on-save checked the saved image references. Unchanged artwork was reused; only new artwork is prepared in Files. No live hero values were changed.','info')
+            except Exception:
+                # Local persistence already succeeded. A preparation failure must
+                # not disguise that success or prompt another campaign save.
+                flash('Campaign saved, but Shopify artwork preparation needs review. Open Shopify preparation; do not re-upload blindly. The live hero is unchanged.','warning')
             return redirect(url_for('hero.index'))
         except (heroes.CampaignError, ImageUploadError) as invalid:
             error = str(invalid)
@@ -112,9 +126,14 @@ def edit(campaign_id=None):
     selected=request.form.get('occasion_id',row.get('occasion_id',''))
     rec=occasions.recommendation(selected,year,config) if selected in occasions.LIBRARY else None
     approved=row.get('occasion_windows',{}).get(str(year),{})
+    try:
+        prep_state=hero_shopify.load()
+        artwork_links={role:hero_shopify.current_asset(row,role,prep_state) for role in ('desktop','mobile')}
+    except (heroes.CampaignError,OSError):
+        artwork_links={}
     return render_template('hero/edit.html', row=row, revision=revision, error=error,
                            presets=occasions.PRESETS, selected_occasion=selected, occasion_year=year,
-                           rec=rec, approved=approved, existing=bool(campaign_id)), 422 if error else 200
+                           rec=rec, approved=approved, existing=bool(campaign_id),artwork_links=artwork_links), 422 if error else 200
 
 
 @hero.route('/occasion-recommendation')
@@ -182,6 +201,40 @@ def check_occasions():
     flash('Occasion check finished. See the check history for source results; saved campaigns are unchanged.' if checked
           else 'An occasion check is already running. Reload settings shortly to see its result.','success' if checked else 'info')
     return redirect(url_for('hero.settings'))
+
+
+@hero.route('/shopify-preparation',methods=['GET','POST'])
+def shopify_preparation():
+    error=None
+    if request.method=='POST':
+        try:
+            action=request.form.get('action')
+            if action=='refresh':
+                hero_shopify.refresh()
+                message='Shopify preparation readback refreshed. No hero values or theme were changed.'
+            elif action=='automatic' and request.form.get('confirm')=='yes':
+                hero_shopify.set_automatic(request.form.get('enabled')=='yes')
+                message='Upload-on-save setting saved. Existing campaigns are not bulk-uploaded; their next save checks only changed artwork. Live hero values remain untouched.'
+            elif action=='setup' and request.form.get('confirm')=='yes':
+                hero_shopify.setup()
+                message='Eight hero definitions verified. Their values and the live hero were not changed.'
+            elif action=='upload' and request.form.get('confirm')=='yes':
+                asset=hero_shopify.upload(request.form.get('campaign'),request.form.get('role'),
+                    request.form.get('revision'),use_preview=request.form.get('use_preview')=='yes')
+                message=('Artwork verified in Shopify Files.' if asset['status']=='ready' else
+                         'Shopify is processing the artwork.' if asset['status']=='processing' else
+                         'Artwork needs review; inspect the retained receipt.')+' No hero values or theme were changed.'
+            else:
+                raise heroes.CampaignError('Confirm the specific preparation action before continuing.')
+            flash(message,'success' if action!='upload' or asset['status'] in ('ready','processing') else 'warning')
+            return redirect(url_for('hero.shopify_preparation'))
+        except (heroes.CampaignError,ShopifyError,CommerceConfigError) as exc:
+            error=str(exc)
+    data,revision=heroes.load(); state=hero_shopify.load()
+    names={row['id']:row['name'] for row in data['campaigns']}
+    current_assets={row['id']:{role:hero_shopify.current_asset(row,role,state) for role in ('desktop','mobile')} for row in data['campaigns']}
+    return render_template('hero/shopify_preparation.html',data=data,revision=revision,state=state,
+        names=names,fields=hero_shopify.FIELDS,error=error,current_assets=current_assets),422 if error else 200
 
 
 @hero.route('/images/<digest>.webp')

@@ -78,6 +78,15 @@ and portrait mobile previews illustrate cover cropping; existing image cards are
 unchanged. `.hero-workspace` scopes this preview geometry using shared tokens.
 Do not treat its local schedule or previews as verified Shopify publication.
 
+Hero artwork now also retains a separate full-resolution, metadata-free WebP
+source (20 MP / 19 MB encoded bound) for explicitly authorised Shopify Files
+preparation. Historical 1600px previews are not originals. Once uploaded, a
+store-bound campaign/role/hash receipt retains its Shopify file ID; unchanged
+images are reused without requiring another selection, even on annual reruns.
+Only changed artwork creates a new file. Heading/body/date/alt edits do not
+replace existing files. Upload-on-save is opt-in; no active metafield writer,
+theme modification or remote hero scheduler is part of preparation.
+
 ## Reference intent
 
 The five merchant-supplied photos from 29 November 2026 guide rounded surfaces,
