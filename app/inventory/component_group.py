@@ -8,7 +8,7 @@ def save_group(values, parts, *, image=None):
         raise ValueError('Add between 1 and 30 components before saving.')
     names, codes, created = set(), set(), []
     for index, part in enumerate(parts, 1):
-        if not isinstance(part, dict) or set(part) - {'name', 'code', 'yield_qty', 'materials'}:
+        if not isinstance(part, dict) or set(part) - {'name', 'code', 'yield_qty', 'materials', 'machine', 'duration', 'method', 'allowance'}:
             raise ValueError(f'Component {index}: invalid component details.')
         name = stock.clean(part.get('name'), f'Component {index} name', 120, required=True)
         code = stock.identifier(part.get('code'))
@@ -27,6 +27,10 @@ def save_group(values, parts, *, image=None):
             'default_location_id', 'minimum', 'reorder', 'active')}
         data.update(name=f'{group} - {name}', code=code, recipe_quantity_basis='piece',
                     yield_qty=part.get('yield_qty') or values.get('yield_qty'))
+        if part.get('method') or values.get('manufacturing_form'):
+            data.update(manufacturing_form='1', maintain=values.get('maintain'))
+            for key in ('method', 'machine', 'duration', 'allowance'):
+                data[key] = part.get(key, '')
         try:
             created.append(stock.save_item('manufactured', data, requirements=requirements, image=image))
         except ValueError as exc:

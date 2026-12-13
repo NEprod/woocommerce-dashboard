@@ -29,6 +29,10 @@ for (const table of scope.querySelectorAll('table[data-bom-rows]')) {
       for(const input of inputs){input.hidden=true;input.required=false;}
       const summary=document.createElement('span');summary.dataset.rowSummary='';summary.className='text-break';
       summary.textContent=[...inputs].filter(input=>!['cost_mode','purchase_cost','purchase_quantity','purchase_unit','conversion_factor','cost'].some(suffix=>input.name.endsWith('_'+suffix))).map(input=>input.tagName==='SELECT'?input.selectedOptions[0]?.textContent:input.value||'—').join(' · ');
+      if(kind==='process' && cell.querySelector('[name=ink_rate]')){
+        const ink=cell.querySelector('[name=ink_rate]').value;
+        summary.textContent=cell.querySelector('[name=minutes]').value+(ink?' · Ink £'+ink+'/min':'');
+      }
       if(kind==='manual'||kind==='pack')summary.textContent=kind==='pack'&&index===0&&!inputs[0].value?cell.querySelector('[name=pack_name]').value||'—':inputs[0].tagName==='SELECT'?inputs[0].selectedOptions[0]?.textContent:inputs[0].value||'—';
       cell.append(summary);
     }

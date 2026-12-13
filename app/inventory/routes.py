@@ -14,7 +14,7 @@ from sqlalchemy.exc import IntegrityError, OperationalError
 from werkzeug.exceptions import RequestEntityTooLarge
 
 from app import db
-from . import service as stock
+from . import service as stock, manufacturing
 from .models import BomScenario, CostingSettings, Equipment, Identity, Item, Location, ProductCostingProfile, ProductionBatch, Transaction
 
 inventory = Blueprint("inventory", __name__, url_prefix="/production")
@@ -267,8 +267,10 @@ def bom_planner(scenario_id, product_id=None):
                     entry['unit_cost'] = entry.pop('cost')
                     entry.pop('item_id')
                     document['lines'].append(dict(entry, source='manual', purpose='packaging'))
+            if request.form.get('component_timing'):
+                document['component_timing'] = request.form['component_timing']
             for index, usage in enumerate(document['equipment']):
-                for field in ('timing_mode','usable_units','allocation','share_percent'):
+                for field in ('ink_rate','timing_mode','usable_units','allocation','share_percent'):
                     entered = request.form.getlist(field)
                     if entered:
                         if len(entered) != len(equipment_columns[0]):
@@ -385,7 +387,7 @@ def process_preview():
         line = {**body, 'minutes': str(hours * 60 + minutes)}
         settings = db.session.get(CostingSettings, 1)
         result = process_cost(line, json.loads(settings.document) if settings else {})
-        return jsonify(minutes=line['minutes'], total_minutes=str(result['total_minutes']),
+        return jsonify(ink=material_money(result["ink"]), minutes=line['minutes'], total_minutes=str(result['total_minutes']),
                        attributable_minutes=str(result['attributable_minutes']),
                        electricity=material_money(result['electricity']),
                        missing=result['missing'], provisional=result['provisional'])
@@ -436,7 +438,7 @@ def create_batches():
             expected = request.form.get("planned_good", "").strip()
             planned_good = int(expected) if expected else None
             rows = stock.reserve_batches(request.form.get("item_id"), count,
-                                         request.form.get("request_id", ""), planned_good=planned_good)
+                                         request.form.get("request_id", ""), planned_good=planned_good, configuration=request.form.get("configuration") or None)
             db.session.commit()
             flash(f"{len(rows)} batch labels reserved. No stock has changed.", "success")
             return redirect(url_for("inventory.batch_detail", batch_id=rows[0].id), code=303)
@@ -444,7 +446,7 @@ def create_batches():
             db.session.rollback()
             error = str(exc) if isinstance(exc, (ValueError, TypeError)) else "Batch identities could not be reserved. Inspect existing batches before retrying."
     choices = _item_choices("manufactured")
-    return render_template("inventory/create_batches.html", choices=choices, error=error,
+    return render_template("inventory/create_batches.html", choices=choices, error=error, run_rows={i.id:list(manufacturing.run_labels(i)) for i in choices},
                            recommendations={item.id: stock.production_recommendation(item) for item in choices},
                            values=request.form, nonce=request.form.get("request_id") or uuid4().hex), 400 if error else 200
 
@@ -484,7 +486,7 @@ def batch_operation(batch_id, action):
                     usage = {int(k): tuple(v) for k, v in data["usage"].items()}
                     tx = stock.complete_batch(batch_id, data["good"], data["failed"], usage,
                                               data["location"], signed["request_id"], actor=current_user.get_id(),
-                                              actor_label=current_user.username)
+                                              actor_label=current_user.username, runtime=data.get("runtime"))
                 else:
                     tx = stock.remove_from_batch(batch_id, data["quantity"], data["location"], data["reason"],
                                                  signed["request_id"], actor=current_user.get_id(), actor_label=current_user.username)
@@ -495,6 +497,8 @@ def batch_operation(batch_id, action):
                 raise ValueError("Open a fresh batch form before reviewing.")
             data = {"location": int(values["location"]) if values.get("location") else None}
             if action == "complete":
+                if values.get('runtime'):
+                    data['runtime'] = stock.quantity_text(stock.number(values['runtime'], 'Actual minutes'))
                 data.update(good=int(values.get("good", "")), failed=int(values.get("failed", "")),
                             usage={r.material_id: (values.get(f"actual_{r.material_id}", ""),
                                                   int(values[f"source_{r.material_id}"])) for r in recipe})
@@ -541,6 +545,10 @@ def items(group):
         statement = statement.where(Item.active.is_(state == "active"))
     if group in {"components", "catalogue"} and kind in {"purchased", "manufactured", "material"}:
         statement = statement.where(Item.kind == kind)
+    if group == 'components' and request.args.get('runs') in ('yes', 'no'):
+        from .models import Manufacturing
+        configured = Item.configuration.has(Manufacturing.manufacturing['method'].as_string().isnot(None))
+        statement = statement.where(Item.kind=='manufactured', configured if request.args['runs']=='yes' else ~configured)
     page = _page(statement.order_by(Item.name, Item.id))
     return render_template("inventory/items.html", group=group, page=page, search=search, state=state, kind=kind,
                            balances={row.id: stock.balance(row.id) for row in page.items})
@@ -561,7 +569,7 @@ def item(record_id):
         from .catalogue_bom import settings
         recipe_breakdown = component_breakdown(row, settings())
     return render_template("inventory/item.html", row=row, balances=stock.item_balances(row.id),
-                           total=stock.balance(row.id), has_image=row.image is not None, recipe_breakdown=recipe_breakdown,
+                           total=stock.balance(row.id), has_image=row.image is not None, recipe_breakdown=recipe_breakdown, runs=list(manufacturing.comparisons(row)),
                            estimate=None if estimate is None else int((estimate * stock.SCALE).to_integral_value(rounding=ROUND_HALF_UP)))
 
 
@@ -589,7 +597,7 @@ def component_group():
         except (ValueError, IntegrityError, OperationalError, OSError) as exc:
             db.session.rollback()
             error = str(exc) if isinstance(exc, ValueError) else 'The group could not be saved. No components were created. Check the barcodes and storage, then retry.'
-    return render_template('inventory/component_group.html', values=values, parts=parts,
+    return render_template('inventory/component_group.html', values=values, parts=parts, machines=manufacturing.equipment_choices(),
         error=error, materials=_item_choices('material'), locations=_location_choices(),
         heif_supported=HEIF_SUPPORTED), 400 if error else 200
 
@@ -650,7 +658,7 @@ def edit_item(record_id, kind):
         for r in row.materials} if row and kind == 'manufactured' else {}
     from .images import HEIF_SUPPORTED
     return render_template("inventory/edit_item.html", row=row, kind=kind, values=values, error=error, heif_supported=HEIF_SUPPORTED,
-                           materials=raw_materials, requirements=packed or [("", "", "")], recipe_originals=recipe_originals,
+                           machines=manufacturing.equipment_choices() if kind=='manufactured' else [], materials=raw_materials, requirements=packed or [("", "", "")], recipe_originals=recipe_originals,
                            locations=_location_choices(),
                            has_image=row is not None and row.image is not None), error_status if error else 200
 

@@ -134,6 +134,8 @@
 
   function populate(documentValue) {
     authored = structuredClone(documentValue || {});
+    for (const box of guided.querySelectorAll('[data-stock-flag]'))
+      box.checked = authored.production?.workflow?.[box.dataset.stockFlag] === true;
     const finishedRoot=guided.querySelector('[data-finished-controls]');
     if(finishedRoot && window.TLCPackaging)finishedDesigner=new window.TLCPackaging.FinishedEditor(finishedRoot,{value:authored.finished_dimensions,onChange:()=>{dirty=true;}});
     const target=guided.querySelector('[data-packaging-controls]');
@@ -195,6 +197,13 @@
       if (finishedDesigner) represented.add('finished_dimensions');
       Object.entries(authored).forEach(([key,value]) => { if (!represented.has(key)) clean[key] = structuredClone(value); });
       Object.entries(clean).forEach(([key,value]) => { if (!(key in authored) && Array.isArray(value) && !value.length) delete clean[key]; });
+    }
+    for (const box of guided.querySelectorAll('[data-stock-flag]')) {
+      const key = box.dataset.stockFlag;
+      if (box.checked === (authored.production?.workflow?.[key] === true)) continue;
+      clean.production ??= {};
+      clean.production.workflow ??= {};
+      clean.production.workflow[key] = box.checked;
     }
     return clean;
   }

@@ -52,7 +52,7 @@ export function processDialog(form, table, apply) {
         // The hidden storage value does not constitute a new user edit.
         lastSignature=JSON.stringify({...payload,minutes:total.value});
         const display=value=>new Intl.NumberFormat(undefined,{maximumFractionDigits:6}).format(Number(value));
-        output.textContent=`Total machine runtime: ${display(data.total_minutes)} minutes. Per finished product: ${display(data.attributable_minutes)} minutes. Electricity per product: ${data.electricity===null?'unknown':'£'+data.electricity}. ${[...data.missing,...data.provisional].join(' ')}`;
+        output.textContent=`Total machine runtime: ${display(data.total_minutes)} minutes. Per finished product: ${display(data.attributable_minutes)} minutes. Electricity per product: ${data.electricity===null?'unknown':'£'+data.electricity}. Ink £${data.ink}. ${[...data.missing,...data.provisional].join(' ')}`;
         ready=true;apply.disabled=false;
       } catch(error) {if(current===generation){output.textContent=error.message;ready=false;apply.disabled=true;}}
     },200);

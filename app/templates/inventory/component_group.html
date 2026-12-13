@@ -5,7 +5,7 @@
 {% block workshop %}
 {{ heading(title,'Enter shared details once, then add Eyes, Feet, Body and other parts. Each becomes a separate, normally editable manufactured component. No combined stock item or stock receipt is created.') }}
 {{ show_error(error) }}
-<form method="post" enctype="multipart/form-data" class="workshop-form bom-workspace" data-component-group data-inventory-item-form>
+<form method="post" enctype="multipart/form-data" class="workshop-form bom-workspace" data-component-group data-machines='{{ machines|tojson }}' data-inventory-item-form>
 {{ csrf() }}<input type="hidden" name="components" value="{{ parts|tojson|forceescape }}">
 <fieldset class="workshop-panel"><legend>Shared details</legend><div class="workshop-fields">
 {{ field('Group name — e.g. Gingerbread Man','group_name',values,required=true,limit=120) }}
@@ -14,6 +14,9 @@
 {{ field('Minimum stock per component','minimum',values,'decimal') }}{{ field('Preferred reorder target per component','reorder',values,'decimal') }}
 <label>Default storage location / tub<select class="form-select" name="default_location_id"><option value="">No default</option>{% for loc in locations %}<option value="{{ loc.id }}" {% if values.get('default_location_id')|string == loc.id|string %}selected{% endif %}>{{ breadcrumbs(loc) }} · {{ loc.identity.code }}</option>{% endfor %}</select></label>
 </div><p class="field-helper">Stock unit: pieces. Each part can override the batch yield. Names are saved as “Group name - Component name”. Minimum stock and reorder targets are defaults, not opening stock.</p>
+<input type="hidden" name="manufacturing_form" value="1">
+<label class="workshop-check"><input type="checkbox" name="maintain" value="yes" {% if values.maintain %}checked{% endif %}> Maintain stock levels for these components</label>
+<p class="field-helper">For a plate of matching parts, enter one complete set as a single component, e.g. Angel black parts. For separate components, enter only their allocated share of minutes and materials. Edit each saved component to add alternative runs.</p>
 <label>Description / notes shared by all components<textarea class="form-control" name="description" maxlength="4000" rows="2">{{ values.get('description','') }}</textarea></label>
 <label>Shared image (optional)<input class="form-control" type="file" name="image" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp{% if heif_supported %},image/heic,image/heif,.heic,.heif{% endif %}" data-image-upload></label>
 <p class="field-helper">Up to 25 MB, automatically optimised. The image is copied to each component. Reselect the image after a failed save.</p><p data-image-status role="status" aria-live="polite"></p><img data-image-preview class="workshop-item-image-preview" hidden alt="Shared component photograph preview">

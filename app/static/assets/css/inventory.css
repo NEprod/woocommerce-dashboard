@@ -223,3 +223,8 @@
   body:has(.workshop-label) :is(.app-frame, .app-workspace, .app-main, .app-content) { display: block; background: #fff; padding: 0; margin: 0; min-height: 0; }
   .workshop-label { width: var(--label-width); margin: 0; }
 }
+
+@media screen and (max-width: 767px) {
+  .workshop-breakdown-table .table td:first-child { min-width: 10rem; overflow-wrap: normal; }
+  .workshop-component-recipe { min-width: 0; }
+}

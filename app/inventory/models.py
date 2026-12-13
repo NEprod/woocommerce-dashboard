@@ -9,7 +9,29 @@ class Identity(db.Model):
     kind = db.Column(db.String(12), nullable=False)
 
 
+class Manufacturing(db.Model):
+    __tablename__ = "inventory_manufacturing"
+    item_id = db.Column(db.Integer, db.ForeignKey("inventory_item.id"), primary_key=True)
+    manufacturing = db.Column(db.JSON, nullable=False)
+
+
 class Item(db.Model):
+    configuration = db.relationship(Manufacturing, uselist=False, cascade="all, delete-orphan", lazy="joined")
+
+    @property
+    def manufacturing(self):
+        return self.configuration.manufacturing if self.configuration else None
+
+    @manufacturing.setter
+    def manufacturing(self, value):
+        if not self.configuration:
+            self.configuration = Manufacturing()
+        self.configuration.manufacturing = value
+
+    @property
+    def tracks_minimum(self):
+        return (self.manufacturing or {}).get('maintain', True)
+
     __tablename__ = "inventory_item"
     id = db.Column(db.Integer, db.ForeignKey("inventory_identity.id"), primary_key=True)
     identity = db.relationship(Identity, lazy="joined")
@@ -74,6 +96,7 @@ class ProductionBatch(db.Model):
     sequence = db.Column(db.Integer, nullable=False)
     code = db.Column(db.String(64), nullable=False, unique=True)
     planned_good = db.Column(db.Integer, nullable=False)
+    run_snapshot = db.Column(db.JSON(none_as_null=True))
     planned_recipe = db.Column(db.Text, nullable=False)
     allocation_id = db.Column(db.String(32), nullable=False)
     allocation_ordinal = db.Column(db.Integer, nullable=False)
@@ -95,6 +118,14 @@ class CostingSettings(db.Model):
 
 
 class Equipment(db.Model):
+    @property
+    def methods(self):
+        return [name.strip() for name in self.category.split(',') if name.strip()] or ['Other']
+
+    @property
+    def label(self):
+        return ' · '.join(dict.fromkeys(filter(None, [self.name, self.make_model, self.profile])))
+
     __tablename__ = "inventory_equipment"
     id = db.Column(db.Integer, primary_key=True)
     name = db.Column(db.String(160), nullable=False)

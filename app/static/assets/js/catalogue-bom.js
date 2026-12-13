@@ -1,6 +1,6 @@
 // JSON-owner adapter only. Row modals, timing and all arithmetic are shared.
 import {initBomRows} from './bom-planner-rows.js';
-const keys=['labour_minutes','fee_profile','price_rounding','labour_rate','buffer','print_waste_rate','markup','other','etsy_price'];
+const keys=['component_timing','labour_minutes','fee_profile','price_rounding','labour_rate','buffer','print_waste_rate','markup','other','etsy_price'];
 const clone=value=>structuredClone(value);
 const make=(tag,text)=>{const el=document.createElement(tag);if(text!=null)el.textContent=text;return el;};
 const id=()=> 'line-'+crypto.randomUUID().replaceAll('-','').slice(0,24);
@@ -25,8 +25,42 @@ export async function mountCatalogueEditor(editor,box,view,generation) {
     if(generation!==editor.renderGeneration)return;
     box.innerHTML=html;
     const scope=box.querySelector('[data-catalogue-costing]'), local=editor.value;
-    const product=editor.kind==='override', selected=local.mode||(Object.keys(local).some(key=>key!=='mode')?'add':'inherit');
+    const preferences = ['adaptive','maintain','seasonal'];
+    const product=editor.kind==='override', selected=local.mode||(Object.keys(local).some(key=>key!=='mode' && (key!=='workflow'||Object.keys(local.workflow).some(k=>!preferences.includes(k))))?'add':'inherit');
     const writable=!product||selected!=='inherit';
+    const stock = make('fieldset');
+    stock.className = 'workshop-panel';
+    stock.append(make('legend','Inventory · Made to order'), make('p','Planning preferences only. These do not create stock or production jobs.'));
+    for (const [key,title] of [['adaptive','Adaptive stock eligible'],['maintain','Maintain stock levels'],['seasonal','Seasonal stock eligible']]) {
+      const inherited = editor.shared?.workflow?.[key] ?? false;
+      const label = make('label');
+      label.className = 'workshop-check';
+      const input = make('input');
+      input.type = 'checkbox';
+      input.checked = local.workflow?.[key] ?? inherited;
+      // Inventory preferences can override a fully inherited BOM.
+      const reset = make('button','Use collection');
+      reset.type = 'button';
+      reset.className = 'btn btn-outline-primary btn-sm';
+      reset.hidden = !product || local.workflow?.[key] == null;
+      reset.title = 'Restore the collection preference';
+      input.onchange = () => {
+        local.workflow ??= {};
+        local.workflow[key] = input.checked;
+        reset.hidden = !product;
+        editor.changed(false);
+      };
+      reset.onclick = () => {
+        delete local.workflow[key];
+        if (!Object.keys(local.workflow).length) delete local.workflow;
+        input.checked = inherited;
+        reset.hidden = true;
+        editor.changed(false);
+      };
+      label.append(input, ' ' + title);
+      stock.append(label, reset);
+    }
+    scope.prepend(stock);
     const policyDetails=make('details');policyDetails.append(make('summary','Advanced inventory / legacy production defaults'));
     const policy=make('fieldset');policy.className='workshop-fields';policy.append(make('legend','Optional reference metadata — not required to process orders'));
     for(const [key,label,choices] of [
@@ -60,8 +94,14 @@ export async function mountCatalogueEditor(editor,box,view,generation) {
           const nextId=id();draft.lines[nextId]=draft.lines[key];delete draft.lines[key];
           for(const layer of [...Object.values(draft.variants||{}),...Object.values(draft.options||{}).flatMap(Object.values)])if(Object.hasOwn(layer.lines||{},key)){layer.lines[nextId]=layer.lines[key];delete layer.lines[key];}
         }}
+        const flags = Object.fromEntries(preferences.filter(k=>local.workflow?.[k]!=null).map(k=>[k,local.workflow[k]]));
+        if(draft.workflow){
+          for(const k of preferences)delete draft.workflow[k];
+          if(!Object.keys(draft.workflow).length)delete draft.workflow;
+        }
         for(const key of Object.keys(local))delete local[key];local.mode=next;
         if(next!=='inherit')Object.assign(local,draft);
+        if(Object.keys(flags).length)local.workflow={...local.workflow,...flags};
         editor.changed();
       });
     }
@@ -104,7 +144,8 @@ export async function mountCatalogueEditor(editor,box,view,generation) {
     }
     for(const key of keys){
       const control=scope.querySelector(`[name="${key}"]`);
-      restore(control,(!writable?editor.shared:local)?.costing?.[key]);
+      const newRecipe = !product && !Object.keys(local).some(k=>k!=='workflow');
+      restore(control,(!writable?editor.shared:local)?.costing?.[key] ?? (key==='component_timing' && newRecipe ? 'inherit' : ''));
       if(product&&selected!=='replace'&&editor.shared?.costing?.[key]!=null){
         const note=make('small',`Inherited: ${control.tagName==='SELECT'?[...control.options].find(o=>o.value===String(editor.shared.costing[key]))?.textContent||editor.shared.costing[key]:editor.shared.costing[key]} (read-only)`);
         note.dataset.inheritedValue=key;control.closest('label').append(note);

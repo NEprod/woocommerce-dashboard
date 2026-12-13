@@ -88,7 +88,7 @@ def actor_text(value): return stock.clean(str(value),'Operator',160,required=Tru
 
 
 def validate_policy(value):
-    if not isinstance(value,dict) or set(value)-{'type','proof_required','personalised','needs_picking','stock_item_id'}:
+    if not isinstance(value,dict) or set(value)-{'type','proof_required','personalised','needs_picking','stock_item_id','adaptive','maintain','seasonal'}:
         raise ValueError('Workflow supports type, proof/personalisation/picking flags and a registered finished-stock item.')
     if 'type' in value and value['type'] not in TYPES:
         raise ValueError('Choose a supported manufacturing workflow; do not infer it from the product name.')
@@ -603,6 +603,7 @@ def stock_health():
         reorders=WorkPlan.query.filter(WorkPlan.item_id==item.id,WorkPlan.kind=='purchase',WorkPlan.state!='cancelled').all()
         incoming+=sum(purchase_incoming(p) for p in reorders)
         target=item.reorder if item.reorder is not None else item.minimum
+        if not item.tracks_minimum: target=0
         need=max(0,target+outstanding-on_hand-incoming) if avail<item.minimum or uncovered else 0
         health='out' if avail==0 else 'low' if avail<item.minimum else 'healthy'
         action='manufacture' if item.kind=='manufactured' else 'order'

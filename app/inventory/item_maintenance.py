@@ -44,6 +44,8 @@ def delete_unused(row, data):
     for table in db.metadata.sorted_tables:
         for column in table.columns:
             if any(fk.target_fullname == 'inventory_item.id' for fk in column.foreign_keys):
+                if table.name == 'inventory_manufacturing' and column.name == 'item_id':
+                    continue  # Owned settings have the same lifetime as the unused component.
                 if table.name == RecipeMaterial.__tablename__ and column.name == 'component_id':
                     continue  # Remove the unused component's own recipe with it.
                 if db.session.execute(select(column).where(column == row.id).limit(1)).first():

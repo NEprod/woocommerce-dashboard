@@ -1,0 +1,157 @@
+"""Opt-in workshop runs. Existing recipes remain the inventory authority."""
+import json
+from decimal import Decimal
+
+from app import db
+from . import service as stock
+from .models import Equipment
+
+FLAGS = ('adaptive', 'maintain', 'seasonal')
+
+
+def equipment_choices():
+    return [dict(id=e.id, label=e.label, methods=e.methods)
+            for e in Equipment.query.filter_by(active=True).order_by(Equipment.name)]
+
+
+def save(item, form):
+    if 'manufacturing_form' not in form:
+        return
+    prior = item.manufacturing or {}
+    settings = {k: form.get(k) == 'yes' for k in FLAGS}
+    method = stock.clean(form.get('method'), 'Production method', 100)
+    if not method:
+        if form.get('alternatives') not in (None,'','[]') or form.get('duration') or form.get('machine') or form.get('reference') or form.get('allowance'):
+            raise ValueError('Choose a production method before saving a machine, file or duration.')
+        if prior.get('runs'):
+            raise ValueError('Keep the production method or choose a replacement.')
+        item.manufacturing = settings
+        return
+    materials = {str(r.material_id): r for r in item.materials}
+    allowance = form.get('allowance', '')
+    if allowance:
+        stock.number(allowance, 'Additional waste %', bound=100 * stock.SCALE)
+    raw = form.get('alternatives') or '[]'
+    if len(raw) > 64000:
+        raise ValueError('Too many production configurations.')
+    alternatives = json.loads(raw)
+    if not isinstance(alternatives, list) or len(alternatives) > 30:
+        raise ValueError('Use up to 30 additional runs.')
+    runs = []
+    for index, data in enumerate([form, *alternatives]):
+        if not isinstance(data, dict):
+            raise ValueError('Invalid configuration.')
+        machine = str(data.get('machine', ''))
+        device = db.session.get(Equipment, int(machine)) if machine.isdecimal() and len(machine)<12 else None
+        unchanged = any(r['machine'] == getattr(device, 'id', None) for r in prior.get('runs', []))
+        if (not device or not device.active or method not in device.methods) and not (unchanged and prior.get('method') == method and not item.active):
+            raise ValueError('Choose an active compatible machine for each run.')
+        draft = bool(index and data.get('draft') is True)
+        pieces = str(data.get('pieces', '')) if index else str(item.yield_qty)
+        if not pieces.isdecimal() or len(pieces)>7 or not 1 <= int(pieces) <= 1000000:
+            raise ValueError('Enter a whole number of pieces per run.')
+        duration = stock.number(data.get('duration') or '0', 'Run minutes', positive=not draft)
+        amounts = data.get('amounts', {}) if index else {}
+        if index and (not isinstance(data.get('units'), dict) or not isinstance(amounts, dict) or set(amounts) != set(materials)):
+            raise ValueError('Review batch totals after changing the materials.')
+        totals = {}
+        for key, line in materials.items():
+            if index and data.get('units', {}).get(key) != line.unit:
+                raise ValueError('Review batch totals after changing recipe units.')
+            value = stock.number(amounts[key], 'Whole run usage', optional=draft, positive=True) if index else line.qty
+            if value:
+                stock.converted(value, line.unit, stock.item_for(key, active=item.active).unit)
+            totals[key] = stock.quantity_text(value) if value else ''
+        if any(r['pieces']==int(pieces) and r['machine']==device.id for r in runs):
+            raise ValueError('Use one configuration per machine and quantity.')
+        runs.append(dict(machine=device.id, pieces=int(pieces), draft=draft,
+                         duration=stock.quantity_text(duration), amounts=totals,
+                         units={k:r.unit for k,r in materials.items()},
+                         reference=stock.clean(data.get('reference'), 'File reference', 240)))
+    item.manufacturing = dict(settings, method=method, allowance=allowance, runs=runs)
+
+
+def validate_machine(item, run):
+    machine = db.session.get(Equipment, run['machine'])
+    if not machine or not machine.active or item.manufacturing['method'] not in machine.methods:
+        raise ValueError(f'{item.name} needs an active compatible machine.')
+    return machine
+
+
+def run_cost(item, run, config):
+    from .profitability import process_cost, decimal, DEFAULTS
+    machine = validate_machine(item, run)
+    process = process_cost(dict(equipment_id=machine.id, minutes=run['duration']), config)
+    if process['missing']:
+        raise ValueError(' '.join(process['missing']))
+    material = Decimal(0)
+    for line in item.materials:
+        key = str(line.material_id)
+        rate = stock.rate(line.material)
+        if rate is None or not line.material.active:
+            raise ValueError(f'{line.material.name} needs an active purchase price.')
+        qty = stock.number(run['amounts'][key], 'Run usage', positive=True)
+        material += rate * stock.converted(qty, run['units'][key], line.material.unit) / stock.SCALE
+    rate = decimal(item.manufacturing['allowance'] or config.get('buffer', DEFAULTS['buffer']), 'Allowance')
+    return material * (1 + rate / 100) + process['electricity']
+
+
+def run_labels(item):
+    for run in (item.manufacturing or {}).get('runs', []):
+        machine = db.session.get(Equipment, run['machine'])
+        yield dict(run, label=machine.label if machine else 'Unavailable')
+
+
+def comparisons(item):
+    from .catalogue_bom import settings
+    from .profitability import money
+    config = settings()
+    for row in run_labels(item):
+        if not row['draft']:
+            try:
+                total = run_cost(item, row, config)
+                row.update(total=money(total), unit=money(total / row['pieces']))
+            except ValueError as exc:
+                row.update(error=str(exc))
+        yield row
+
+
+def compare_products(components, config, baseline, price):
+    """Compare whole runs from zero stock. Never write alternatives into pricing."""
+    from .profitability import money, pricing
+    options, targets = [], {1, 5, 10, 15, 20}
+    for item, count in components:
+        choices = []
+        for index, run in enumerate(item.manufacturing['runs']):
+            if run['draft']:
+                continue
+            try:
+                cost = run_cost(item, run, config)
+            except ValueError:
+                if index == 0:
+                    return []
+                continue
+            choices.append((cost, run, db.session.get(Equipment, run['machine'])))
+            if run['pieces'] % count == 0:
+                targets.add(int(run['pieces'] / count))
+        first, run, _ = choices[0]
+        baseline -= first * count / run['pieces']
+        options.append((item.name, count, choices))
+    results = []
+    for size in sorted(targets):
+        spend = allocated = baseline * size
+        plan = []
+        for name, count, choices in options:
+            need = size * count
+            def whole_runs(option):
+                cost, run, _ = option
+                return cost * ((need + run['pieces'] - 1) // run['pieces'])
+            cost, run, device = min(choices, key=whole_runs)
+            runs = int((need + run['pieces'] - 1) // run['pieces'])
+            spend += cost * runs
+            allocated += cost * need / run['pieces']
+            plan.append(f"{name} · {device.label} · {runs} × {run['pieces']} · {runs * Decimal(run['duration'])} min · {runs * run['pieces'] - need} spare")
+        result = pricing(allocated / size, price, config, Decimal(0), complete=True)
+        results.append(dict(size=size, spend=money(spend), plan=plan, cost=result['cost'],
+                            profit=result['profit'], margin=result['margin']))
+    return results

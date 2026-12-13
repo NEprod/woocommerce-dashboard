@@ -118,7 +118,7 @@ def writer_lock():
     db.session.execute(text("UPDATE inventory_item SET version=version WHERE 0"))
 
 
-def reserve_batches(component_id, count, request_id, *, planned_good=None):
+def reserve_batches(component_id, count, request_id, *, planned_good=None, configuration=None):
     """Allocate permanent identities atomically; an identical retry returns its plan.
 
     The caller owns the transaction. No inventory movement is posted here.
@@ -131,13 +131,24 @@ def reserve_batches(component_id, count, request_id, *, planned_good=None):
     component = item_for(component_id)
     if component.kind != "manufactured" or not component.yield_qty:
         raise ValueError("Choose a manufactured component with an expected batch yield.")
+    run = None
+    if not configuration and planned_good is None and (component.manufacturing or {}).get('runs'):
+        configuration = f'{component.id}-{component.version}-0'
+    if configuration:
+        from .manufacturing import validate_machine
+        choices = (component.manufacturing or {}).get('runs', [])
+        run = next((r for i,r in enumerate(choices) if configuration == f'{component.id}-{component.version}-{i}'), None)
+        if not run or run['draft'] or planned_good is not None:
+            raise ValueError('Select a current complete configuration without a quantity override.')
+        run = dict(run, label=validate_machine(component, run).label, method=component.manufacturing['method'])
+        planned_good = run['pieces']
     good = component.yield_qty if planned_good is None else planned_good
     if type(good) is not int or not 1 <= good <= 1000000:
         raise ValueError("Planned good pieces must be a positive whole number.")
     existing = db.session.scalars(select(ProductionBatch).where(
         ProductionBatch.allocation_id == request_id).order_by(ProductionBatch.allocation_ordinal)).all()
     if existing:
-        if len(existing) != count or any(row.component_id != component.id or row.planned_good != good for row in existing):
+        if len(existing) != count or any(row.component_id != component.id or row.run_snapshot != run or row.planned_good != good for row in existing):
             raise ValueError("This production-plan request ID was already used for different batches.")
         return existing
     last = db.session.scalar(select(func.max(ProductionBatch.sequence)).where(
@@ -149,8 +160,8 @@ def reserve_batches(component_id, count, request_id, *, planned_good=None):
         if db.session.scalar(select(Identity.id).where(Identity.code == code)):
             raise ValueError(f"Batch barcode {code} is already assigned to a permanent inventory identity.")
         rows.append(ProductionBatch(component_id=component.id, sequence=sequence, code=code,
-                                    planned_good=good, planned_recipe=json.dumps([
-                                        dict(material_id=r.material_id, quantity=quantity_text(r.qty), unit=r.unit)
+                                    planned_good=good, run_snapshot=run, planned_recipe=json.dumps([
+                                        dict(material_id=r.material_id, quantity=run["amounts"][str(r.material_id)] if run else quantity_text(r.qty), unit=r.unit)
                                         for r in component.materials]), allocation_id=request_id,
                                     allocation_ordinal=ordinal, status="planned",
                                     created_at=datetime.now(UTC).replace(tzinfo=None)))
@@ -364,6 +375,11 @@ def save_item(kind, data, *, row=None, requirements=(), image=None, remove_image
     row.materials[:]=[current[mid] if mid in current else RecipeMaterial(material_id=mid) for mid in recipe]
     for requirement in row.materials:
         requirement.qty,requirement.unit=recipe[requirement.material_id]
+    if kind == 'manufactured':
+        from .manufacturing import save
+        if (row.manufacturing or {}).get('runs') and 'manufacturing_form' not in data:
+            raise ValueError('Reload the component to review manufacturing settings.')
+        save(row, data)
     db.session.flush()
     return row
 
@@ -593,13 +609,13 @@ def production_recommendation(component):
     available = balance(component.id)
     planned = db.session.scalar(select(func.coalesce(func.sum(ProductionBatch.planned_good), 0)).where(
         ProductionBatch.component_id == component.id, ProductionBatch.status == 'planned'))
-    gap = max(0, (component.reorder or component.minimum) - available - planned * SCALE)
+    gap = max(0, (component.reorder or component.minimum) - available - planned * SCALE) if component.tracks_minimum else 0
     per_batch = (component.yield_qty or 0) * SCALE
-    return dict(available=available, planned=planned, below_minimum=available < component.minimum,
+    return dict(available=available, planned=planned, below_minimum=component.tracks_minimum and available < component.minimum,
                 recommended=(gap + per_batch - 1) // per_batch if per_batch else None)
 
 
-def complete_batch(batch_id, good, failed, usage, destination_id, request_id, *, actor, actor_label=None):
+def complete_batch(batch_id, good, failed, usage, destination_id, request_id, *, actor, actor_label=None, runtime=None):
     """Atomically consume actual materials and receive accepted batch output once."""
     if not re.fullmatch(r"[a-f0-9]{32}", request_id):
         raise ValueError("A stable completion request ID is required.")
@@ -616,7 +632,7 @@ def complete_batch(batch_id, good, failed, usage, destination_id, request_id, *,
             detail = json.loads(previous.details)
             if (previous.actor != actor or detail.get("good_pieces") != good
                     or detail.get("failed_pieces") != failed
-                    or detail.get("destination_id") != destination_id
+                    or detail.get("runtime") != runtime or detail.get("destination_id") != destination_id
                     or {int(k): tuple(v) for k, v in detail.get("actual_materials", {}).items()} != usage):
                 raise ValueError("This completion request ID was already used with different details.")
             return previous
@@ -654,6 +670,8 @@ def complete_batch(batch_id, good, failed, usage, destination_id, request_id, *,
         raise ValueError("Actual batch cost exceeds the supported range.")
     details = dict(batch_id=batch.id, batch_code=batch.code, planned_good=batch.planned_good,
                    good_pieces=good, failed_pieces=failed, actual_materials=usage, destination_id=destination_id)
+    if runtime is not None:
+        details['runtime'] = runtime
     tx = Transaction(id=request_id, kind="production", item_id=item.id, actor=actor,
                      actor_label=(actor_label or actor)[:160], created_at=datetime.now(UTC).replace(tzinfo=None),
                      reason=f"Complete batch {batch.code}", details=json.dumps(details),

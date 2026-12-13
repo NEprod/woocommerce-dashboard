@@ -32,6 +32,18 @@ if(host){
     input('Component name — e.g. Eyes','name',draft.name,true);
     const barcode=input('Unique component barcode','code',draft.code,true);barcode.pattern='[A-Za-z0-9][A-Za-z0-9\\-]{0,23}';
     input('Expected good pieces per batch — blank uses shared default','yield_qty',draft.yield_qty).inputMode='numeric';
+    const deviceLabel=make('label','Production method and machine');
+    const device=make('select');device.className='form-select';
+    device.add(new Option('Material recipe only',''));
+    for(const machine of JSON.parse(host.dataset.machines))for(const method of machine.methods){
+      const option=new Option(method+' · '+machine.label,machine.id);
+      option.dataset.method=method;
+      option.selected=method===draft.method&&machine.id===draft.machine;
+      device.add(option);
+    }
+    deviceLabel.append(device);fields.append(deviceLabel);
+    const minutes=input('Allocated machine minutes per run','duration',draft.duration||'');
+    const allowance=input('Additional material allowance (%)','allowance',draft.allowance||'');
     form.append(fields,make('p','Material quantities are per ONE good component. Batch totals below exclude the separate costing allowance.'));
     const materials=make('div');form.append(materials);
     const error=make('p');error.className='field-error';error.setAttribute('role','status');
@@ -55,6 +67,7 @@ if(host){
     form.onsubmit=event=>{
       event.preventDefault();error.textContent='';
       const next={name:form.elements.name.value.trim(),code:form.elements.code.value.trim().toUpperCase(),yield_qty:form.elements.yield_qty.value.trim(),materials:[]};
+      if(device.value)Object.assign(next,{method:device.selectedOptions[0].dataset.method,machine:Number(device.value),duration:minutes.value,allowance:allowance.value});
       for(const block of materials.children){const line=Object.fromEntries([...block.querySelectorAll('input,select')].map(c=>[c.name,c.value.trim()]));if(batchMaterial(line.quantity,next.yield_qty||host.elements.yield_qty.value.trim(),line.unit)===null){error.textContent='Check each material quantity, unit and batch yield.';return;}next.materials.push(line);}
       if(!next.materials.length){error.textContent='Add at least one recipe material.';return;}
       if(new Set(next.materials.map(m=>m.item_id)).size!==next.materials.length){error.textContent='Combine duplicate raw materials into one recipe line.';return;}

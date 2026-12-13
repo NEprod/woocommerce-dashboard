@@ -16,7 +16,7 @@
 </div>
 <div class="workshop-grid{% if row.kind == 'manufactured' %} workshop-component-grid{% endif %}">
   <section class="workshop-panel"><h2>Stock by location</h2>
-    <p class="workshop-total">Total on hand: {{ qty(total) }} {{ row.unit }}{% if row.active and total <= row.minimum %} <span class="workshop-warning">Low stock</span>{% endif %}</p>
+    <p class="workshop-total">Total on hand: {{ qty(total) }} {{ row.unit }}{% if row.active and total <= row.minimum and row.tracks_minimum %} <span class="workshop-warning">Low stock</span>{% endif %}</p>
     {% if balances %}<dl class="workshop-facts">{% for loc,amount in balances %}
       <dt>{% if loc.id == unassigned_id %}Unassigned — built-in{% else %}<a href="{{ url_for('inventory.location',record_id=loc.id) }}">{{ breadcrumbs(loc) }}</a>{% endif %}</dt><dd>{{ qty(amount) }} {{ row.unit }}</dd>
     {% endfor %}</dl>{% else %}<p>No stock recorded at any location.</p>{% endif %}
@@ -24,6 +24,16 @@
   </section>
   <section class="workshop-panel{% if row.kind == 'manufactured' %} workshop-component-recipe{% endif %}"><h2>{{ 'Recipe & estimated cost' if row.kind == 'manufactured' else 'Purchase & unit cost' }}</h2>
   {% if row.kind == 'manufactured' %}
+    {% if runs %}
+    <h3>{{ row.manufacturing.method }}</h3>
+    {% for run in runs %}
+    <details class="workshop-panel" {% if loop.first or run.error %}open{% endif %}>
+    <summary>{{ 'Pricing · ' if loop.first }}{{ run.pieces }} pieces · {{ run.label }} · {{ 'Draft' if run.draft else ('Review required' if run.error else '£' ~ run.unit ~ ' each') }}</summary>
+    {% if run.error %}<p role="alert">{{ run.error }}</p>{% endif %}
+    <p>{{ run.duration }} minutes · {{ run.reference }} {% if run.total %} · £{{ run.total }} including materials, allowance and electricity{% endif %}</p>
+    <dl class="workshop-facts">{% for r in row.materials %}<dt>{{ r.material.name }}</dt><dd>{{ run.amounts[r.material_id|string] }} {{ r.unit }}</dd>{% endfor %}</dl></details>
+    {% endfor %}
+    {% endif %}
     <p>{{ row.yield_qty }} expected good pieces per batch.</p>
     {% if recipe_breakdown %}{% include 'inventory/_component_breakdown.html' %}{% else %}<p>Configure a material recipe and expected batch yield to calculate costs.</p>{% endif %}
     <p class="field-helper">Actual costs are on each completed batch in Item stock history.</p>

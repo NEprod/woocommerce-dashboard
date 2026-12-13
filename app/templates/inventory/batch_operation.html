@@ -7,7 +7,7 @@
 <section class="workshop-panel"><h2>{{ row.component.name }} · {{ row.code }}</h2><p>{{ row.status|title }} · {{ row.planned_good }} planned · {{ qty(available) }} available</p></section>
 {% if approval %}
 <section class="table-panel"><div class="table-panel-header"><h2>Review entered values</h2></div><div class="workspace-card-body"><dl class="workshop-facts">
-{% if action == 'complete' %}<dt>Accepted pieces</dt><dd>{{ values.good }}</dd><dt>Failed / scrapped pieces</dt><dd>{{ values.failed }}</dd>
+{% if action == 'complete' %}{% if values.runtime %}<dt>Actual machine minutes</dt><dd>{{ values.runtime }}</dd>{% endif %}<dt>Accepted pieces</dt><dd>{{ values.good }}</dd><dt>Failed / scrapped pieces</dt><dd>{{ values.failed }}</dd>
 {% for req in recipe %}<dt>Actual {{ req.material.name }} used</dt><dd>{{ values.get('actual_' ~ req.material_id) }} {{ req.unit }} from {% for loc in locations if loc.id|string == values.get('source_' ~ req.material_id) %}{{ breadcrumbs(loc) }}{% endfor %}</dd>{% endfor %}
 {% else %}<dt>Pieces to remove</dt><dd>{{ values.quantity }}</dd><dt>Reason</dt><dd>{{ values.reason }}</dd>{% endif %}
 <dt>{{ 'Destination' if action == 'complete' else 'Stock location' }}</dt><dd>{% for loc in locations if loc.id|string == values.get('location') %}{{ breadcrumbs(loc) }}{% else %}Not selected{% endfor %}</dd></dl><p>Confirmation validates current stock and records this transaction once. No stock has changed yet.</p></div></section>
@@ -16,6 +16,7 @@
 <form method="post" class="workshop-form">{{ csrf() }}<input type="hidden" name="request_id" value="{{ nonce }}">
 <section class="workshop-panel">
 {% if action == 'complete' %}
+<label>Actual machine minutes (optional)<input class="form-control" name="runtime" value="{{ values.get('runtime','') }}" inputmode="decimal"></label>
 <label>Accepted good pieces<input class="form-control" type="number" min="0" name="good" value="{{ values.get('good','') }}" required></label>
 <label>Failed / scrapped pieces<input class="form-control" type="number" min="0" name="failed" value="{{ values.get('failed','0') }}" required></label>
 {{ location_select('location','Destination for accepted pieces (not needed for zero output)') }}

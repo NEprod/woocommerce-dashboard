@@ -1,0 +1,4 @@
+<label>Component manufacturing<select class="form-select" name="component_timing">
+{% for key,label in [('','Existing / inherited settings'),('manual','Manual processes only'),('inherit','Use component runs and check for overlaps'),('both','Keep both — confirmed separate processes')] %}
+<option value="{{ key }}" {% if document is defined and document.get('component_timing')==key %}selected{% endif %}>{{ label }}</option>
+{% endfor %}</select><small>Use component runs to include saved machine times and component allowances. Paper and UV printing can use a direct process with ink cost per minute.</small></label>

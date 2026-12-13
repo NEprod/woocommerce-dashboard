@@ -9,6 +9,12 @@
     <option value="">Choose or scan a permanent component barcode</option>
     {% for item in choices %}<option value="{{ item.id }}" data-code="{{ item.identity.code }}" {% if values.get('item_id')|string == item.id|string %}selected{% endif %}>{{ item.name }} · {{ item.identity.code }} · {{ item.yield_qty }} expected per batch</option>{% endfor %}
   </select></label>{{ scanner('batch-component') }}
+  <label>Production configuration<select class="form-select" name="configuration" id="run-choice">
+  <option value="">Standard recipe</option>
+  {% for item in choices %}{% for r in run_rows[item.id] %}{% if not r.draft %}
+  <option data-minutes="{{ r.duration }}" data-pieces="{{ r.pieces }}" data-item="{{ item.id }}" value="{{ item.id }}-{{ item.version }}-{{ loop.index0 }}">{{ item.name }} · {{ r.pieces }} pieces · {{ r.label }} · {{ r.duration }} min</option>
+  {% endif %}{% endfor %}{% endfor %}</select></label>
+  <script defer src="{{ url_for('static',filename='assets/js/manufacturing.js') }}"></script>
   <label>Separate batches / plates<input class="form-control" type="number" name="count" min="1" max="40" value="{{ values.get('count', '1') }}" required></label>
   <label>Planned good pieces per batch (optional override)<input class="form-control" type="number" name="planned_good" min="1" value="{{ values.get('planned_good', '') }}"></label>
   <p class="field-helper">The component’s saved recipe is the expected material plan, not an actual stock deduction. Completion records good pieces and actual consumption later.</p>

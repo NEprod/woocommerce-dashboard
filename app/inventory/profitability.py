@@ -89,6 +89,7 @@ def material_allowance(amount, rate):
 def component_breakdown(item, settings=None):
     """Read-only recipe estimate; allowance never enters stored recipes or stock rates."""
     rate = decimal((settings or {}).get('buffer', DEFAULTS['buffer']), 'Manufactured-recipe material allowance')
+    rate = decimal((item.manufacturing or {}).get('allowance') or rate, 'Material allowance')
     rows = []
     base = stock.recipe_estimate(item)
     if not item.yield_qty:
@@ -188,7 +189,8 @@ def process_cost(line, config):
         electricity = decimal(equipment.watts, 'Watts') / 1000 * minutes / 60 * decimal(config['tariff'], 'Tariff')
         if equipment.source != 'measured':
             provisional.append(f'{equipment.name} / {equipment.profile}: {equipment.source} watts.')
-    return dict(total_minutes=total, attributable_minutes=minutes, electricity=electricity,
+    ink = minutes * decimal(line.get('ink_rate') or '0', 'Ink cost per minute')
+    return dict(total_minutes=total, attributable_minutes=minutes, electricity=electricity, ink=ink,
                 name=f'{equipment.name} / {equipment.profile}' if equipment else 'Unavailable equipment',
                 missing=missing, provisional=provisional)
 
@@ -207,6 +209,11 @@ def estimate(document, settings=None, *, direct_materials=False, selling_fees=Tr
             raise ValueError('Selected payment fee profile is no longer available.')
         config.update(fee_percent=profile['percent'], fee_fixed=profile['fixed'])
     missing, provisional, rows, base, manufactured = [], [], [], Decimal(0), Decimal(0)
+    inherited, components = [], {}
+    timing = document.get('component_timing', 'manual')
+    if timing not in ('manual','inherit','both'):
+        raise ValueError('Invalid manufacturing time selection.')
+    adjustment = Decimal(0)
     print_material = Decimal(0)
     buffer_rate = decimal(document.get('buffer', config['buffer']), 'Manufacturing buffer')
     subtotals = {key: Decimal(0) for key in ('raw_material','purchased_component','manufactured_component','packaging')}
@@ -265,14 +272,32 @@ def estimate(document, settings=None, *, direct_materials=False, selling_fees=Tr
             manufactured += amount
         elif item.kind == 'material' and group != 'packaging' and line.get('print_material') == 'yes' and direct_materials:
             print_material += amount
-        allowance = material_allowance(amount, buffer_rate) if item.kind == 'manufactured' else Decimal(0)
+        rate_used = buffer_rate
+        runs = (item.manufacturing or {}).get('runs')
+        if runs and timing != 'manual':
+            from .manufacturing import validate_machine
+            run = runs[0]
+            try:
+                validate_machine(item, run)
+            except ValueError as error:
+                missing.append(str(error))
+            rate_used = decimal(item.manufacturing['allowance'] or buffer_rate, 'Component allowance')
+            adjustment += material_allowance(amount, rate_used - buffer_rate)
+            count = Decimal(quantity) / stock.SCALE
+            components.setdefault(item.id, [item, Decimal(0)])[1] += count
+            inherited.append(dict(equipment_id=run['machine'], minutes=run['duration'],
+                                  timing_mode='batch', usable_units=run['pieces'], allocation='identical',
+                                  component=item.name, count=count))
+        elif runs:
+            provisional.append(f'{item.name} has a production configuration. Review component timing before enabling it.')
+        allowance = material_allowance(amount, rate_used) if item.kind == 'manufactured' else Decimal(0)
         rows.append(dict(name=item.name, cost=material_money(amount), source='Inventory / saved recipe',
                          allowance=material_money(allowance), allowance_exact=str(allowance),
-                         allowance_rate=str(buffer_rate) if item.kind == 'manufactured' else None,
+                         allowance_rate=str(rate_used) if item.kind == 'manufactured' else None,
                          with_allowance=material_money(amount + allowance),
                          quantity=str(line['quantity']), unit=line['unit'],
                          unit_cost=format(amount / Decimal(str(line['quantity'])), '.6g')))
-    buffer = material_allowance(manufactured, buffer_rate)
+    buffer = material_allowance(manufactured, buffer_rate) + adjustment
     waste_rate = decimal(document.get('print_waste_rate', config['print_waste_rate']), '3D-print material waste allowance', maximum='100')
     print_waste = print_material * waste_rate / 100
     electricity = Decimal(0)
@@ -280,8 +305,18 @@ def estimate(document, settings=None, *, direct_materials=False, selling_fees=Tr
     usage = document.get('equipment', [])
     if not isinstance(usage, list) or len(usage) > 40:
         raise ValueError('Use at most 40 equipment usage lines.')
-    for line in usage:
+    ink = Decimal(0)
+    if timing == 'inherit' and {r['equipment_id'] for r in inherited} & {r.get('equipment_id') for r in usage}:
+        missing.append('A manual process uses the same machine as a component. Remove the overlap or explicitly keep both.')
+    for line in usage + inherited:
         calculation = process_cost(line, config)
+        if 'component' in line:
+            machine = db.session.get(Equipment, line['equipment_id'])
+            calculation['name'] = line['component'] + ' · ' + (machine.label if machine else 'Unavailable')
+            calculation['attributable_minutes'] *= line['count']
+            if calculation['electricity'] is not None:
+                calculation['electricity'] *= line['count']
+        ink += calculation['ink']
         processes.append(dict(name=calculation['name'], total_minutes=str(calculation['total_minutes']),
             attributable_minutes=str(calculation['attributable_minutes']),
             electricity=material_money(calculation['electricity'])))
@@ -294,7 +329,7 @@ def estimate(document, settings=None, *, direct_materials=False, selling_fees=Tr
     if labour_minutes and labour_rate is None:
         missing.append('Hands-on labour rate is not configured.')
     labour = labour_minutes / 60 * decimal(labour_rate or '0', 'Labour rate')
-    other = decimal(document.get('other', '0'), 'Additional costs') + decimal(config['overhead'], 'Overhead')
+    other = ink + decimal(document.get('other', '0'), 'Additional costs') + decimal(config['overhead'], 'Overhead')
     total = base + buffer + print_waste + electricity + labour + other
     markup = decimal(document.get('markup', config['markup']), 'Markup')
     entered_price = document.get('selling_price', '0')
@@ -309,7 +344,11 @@ def estimate(document, settings=None, *, direct_materials=False, selling_fees=Tr
     if not selling_fees:
         amounts.update(fees=None, fee_adjusted=None, profit=None, margin=None)
     channels = comparison(total, chosen, config, amounts, document, complete=not missing) if selling_fees else None
-    return dict(complete=not missing, state='incomplete' if missing else 'provisional' if provisional else 'complete',
+    batches = []
+    if components and not missing and selling_fees:
+        from .manufacturing import compare_products
+        batches = compare_products(components.values(), dict(config, buffer=str(buffer_rate)), total, chosen)
+    return dict(batches=batches, ink=money(ink), complete=not missing, state='incomplete' if missing else 'provisional' if provisional else 'complete',
                 provisional=provisional, missing=missing, lines=rows, material_component=money(base),
                 subtotals={k:money(v) for k,v in subtotals.items()}, markup=format(markup,'f'),
                 buffer=money(buffer), buffer_exact=str(buffer), buffer_rate=str(buffer_rate),

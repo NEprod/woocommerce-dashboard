@@ -6,6 +6,7 @@
 <section class="workshop-panel"><h2>Receipt</h2><dl class="workshop-facts">
   <dt>Recorded by</dt><dd>{{ tx.actor_label }}</dd>
   {% if details.batch_id %}<dt>Production batch</dt><dd><a href="{{ url_for('inventory.batch_detail',batch_id=details.batch_id) }}">{{ details.batch_code }}</a></dd>{% endif %}
+  {% if details.runtime %}<dt>Actual machine minutes</dt><dd>{{ details.runtime }}</dd>{% endif %}
   {% if details.good_pieces is defined %}<dt>Accepted good pieces</dt><dd>{{ details.good_pieces }}</dd>{% endif %}
   {% if details.failed_pieces is defined %}<dt>Failed / scrapped pieces</dt><dd>{{ details.failed_pieces }}</dd>{% endif %}
   {% if tx.reason %}<dt>Reason or reference</dt><dd>{{ tx.reason }}</dd>{% endif %}

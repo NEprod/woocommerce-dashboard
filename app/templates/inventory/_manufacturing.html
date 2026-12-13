@@ -1,0 +1,26 @@
+{% set m = row.manufacturing if row and row.manufacturing else {} %}
+{% set base = m.runs[0] if m.runs else {} %}
+{% set posted = 'manufacturing_form' in values %}
+<fieldset class="workshop-panel" id="manufacturing" data-machines='{{ machines|tojson }}' data-method="{{ values.get('method',m.get('method','')) }}">
+  <legend>Production configurations</legend>
+  <input type="hidden" name="manufacturing_form" value="1">
+  <input type="hidden" name="alternatives" value="{{ values.get('alternatives', (m.get('runs',[])[1:]|tojson))|forceescape }}">
+  <div class="workshop-fields">
+    <label>Production method<select name="method" class="form-select"><option value="">Material recipe only</option>{% if m.method %}<option selected>{{ m.method }}</option>{% endif %}</select></label>
+    <label>Pricing machine<select name="machine" class="form-select" data-selected="{{ values.get('machine',base.machine) }}"></select></label>
+    <label>Machine minutes per pricing run<input name="duration" class="form-control" inputmode="decimal" value="{{ values.get('duration',base.duration) }}"></label>
+    <label>Additional material allowance (%)<input name="allowance" class="form-control" inputmode="decimal" placeholder="Use BOM settings" value="{{ values.get('allowance',m.allowance) }}"></label>
+    <label>Production file reference (optional)<input name="reference" class="form-control" value="{{ values.get('reference',base.reference) }}"></label>
+  </div>
+  {% if row and not base and row.specification %}<p>Existing specification · {{ row.specification }}. Select its matching method when ready to add machine costs.</p>{% endif %}
+  <p class="field-helper">Use the material recipe below for pricing. Count a matching set of parts as one piece. Enter 0% if slicer totals already include all waste. Add machines and methods in Production &amp; Costing Settings.</p>
+  <p class="field-helper">Use 5, 10, 15, 20 or any whole quantity. Enter each colour’s total for the entire run. A draft stays out of production and cost comparisons.</p>
+  <div data-runs></div>
+  <button type="button" class="btn btn-outline-primary" data-add-run>Add production configuration</button>
+  <p>Made to order</p>
+  {% for key,label in [('adaptive','Adaptive stock eligible'),('maintain','Maintain stock levels'),('seasonal','Seasonal stock eligible')] %}
+  <label class="workshop-check"><input type="checkbox" name="{{ key }}" value="yes" {% if (values.get(key)=='yes' if posted else m.get(key,key=='maintain' and row and (row.minimum or row.reorder))) %}checked{% endif %}> {{ label }}</label>
+  {% endfor %}
+  <small>Eligibility records preferences only. No automatic production.</small>
+</fieldset>
+<script defer src="{{ url_for('static',filename='assets/js/manufacturing.js') }}"></script>
