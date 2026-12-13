@@ -37,7 +37,7 @@
   <fieldset class="workshop-panel"><legend>Purchasing</legend><div class="workshop-fields">
     {{ field('Purchase pack quantity','pack_qty',values,'decimal') }}{{ unit('Purchase pack unit','pack_unit',values.get('pack_unit'),units,blank='Use stock unit') }}{{ field('Purchase pack price (GBP)','pack_price',values,'decimal') }}
     {{ field('Supplier name','supplier',values,limit=160) }}{{ field('Supplier SKU','supplier_sku',values) }}{{ field('Supplier purchase URL','supplier_url',values,'url',limit=500) }}
-  </div><p class="alert alert-info" data-unit-cost role="status" aria-live="polite">Enter purchase quantity and price to preview the cost per stock unit.</p><p class="field-helper">Purchase-basis preview only. Existing stock valuation may use weighted receipt history. Blank price is unknown; an explicit £0 is a known zero.</p></fieldset>
+  </div><p class="alert alert-info" data-unit-cost role="status" aria-live="polite">Enter purchase quantity and price to preview the cost per stock unit.</p><p class="field-helper">BOM and production costs use this pack price. Receipt and opening stock costs stay in stock history. Blank price is unknown; an explicit £0 is a known zero.</p></fieldset>
   {% endif %}
   {% if kind == 'material' %}
   <fieldset class="workshop-panel"><legend>Material specifications (optional)</legend>

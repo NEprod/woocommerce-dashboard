@@ -605,7 +605,7 @@ def test_receiving_opening_counts_transfers_idempotence_and_correction(workshop)
         assert stock.balance(switches,rack)==48*stock.SCALE
         assert stock.balance(switches,drawer)==9*stock.SCALE
         assert stock.balance(switches)==57*stock.SCALE
-        assert stock.rate(db.session.get(Item,switches))==Decimal("22.49")/58
+        assert stock.rate(db.session.get(Item,switches))==Decimal("19.99")/50
         assert db.session.scalar(select(func.count(Transaction.id)))==5
     assert b"Not enough" in review(client,"reversal",original=transfer.rsplit("/",1)[1],reason="Undo")[0].data
     reversal=transact(client,"reversal",original=count.rsplit("/",1)[1],reason="Component found")
@@ -635,7 +635,7 @@ def test_multi_material_production_actual_cost_and_atomic_rollback(workshop):
     comp=manufactured(client,[(pla,"0.04","kg"),(wood,"1","sheet")])
     assert b"Recipe &amp; estimated cost" in client.get(f"/production/item/{comp}").data
     assert b"0.8249" in client.get(f"/production/item/{comp}").data  # estimated (0.7996 + 2.5) / 4
-    transact(client,"receive",pla,destination=draw,qty="1",entry_unit="packs")
+    transact(client,"receive",pla,destination=draw,qty="1",entry_unit="packs",cost="8.99")
     fields={f"actual_{pla}":"0.03275",f"source_{pla}":draw,f"actual_{wood}":"0.5",f"source_{wood}":rack,
             "destination":out,"qty":"3","reason":"Workshop batch 001"}
     form=client.get(f"/production/stock/production?item_id={comp}")
@@ -669,6 +669,7 @@ def test_multi_material_production_actual_cost_and_atomic_rollback(workshop):
     with workshop.app_context():
         assert (stock.balance(pla),stock.balance(wood),stock.balance(comp))==(1167250000,4500000,3000000)
         batch=db.session.get(Transaction,receipt.location.rsplit("/",1)[1])
+        assert stock.rate(db.session.get(Item,comp)) == Decimal("0.8249")
         assert batch.cost==1904673 and json.loads(batch.details)["good_pieces"]==3
         assert [(m.kind,m.qty,m.cost) for m in batch.moves]==[("production_consumption",-32750000,654673),
             ("production_consumption",-500000,1250000),("production_output",3000000,1904673)]
@@ -727,7 +728,7 @@ def test_validation_of_units_recipe_and_stale_stock_confirmation(workshop):
     assert b"distinct raw material" in client.post("/production/item/new/manufactured",data=bad).data
     part=manufactured(client,[(g,"5","g")])
     assert b"material before production" not in client.get(f"/production/item/{part}").data
-    assert b"Record a cost for Filament" in review(client,"production",part,destination=location_id,qty="1",
+    assert b"Set the purchase pack quantity and price for Filament" in review(client,"production",part,destination=location_id,qty="1",
         **{f"source_{g}":location_id,f"actual_{g}":"2"})[0].data
     with workshop.app_context():
         assert stock.balance(g)==15000000 and stock.balance(part)==0

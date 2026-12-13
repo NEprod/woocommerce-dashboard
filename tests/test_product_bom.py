@@ -87,12 +87,14 @@ def test_inventory_basis_precision_manufactured_and_unknown_cost(workshop):
     receipt = transact(client, 'receive', filament, qty='200', unassigned='yes', cost='8')
     with workshop.app_context():
         entry = Movement.query.filter_by(item_id=filament).one()
-        assert Decimal(stock.rate(db.session.get(Item, filament))) == Decimal('0.04')
+        assert Decimal(stock.rate(db.session.get(Item, filament))) == Decimal('0.0225')
         assert entry.cost == 8 * stock.SCALE and receipt
-        assert bom.resolve(calculate({'component':add(body)}))['shopify'] == '0.40'
+        assert bom.resolve(calculate({'component':add(body)}))['shopify'] == '0.23'
         db.session.get(Item, filament).pack_price = 99 * stock.SCALE
         db.session.commit()
-        assert bom.resolve(calculate({'component':add(body)}))['shopify'] == '0.40'
+        assert bom.resolve(calculate({'component':add(body)}))['shopify'] == '0.99'
+        db.session.get(Item, filament).pack_price = None
+        assert bom.resolve(calculate({'component':add(body)}))['shopify'] is None
         assert db.session.get(Movement, entry.id).cost == 8 * stock.SCALE
 
 

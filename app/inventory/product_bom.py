@@ -111,11 +111,6 @@ def _amount(value):
     return format(value, 'f') if value is not None else None
 
 
-def item_rate(item):
-    rate = stock.rate(item)
-    return stock.recipe_estimate(item) if rate is None and item.kind == 'manufactured' else rate
-
-
 class _Recipe:
     def __init__(self):
         self.lines, self.conflicts = {}, defaultdict(list)
@@ -316,7 +311,7 @@ def _cost(recipe, selected, rates):
             else:
                 if item_id not in rates:
                     item = db.session.get(Item, item_id)
-                    rates[item_id] = (item, item_rate(item) if item is not None and item.active else None)
+                    rates[item_id] = (item, stock.rate(item) if item is not None and item.active else None)
                 item, rate = rates[item_id]
                 if item is None:
                     row['problem'] = f'Inventory item #{item_id} is missing.'

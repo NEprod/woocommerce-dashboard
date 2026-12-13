@@ -9,7 +9,6 @@ from uuid import uuid4
 from urllib.parse import urlsplit
 
 from sqlalchemy import func, select, text
-from sqlalchemy.orm import aliased
 from app import db
 from .models import Identity, Item, Location, Movement, ProductionBatch, RecipeMaterial, Transaction
 
@@ -196,15 +195,9 @@ def purchase_unit_rate(pack_qty, pack_unit, pack_price, unit):
 
 
 def rate(item):
-    """Weighted historical cost per stock unit, excluding explicitly reversed receipts."""
-    reverse=aliased(Transaction)
-    kinds=("production_output","opening") if item.kind=="manufactured" else ("receipt","opening")
-    qty,cost = db.session.execute(select(func.sum(Movement.qty),func.sum(Movement.cost))
-        .join(Transaction,Transaction.id==Movement.transaction_id).where(
-            Movement.item_id==item.id,Movement.kind.in_(kinds),Movement.qty>0,Movement.cost.is_not(None),
-            ~select(reverse.id).where(reverse.reverses_id==Transaction.id).exists())).one()
-    if qty:
-        return Decimal(cost)/qty
+    """Current configured cost. Receipt and opening costs stay on their transactions."""
+    if item.kind == "manufactured":
+        return recipe_estimate(item)
     if item.pack_price is not None and item.pack_qty:
         return purchase_unit_rate(item.pack_qty, item.pack_unit, item.pack_price, item.unit)
     return None
@@ -547,7 +540,7 @@ def plan(kind, data, *, order_pick_return=False):
                     actual=converted(number(data.get(f"actual_{material.id}"),f"Actual {material.name} used",positive=True),r.unit,material.unit)
                     basis=rate(material)
                     if basis is None:
-                        raise ValueError(f"Record a cost for {material.name} on a purchase pack, receipt or opening stock before production.")
+                        raise ValueError(f"Set the purchase pack quantity and price for {material.name} before production.")
                     cost=value_at(actual,basis)
                     total+=cost
                     estimated=Decimal(r.qty)*good/(item.yield_qty*SCALE)
@@ -649,7 +642,7 @@ def complete_batch(batch_id, good, failed, usage, destination_id, request_id, *,
         source = location_for(source_id)
         basis = rate(material)
         if basis is None:
-            raise ValueError(f"Record a cost for {material.name} before completing production.")
+            raise ValueError(f"Set the purchase pack quantity and price for {material.name} before completing production.")
         cost = value_at(amount, basis)
         total += cost
         moves.append(_movement(material, source, -amount, "production_consumption", cost))
