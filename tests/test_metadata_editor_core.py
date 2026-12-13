@@ -334,8 +334,8 @@ def test_status_channels_and_sale_save_cannot_authorise_shopify(core,monkeypatch
     with core[0].app_context(): assert ShopifySaleSchedule.query.count()==0
 
 
-def test_existing_layout_or_prefix_change_is_blocked(core):
-    for data in ({"collection_type":"Variable Collection"},{"sku_prefix":"NEW-"}):
+def test_existing_structural_layout_or_prefix_change_is_blocked(core):
+    for data in ({"collection_type":"Single Variable"},{"sku_prefix":"NEW-"}):
         response=save(core,kind="shared",data=data)
         assert response.status_code==400
     assert not core[5] and not core[6]

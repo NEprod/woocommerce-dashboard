@@ -23,6 +23,13 @@ def digest(value):
 @pytest.mark.parametrize('name', CONTRACTS['templates'])
 def test_existing_form_controls_and_inline_scripts_are_unchanged(name):
     source = (ROOT / 'app/templates' / name).read_text()
+    if name == 'metadata_editor.html':
+        # Merchant-authorised pre-variation type correction, 13 December 2026.
+        # Normalise only these two changed conditions; all other controls remain protected.
+        source = source.replace('key in workspace.authored.data and workspace.collection_type_blocker',
+                                'key in workspace.authored.data')
+        source = source.replace('<option {% if key in workspace.authored.data %}disabled{% endif %}>Single Variable</option>',
+                                '<option>Single Variable</option>')
     tags = re.findall(r'''<(?:form|input|select|textarea|button|option)\b(?:"[^"]*"|'[^']*'|[^'">])*>''', source, re.S)
     controls = '\n'.join(re.sub(r'\s+', ' ', re.sub(r'\sclass="[^"]*"', '', tag)).strip() for tag in tags)
     scripts = '\n'.join(re.findall(r'<script\b[^>]*>([\s\S]*?)</script>', source))

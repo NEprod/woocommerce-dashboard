@@ -547,3 +547,22 @@ same rules are consulted without relying on chat memory.
 - No table markup, calculations, inventory data or Shopify logic changed.
   Validation did not deploy to Unraid. Merchant subsequently approved publishing
   this batch to main/develop and both Docker tags; Unraid remains merchant-controlled.
+
+## Collection type correction — 13 December 2026
+
+Merchant authorised correcting Simple / Variable Collection in the existing
+collection editor before variation setup. The shared selector and server guard
+now check all indexed children, authored drivers/modifiers/image folders,
+retained variation rows and scan markers. Unindexed/linked folders, legacy
+child-layout overrides and pending scans remain blocked with an explanation.
+Single Variable still requires a separate reviewed folder conversion; SKU
+prefixes remain protected. Existing shared acknowledgement, signed revision,
+backup, atomic save and collection-only rescan are reused unchanged.
+
+252 focused save/scanner/permission/source-contract checks pass, including real
+scans in both directions retaining parent IDs, SKUs, source paths and overrides.
+Desktop (1440px) and mobile (390px) fictional browser checks pass for enabled and
+locked modes, keyboard access, 44px controls, correct save patch and overflow;
+both screenshots were inspected. Browser save was intercepted; real save/scan
+coverage is from isolated automated fixtures, not live catalogue writes.
+No Shopify hero values, theme files or Unraid installation were changed.

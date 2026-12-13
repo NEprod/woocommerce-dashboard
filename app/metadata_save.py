@@ -7,11 +7,71 @@ from itsdangerous import URLSafeTimedSerializer, BadSignature
 
 from app.metadata_edit import MetadataEditConflict, prepare_edit, source_digest
 from app.metadata_workspace import metadata_source, resolved_metadata, _catalogue_root
-from app.models import Product
+from app.models import Product, Variation
 from app.product_info import validate_product_info
 
 REVIEW_AGE = 4 * 60 * 60
 MAX_SHARED_PRODUCTS = 1000
+
+
+def collection_type_blocker(product, data):
+    """Only unlock same-folder modes before any variation setup exists."""
+    if data.get("collection_type") not in {"Simple", "Variable Collection"}:
+        return "Single Variable uses a different folder owner; changing it requires a reviewed folder conversion."
+    children = (Product.query.filter_by(collection_id=product.collection_id)
+                .limit(MAX_SHARED_PRODUCTS + 1).all() if product.collection_id else [product])
+    if len(children) > MAX_SHARED_PRODUCTS:
+        return "Collection exceeds the supported 1000-product review bound."
+    if Variation.query.filter(Variation.product_id.in_([child.id for child in children])).first():
+        return "Collection type is locked because a product has existing variations (including retained historical variations)."
+    root = _catalogue_root()
+    owner = metadata_source(product, "shared")
+    if root is None or owner["error"] or not owner["path"]:
+        return "Restore the collection source before changing its type."
+    collection = Path(owner["path"]).parent.resolve()
+    try:
+        mapped_folders = {str(child.source_relpath) for child in children}
+        for folder in collection.iterdir():
+            if folder.name.startswith("."):
+                continue
+            if folder.is_symlink():
+                return "Resolve linked collection folders before changing collection type."
+            if folder.is_dir() and folder.relative_to(root).as_posix() not in mapped_folders:
+                return "Scan all product folders before changing collection type; unindexed folders cannot be checked for variations."
+        for child in children:
+            override = metadata_source(child, "override")
+            if override["error"] and override["exists"]:
+                return "Repair invalid product overrides before changing collection type."
+            if "collection_type" in override["data"]:
+                return "A product override retains a collection type; review that legacy layout before changing the collection."
+            effective = resolved_metadata(child, data, override["data"] if override["exists"] else {})
+            from app.taxonomy_assignments import variation_drivers
+            if (variation_drivers(effective) or effective.get("image_attributes")
+                    or effective.get("variation_modifiers")):
+                return "Collection type is locked because variation attributes, image folders or modifiers are configured."
+            relative = PurePosixPath(child.source_relpath or "")
+            if relative.is_absolute() or ".." in relative.parts:
+                return "Restore the product folder mapping before changing collection type."
+            raw_folder = root / relative
+            folder = raw_folder.resolve(strict=True)
+            if raw_folder.is_symlink() or folder.parent != collection or not folder.is_dir():
+                return "Product folders do not match the current collection layout; a reviewed folder conversion is required."
+            if any(path.is_symlink() or path.is_dir() for path in folder.iterdir() if not path.name.startswith(".")):
+                return "Collection type is locked because product subfolders may contain variation artwork."
+            for name in (".scanned", ".scanned.pending"):
+                marker = folder / name
+                if not marker.exists():
+                    continue
+                if marker.is_symlink() or marker.stat().st_size > 1024 * 1024:
+                    return "Restore the product scan marker before changing collection type."
+                value = json.loads(raw_text(marker))
+                if name == ".scanned.pending":
+                    return "Finish the pending product scan before changing collection type."
+                if value.get("variations") or value.get("variation_count"):
+                    return "Collection type is locked because the scan marker retains existing variations."
+    except (OSError, ValueError, RuntimeError, AttributeError):
+        return "Source or variation setup could not be verified; restore it before changing collection type."
+    return None
 
 
 def raw_text(path):
@@ -88,6 +148,7 @@ def revision(product, kind):
             dependencies.append([child.id, child.source_relpath, override["reference"], override["error"],
                 source_digest(raw_text(override["path"])) if override["path"] else None])
         result["children"] = source_digest(json.dumps(dependencies, sort_keys=True))
+        result["collection_type_blocker"] = collection_type_blocker(product, json.loads(text))
     return result
 
 
@@ -140,8 +201,14 @@ def prepare_request(product, kind, payload):
             raise ValueError("Layout and SKU prefix belong to shared metadata, not a child override.")
     if kind == "shared":
         before = json.loads(text)
-        if any(k in before and edit.data.get(k) != before[k] for k in ("collection_type", "sku_prefix")):
-            raise ValueError("Changing an existing folder layout or SKU allocation prefix requires a separate reviewed operation.")
+        if "sku_prefix" in before and edit.data.get("sku_prefix") != before["sku_prefix"]:
+            raise ValueError("Changing an existing SKU allocation prefix requires a separate reviewed operation.")
+        if "collection_type" in before and edit.data.get("collection_type") != before["collection_type"]:
+            blocker = collection_type_blocker(product, before)
+            if blocker:
+                raise ValueError(blocker)
+            if edit.data.get("collection_type") not in {"Simple", "Variable Collection"}:
+                raise ValueError("Single Variable changes the product folder owner; a reviewed folder conversion is required.")
     if edit.validation.valid:
         from app.inventory.product_bom import check_changed_references
         if 'production' in edit.data and kind == 'shared':

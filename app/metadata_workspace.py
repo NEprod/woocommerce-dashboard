@@ -466,7 +466,7 @@ def editor_workspace(product: Product, kind: str):
         }
         for item in preview_products
     ]
-    from app.metadata_save import review_token
+    from app.metadata_save import review_token, collection_type_blocker
     from app.customisation_templates import definition as template_definition
     customisation_template = None
     custom = authored['data'].get('customisation', {})
@@ -546,6 +546,7 @@ def editor_workspace(product: Product, kind: str):
         ),
         "shared_product_title": shared["data"].get("title"),
         "kind": kind,
+        "collection_type_blocker": collection_type_blocker(product, shared["data"]) if kind == "shared" else None,
         "revision": token,
         "customisation_template": customisation_template,
         "storefront": storefront,
