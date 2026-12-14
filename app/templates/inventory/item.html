@@ -31,7 +31,7 @@
     <details class="workshop-panel" {% if loop.first or run.error %}open{% endif %}>
     <summary>{{ 'Pricing · ' if loop.first }}{{ run.pieces }} pieces · {{ run.label }} · {{ 'Draft' if run.draft else ('Review required' if run.error else '£' ~ run.unit ~ ' each') }}</summary>
     {% if run.error %}<p role="alert">{{ run.error }}</p>{% endif %}
-    <p class="text-break">{{ run.duration }} minutes{% if run.reference %} · {{ run.reference }}{% endif %} {% if run.plate %} · Plate {{ run.plate }}{% endif %}{% if run.sliced %} · Sliced file {{ run.sliced }}{% endif %}{% if run.total %} · £{{ run.total }} including materials, allowance and electricity{% endif %}</p>
+    <p class="text-break">{{ run.duration }} minutes{% if run.reference %} · {% with file=run.reference %}{% include 'inventory/_file_link.html' %}{% endwith %}{% endif %} {% if run.plate %} · Plate {{ run.plate }}{% endif %}{% if run.sliced %} · Sliced file {% with file=run.sliced %}{% include 'inventory/_file_link.html' %}{% endwith %}{% endif %}{% if run.total %} · £{{ run.total }} including materials, allowance and electricity{% endif %}</p>
     <dl class="workshop-facts">{% for r in row.materials %}<dt>{{ r.material.name }}</dt><dd>{{ run.amounts[r.material_id|string] }} {{ r.unit }}</dd>{% endfor %}</dl></details>
     {% endfor %}
     {% endif %}

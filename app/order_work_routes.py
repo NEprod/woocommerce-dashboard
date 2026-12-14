@@ -30,7 +30,9 @@ def private(response):
 
 @fulfilment.context_processor
 def helpers():
-    return dict(labels=work.LABELS,manual_stages=work.MANUAL_STAGES,workflow_types=work.TYPES,qty=work.stock.quantity_text,
+    from app.inventory.production_files import mac_link
+    from app.inventory.manufacturing import available_runs
+    return dict(mac_link=mac_link, available_runs=available_runs, labels=work.LABELS,manual_stages=work.MANUAL_STAGES,workflow_types=work.TYPES,qty=work.stock.quantity_text,
                 action_key=lambda:uuid4().hex,form=FlaskForm())
 
 

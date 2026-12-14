@@ -1,7 +1,7 @@
 {% set m = row.manufacturing if row and row.manufacturing else {} %}
 {% set base = m.runs[0] if m.runs else {} %}
 {% set posted = 'manufacturing_form' in values %}
-<fieldset class="workshop-panel" id="manufacturing" data-machines='{{ machines|tojson }}' data-method="{{ values.get('method',m.get('method','')) }}">
+<fieldset class="workshop-panel" id="manufacturing" data-browser="{{ url_for('inventory.production_browser') }}" data-machines='{{ machines|tojson }}' data-method="{{ values.get('method',m.get('method','')) }}">
   <legend>Pricing run</legend>
   <p class="{{ 'field-helper' if machines else 'alert alert-warning' }}">Production methods come from active machines in <a href="{{ url_for('inventory.costing_settings') }}">Production &amp; Costing Settings</a>.</p>
   <input type="hidden" name="manufacturing_form" value="1">
@@ -35,6 +35,8 @@
   {% for key,label in [('adaptive','Adaptive stock eligible'),('maintain','Maintain stock levels'),('seasonal','Seasonal stock eligible')] %}
   <label class="workshop-check"><input type="checkbox" name="{{ key }}" value="yes" {% if (values.get(key)=='yes' if posted else m.get(key,key=='maintain' and row and (row.minimum or row.reorder))) %}checked{% endif %}> {{ label }}</label>
   {% endfor %}
-  <small>Eligibility records preferences only. No automatic production.</small>
+  <div class="workshop-fields" data-maintain-fields>{{ field('Minimum stock','minimum',values,'decimal') }}{{ field('Preferred reorder target','reorder',values,'decimal') }}</div>
+  <small>Adaptive stock recommends runs for review. Seasonal stock uses the selling window in Production &amp; Costing Settings.</small>
 </fieldset>
+{% include 'inventory/_file_dialog.html' %}
 <script defer src="{{ url_for('static',filename='assets/js/manufacturing.js') }}"></script>

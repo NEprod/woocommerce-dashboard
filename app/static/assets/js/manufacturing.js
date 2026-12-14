@@ -54,6 +54,10 @@
   }
   const panel = document.querySelector('#manufacturing');
   if (!panel) return;
+  const maintain = panel.form.elements.maintain;
+  const targets = panel.form.querySelector('[data-maintain-fields]');
+  maintain.onchange = () => targets.classList.toggle('d-none', !maintain.checked);
+  maintain.onchange();
   const machines = JSON.parse(panel.dataset.machines);
   const {method, machine, alternatives} = panel.form.elements;
   const runs = JSON.parse(alternatives.value);
@@ -75,6 +79,72 @@
     }
   }
   const save = () => { alternatives.value = JSON.stringify(runs); };
+  const files = import('./production-files.js');
+  function fileControls(input, sliced, run) {
+    const controls=document.createElement('div');
+    controls.className='workshop-actions';
+    input.parentElement.after(controls);
+    files.then(({button,picker,reviewPlate,inspectProject})=>{
+      controls.append(button(sliced?'Browse sliced files':'Browse projects',()=>picker(panel, path=>{
+        input.value=path;
+        input.dispatchEvent(new Event('input',{bubbles:true}));
+      },sliced)));
+      if(!sliced){
+        const inspect=button('Read project details',()=>inspectProject(panel,input.value,data=>{
+          const form=panel.form.elements;
+          if(run){
+            if(data.minutes)run.duration=data.minutes;
+            if(data.pieces)run.pieces=data.pieces;
+          }else{
+            if(data.minutes)form.duration.value=data.minutes;
+            if(data.pieces){
+              form.yield_qty.value=data.pieces;
+              form.yield_qty.dispatchEvent(new Event('input'));
+            }
+          }
+          draw();
+        }));
+        const sync=()=>{inspect.hidden=!/\.(lbrn2?|ps[db])$/i.test(input.value);};
+        input.addEventListener('input',sync);sync();
+        controls.append(inspect);
+      }
+      if(sliced)controls.append(button('Read sliced 3MF',()=>{
+        const form=panel.form.elements;
+        reviewPlate(panel,input.value,run?.plate||(!run?form.plate.value:''),(p,amounts,keys)=>{
+          const lines=[...panel.querySelectorAll('[data-recipe-line]')];
+          const ids=lines.map(line=>line.querySelector('[name=material_id]').value).filter(Boolean);
+          if(run||runs.length){
+            if(ids.length!==keys.length||ids.some(id=>!keys.includes(id))||
+              lines.some(line=>line.querySelector('[name=material_id]').value&&line.querySelector('[name=material_unit]').value!=='g'))
+              return 'Existing runs must share the same materials in grams. Check your matches or use another component.';
+          }
+          if(run){
+            run.amounts=amounts; run.units=Object.fromEntries(keys.map(k=>[k,'g']));
+            run.duration=p.minutes; run.plate=p.index;
+          } else {
+            const anchor=lines[0];
+            const template=anchor.cloneNode(true);
+            for(const line of lines.slice(1))line.remove();
+            let prior=anchor;
+            keys.forEach((key,i)=>{
+              const line=i?template.cloneNode(true):anchor;
+              if(i)prior.after(line);
+              line.querySelector('legend').textContent='Material '+(i+1);
+              line.querySelector('[name=material_id]').value=key;
+              line.querySelector('[name=material_qty]').value=amounts[key];
+              line.querySelector('[name=material_unit]').value='g';
+              prior=line;
+            });
+            form.duration.value=p.minutes;form.plate.value=p.index;
+            if(!form.allowance.value)form.allowance.value='0';
+          }
+          draw();
+        });
+      }));
+    });
+  }
+  fileControls(panel.form.elements.reference,false);
+  fileControls(panel.form.elements.sliced,true);
   function draw() {
     add.disabled = !method.value || runs.length >= 30;
     container.replaceChildren();
@@ -100,11 +170,11 @@
       field('Pieces per run', 'pieces', 'number').min = 1;
       field('Machine', 'machine', 'select');
       field('Total minutes', 'duration').inputMode = 'decimal';
-      field('Project file path (optional)', 'reference');
+      fileControls(field('Project file path (optional)', 'reference'),false,r);
       const plate = field('Plate number (optional)', 'plate', 'number');
       plate.min = 1;
       plate.max = 999999;
-      field('Sliced file path (optional)', 'sliced');
+      fileControls(field('Sliced file path (optional)', 'sliced'),true,r);
       field('Save as draft', 'draft', 'checkbox');
       const amounts = {}, units = {};
       for (const line of panel.form.querySelectorAll('[data-recipe-line]')) {

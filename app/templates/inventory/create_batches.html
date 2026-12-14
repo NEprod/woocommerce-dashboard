@@ -3,6 +3,7 @@
 {% block workshop %}
 {{ heading('Create Production', 'Create one label per run. Stock changes only when you confirm completion.') }}
 {{ show_error(error) }}
+<p><a href="{{ url_for('inventory.adaptive_stock') }}">Review adaptive stock recommendations</a></p>
 <form method="post" class="workshop-panel workshop-form">
   {{ csrf() }}<input type="hidden" name="request_id" value="{{ nonce }}">
   <label>Manufactured component<select class="form-select" id="batch-component" name="item_id" required>

@@ -88,12 +88,18 @@ def actor_text(value): return stock.clean(str(value),'Operator',160,required=Tru
 
 
 def validate_policy(value):
-    if not isinstance(value,dict) or set(value)-{'type','proof_required','personalised','needs_picking','stock_item_id','adaptive','maintain','seasonal'}:
+    if not isinstance(value,dict) or set(value)-{'type','proof_required','personalised','needs_picking','stock_item_id','files','adaptive','maintain','seasonal'}:
         raise ValueError('Workflow supports type, proof/personalisation/picking flags and a registered finished-stock item.')
     if 'type' in value and value['type'] not in TYPES:
         raise ValueError('Choose a supported manufacturing workflow; do not infer it from the product name.')
     if 'stock_item_id' in value and (type(value['stock_item_id']) is not int or value['stock_item_id']<=0):raise ValueError('Choose a registered finished-stock inventory ID.')
-    if any(type(v) is not bool for k,v in value.items() if k not in {'type','stock_item_id'}):
+    if 'files' in value:
+        from app.inventory.production_files import relative, EXTENSIONS
+        files = value['files']
+        if not isinstance(files,list) or len(files)>30 or any(
+                relative(f)!=f or not f.lower().endswith(EXTENSIONS) for f in files):
+            raise ValueError('Choose up to 30 relative production file paths.')
+    if any(type(v) is not bool for k,v in value.items() if k not in {'type','stock_item_id','files'}):
         raise ValueError('Workflow/proof flags must be true or false, not text.')
 
 
@@ -135,8 +141,13 @@ def preparation(line,*,proof_override=None):
     for layer in (shared.get('production',{}),local.get('production',{}),
                   shared.get('production',{}).get('variants',{}).get(line.sku,{}),
                   local.get('production',{}).get('variants',{}).get(line.sku,{})):
-        policy.update(layer.get('workflow',{}))
-    validate_policy(policy)
+        changes = layer.get('workflow',{})
+        validate_policy(changes)
+        files = list(dict.fromkeys(policy.get('files',[]) + changes.get('files',[])))
+        policy.update(changes)
+        if files:
+            policy['files'] = files
+    # Each authored layer is validated above before combining file links.
     # Route is optional reference metadata, not an order eligibility gate.
     policy.setdefault('needs_picking',policy.get('type') in {'assembly','stock'})
     policy.setdefault('proof_required',False);policy.setdefault('personalised',False)

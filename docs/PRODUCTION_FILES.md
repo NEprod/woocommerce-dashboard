@@ -1,0 +1,57 @@
+# Production files and adaptive planning
+
+## Attach the shared folder
+
+In Unraid add an optional **Path** named **Production Files**, with container path `/production-files`, read-only access and the Unraid host directory containing the designs. Both templates include the path for new installations. For Compose set `PRODUCTION_FILES_HOST` and use `compose.production-files.yaml` alongside `compose.yaml`. Keep the same folder structure on the Mac. The dashboard never copies, moves or modifies production files.
+
+Under **Production & Costing Settings**, enter the actual Mac mount or synced location, for example `/Volumes/TLC/03_Print_Designs`. Selecting `3d_printer/Santa/x1.3mf` in the container then opens `/Volumes/TLC/03_Print_Designs/3d_printer/Santa/x1.3mf` on that Mac. The saved selection is relative. Existing manual references remain readable. Hidden paths, symlinks and missing files have no launch link. The share must be mounted on both systems.
+
+## Open on Mac
+
+Create an Apple shortcut named **TLC Open Production File**. Add **Run Shell Script**, choose **/bin/zsh**, set input to **Shortcut Input** and pass it **as arguments**. Set the trusted root on the first line below to the same real Mac folder used in Settings. Keep the root fixed in the shortcut because other websites can also request a shortcut. Only confirm files you recognise.
+
+```zsh
+root='/Volumes/TLC/03_Print_Designs'
+[[ -d "$root" && $# == 1 ]] || exit 1
+root=${root:A}
+file=${1:A}
+[[ "$root" != / && "$file" == "$root/"* && -f "$file" ]] || exit 1
+case "${file:e:l}" in
+  3mf|lbrn|lbrn2|ai|psd|psb|pdf|svg|dxf|gcode|stl) ;;
+  *) exit 1 ;;
+esac
+/usr/bin/osascript - "$file" <<'APPLESCRIPT' || exit 1
+on run argv
+  display dialog ("Open production file?" & return & item 1 of argv) buttons {"Cancel", "Open"} default button "Cancel" cancel button "Cancel"
+end run
+APPLESCRIPT
+/usr/bin/open "$file"
+```
+
+**Open on Mac** uses the default app for the file. It never sends jobs to a machine. If the shortcut is unavailable, copy the Mac path into Finder using Shift-Command-G. Apple documents the [Shortcuts URL scheme](https://support.apple.com/en-euro/guide/shortcuts-mac/apd624386f42/mac).
+
+## Linking and estimating
+
+- Choose a project file and optionally a sliced file for each component run. Effective BOM rows show linked component files. The order view offers the component's current available runs. Batch labels retain their planned file references, without storing file contents.
+- In the collection or product BOM editor attach independent files even without stock items. Collection and local attachments are combined. Remove links at their original owner. Product links are captured when the order workflow is prepared. Existing frozen orders stay unchanged.
+- **Read sliced 3MF** reads Bambu metadata for one plate. Review the machine, colour profiles, grams and time, then match inventory materials. Optional remembered matches are browser-local. A blank allowance defaults to zero on pricing import. Check any existing allowance to avoid double counting waste. Confirm output quantity manually. Alternative runs use the same material list in grams. Different parts on different plates may need separate components.
+- Selecting a file does not import it. Applying a plate changes the form only. Save explicitly. When a file changes, re-read and review the plate. Illustrator files are links only. **Read project details** shows PSD/PSB pixel dimensions and colour information or LightBurn layers and shape counts. These are reference values, not machine instructions.
+
+## LightBurn notes
+
+Open Preview in LightBurn and check the runtime for the selected machine. In **File → Show Notes** add any of these example fields using the correct values for the job, then save the project.
+
+```text
+TLC Minutes=12.5
+TLC Material=Birch plywood
+TLC Thickness=3 mm
+TLC Pieces=1
+```
+
+Use decimal minutes for the entire run. For example, 12 minutes and 30 seconds is 12.5. **Read project details** lets you apply minutes and pieces to a component run after review. Select the stock material and enter actual sheet usage separately. Material and thickness are displayed as reference information. A project without these notes can still be linked and costed manually.
+
+## Adaptive stock
+
+Open **Production & Operations → Adaptive Stock** to recalculate from locally imported orders. Enable a component to include its reusable demand across products, or enable a product to include its manufactured requirements. A mapped finished stock item supersedes its ingredients. Personalised products contribute only to explicitly enabled reusable components. Direct files alone never create inventory. Sales use the currently verified SKU and BOM. Unmatched lines are reported. Paid fulfilled or locally dispatched sales are counted once, including imported historical fulfilments awaiting local reconciliation. Test, refunded, redacted and cancelled orders do not count.
+
+The defaults require three separate orders within 30 days across at least two days, and some demand within 14 days. The lower of the 14 and 30 day rates is multiplied by days of cover and rounded up. The default cap is 20 spare pieces. One shared seasonal period is configurable. Quantities include open work and reservations without deducting the same requirement twice. Resolve immediate shortages in Replenishment first. Existing labels count towards supply. When estimates are complete, compare whole-run cost, then surplus, runs and machine time. The cap and 40-run limit apply. Material shortages are advisory. Only explicit approval creates labels. Nothing here updates Shopify or moves physical stock.

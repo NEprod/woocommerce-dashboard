@@ -13,6 +13,7 @@
 <div class="dashboard-card-heading"><h2 id="workshop-stock-title">Orders &amp; stock planning</h2></div>
 <div class="workshop-grid">
   {{ tile(url_for('fulfilment.index'), 'Order Fulfilment', 'Find or scan incoming orders, proofs, picking, production, quality, packing and dispatch.', 'orders', true) }}
+  {{ tile(url_for('inventory.adaptive_stock'), 'Adaptive Stock', 'Review sales, available stock and suggested production runs.', 'chart') }}
   {{ tile(url_for('fulfilment.replenishment'), 'Stock & Replenishment Tracker', 'Available stock, reservations, uncovered order demand and planning.', 'chart') }}
 </div>
 </section>

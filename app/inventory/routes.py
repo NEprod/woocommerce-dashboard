@@ -14,7 +14,7 @@ from sqlalchemy.exc import IntegrityError, OperationalError
 from werkzeug.exceptions import RequestEntityTooLarge
 
 from app import db
-from . import service as stock, manufacturing
+from . import service as stock, manufacturing, production_files, adaptive
 from .models import BomScenario, CostingSettings, Equipment, Identity, Item, Location, ProductCostingProfile, ProductionBatch, Transaction
 
 inventory = Blueprint("inventory", __name__, url_prefix="/production")
@@ -50,7 +50,7 @@ def upload_too_large(error):
 
 @inventory.context_processor
 def view_helpers():
-    return dict(kinds=stock.KINDS, steps=stock.STEPS, units=stock.UNITS, move_names=MOVE_NAMES,
+    return dict(mac_link=production_files.mac_link, kinds=stock.KINDS, steps=stock.STEPS, units=stock.UNITS, move_names=MOVE_NAMES,
                 qty=stock.quantity_text, pounds=stock.money_text, breadcrumbs=location_path,
                 unassigned_id=stock.UNASSIGNED_ID)
 
@@ -94,7 +94,18 @@ def costing_settings():
     if request.method == "POST":
         try:
             stock.writer_lock()
-            if request.form.get('action') == 'channel_pricing':
+            if request.form.get('action') == 'planning':
+                if row:
+                    db.session.refresh(row)
+                if int(request.form.get('version','0')) != (row.version if row else 0):
+                    raise ValueError('Settings changed. Reload before saving.')
+                saved = json.loads(row.document) if row else {}
+                saved['planning'] = adaptive.validate(request.form)
+                if row:
+                    row.document, row.version = json.dumps(saved), row.version+1
+                else:
+                    db.session.add(CostingSettings(id=1, document=json.dumps(saved), version=1))
+            elif request.form.get('action') == 'channel_pricing':
                 from .channels import DEFAULTS as CHANNEL_DEFAULTS, validate
                 row = db.session.get(CostingSettings, 1)
                 if row: db.session.refresh(row)
@@ -178,7 +189,7 @@ def costing_settings():
             db.session.rollback()
             error = str(exc) if isinstance(exc, ValueError) else "Settings could not be saved; reload and retry."
     from .channels import settings as channel_settings
-    return render_template("inventory/costing_settings.html", values=values, channels=channel_settings(values), version=row.version if row else 0,
+    return render_template("inventory/costing_settings.html", values=values, planning=adaptive.DEFAULTS | values.get("planning", {}), channels=channel_settings(values), version=row.version if row else 0,
                            equipment=Equipment.query.order_by(Equipment.name).all(), error=error,
                            selected_equipment=db.session.get(Equipment, request.args.get('equipment', type=int)) if request.args.get('equipment') else None), 400 if error else 200
 
@@ -428,6 +439,70 @@ def bundle_planner():
     return redirect(url_for('promotions.index'), code=302)
 
 
+@inventory.get('/files')
+def production_browser():
+    try:
+        if 'items' in request.args:
+            ids = request.args['items'].split(',')
+            if len(ids)>500 or not all(i.isdecimal() and len(i)<=13 for i in ids):
+                raise ValueError('Invalid component list.')
+            files = []
+            for item in Item.query.filter(Item.id.in_(list(map(int,ids)))).order_by(Item.name):
+                for run in manufacturing.run_labels(item):
+                    for path in (run.get('reference'),run.get('sliced')):
+                        if path:
+                            label = f"{item.name} · {run['pieces']} × {run['label']}"
+                            if run.get('plate'):
+                                label += ' · Plate ' + str(run['plate'])
+                            files.append(dict(label=label,path=path,link=production_files.mac_link(path)))
+            return jsonify(files=files)
+        if 'project' in request.args:
+            return jsonify(production_files.project_details(request.args['project']))
+        if 'file' in request.args:
+            return jsonify(plates=production_files.plates(request.args['file']))
+        return jsonify(entries=production_files.listing(request.args.get('folder','')))
+    except ValueError as exc:
+        return jsonify(error=str(exc)[:240]), 400
+    except OSError:
+        return jsonify(error='Production folder unavailable. Check the read-only mount and permissions.'), 400
+
+
+@inventory.route('/adaptive', methods=['GET','POST'])
+def adaptive_stock():
+    from flask import session
+    from flask_wtf import FlaskForm
+    dismissed = session.get('dismissed_production', [])
+    if request.method == 'POST':
+        if not FlaskForm().validate_on_submit():
+            abort(400)
+        try:
+            if request.form.get('action') == 'restore':
+                session.pop('dismissed_production', None)
+                return redirect(url_for('inventory.adaptive_stock'), code=303)
+            stock.writer_lock()
+            signature = request.form.get('signature')
+            row = next((r for r in adaptive.report()['rows'] if r['signature']==signature and r['plan']), None)
+            if not row or signature in dismissed:
+                raise ValueError('Demand, stock or production details changed. Review the updated recommendation.')
+            if request.form.get('action') == 'dismiss':
+                session['dismissed_production'] = (dismissed + [signature])[-20:]
+                db.session.rollback()
+            else:
+                if request.form.get('confirmed') != 'yes':
+                    raise ValueError('Review and confirm the production run.')
+                plan = row['plan']
+                batches = stock.reserve_batches(row['item'].id, plan['count'], request.form.get('request_id',''),
+                                                configuration=plan['run']['key'])
+                db.session.commit()
+                flash('Batch labels created. Stock is unchanged.', 'success')
+                return redirect(url_for('inventory.batch_detail',batch_id=batches[0].id),code=303)
+        except (ValueError, IntegrityError, OperationalError) as exc:
+            db.session.rollback()
+            flash(str(exc) if isinstance(exc, ValueError) else 'Planning conflict. Reload and review.', 'warning')
+        return redirect(url_for('inventory.adaptive_stock'),code=303)
+    return render_template('inventory/adaptive.html', **adaptive.report(), dismissed=dismissed, nonce=lambda:uuid4().hex)
+
+
 @inventory.get("/batches/preview")
 def batch_preview():
     try:
@@ -462,7 +537,7 @@ def create_batches():
     choices = _item_choices("manufactured")
     return render_template("inventory/create_batches.html", choices=choices, error=error, run_rows={i.id:list(manufacturing.available_runs(i)) for i in choices},
                            recommendations={item.id: stock.production_recommendation(item) for item in choices},
-                           values=request.form, nonce=request.form.get("request_id") or uuid4().hex), 400 if error else 200
+                           values=request.form if request.method=="POST" else request.args, nonce=request.form.get("request_id") or uuid4().hex), 400 if error else 200
 
 
 @inventory.get("/batch/<int:batch_id>")

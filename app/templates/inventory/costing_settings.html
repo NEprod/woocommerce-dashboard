@@ -4,6 +4,20 @@
 {% block javascripts %}{{ super() }}<script type="module" src="{{ url_for('static',filename='assets/js/costing-settings.js') }}"></script>{% endblock %}
 {% block workshop %}
 {{ heading('Production & Costing Settings','Local planning assumptions. Historical production costs and stock are unchanged.') }}{{ show_error(error) }}
+<section class="workshop-panel" id="production-files">
+<h2>Adaptive stock &amp; production files</h2>
+<form method="post" class="workshop-form">{{ csrf() }}<input type="hidden" name="action" value="planning"><input type="hidden" name="version" value="{{ version }}">
+<div class="workshop-fields">
+{% for key,label,limit in [('days','Days of stock to cover',30),('minimum_orders','Minimum separate orders in 30 days',30),('cap','Maximum spare pieces per component',1000)] %}
+<label>{{ label }}<input class="form-control" type="number" min="1" max="{{ limit }}" name="{{ key }}" value="{{ planning[key] }}" required></label>{% endfor %}
+<label>Season starts<input type="date" name="start" class="form-control" value="{{ planning.start }}"></label>
+<label>Season ends<input type="date" name="end" class="form-control" value="{{ planning.end }}"></label>
+<label>Mac production folder<input class="form-control" name="mac_root" value="{{ planning.mac_root }}" placeholder="/Volumes/TLC/03_Print_Designs" maxlength="512"></label>
+</div>
+<p class="field-helper">Seasonal forecasts pause outside this shared window or when dates are blank. Mount your designs read-only at /production-files and enter the matching folder on your Mac.</p>
+<details><summary>Set up Open on Mac</summary><p>In Apple Shortcuts create “TLC Open Production File” with a Run Shell Script action. Use /bin/zsh and pass input as arguments. Use the restricted opener in docs/PRODUCTION_FILES.md. Without the shortcut, copy the displayed path into Finder’s Go to Folder.</p></details>
+<button class="btn btn-primary">Save planning settings</button>
+</form></section>
 <form method="post">{{ csrf() }}<input type="hidden" name="action" value="channel_pricing"><input type="hidden" name="version" value="{{ version }}">
 <section class="table-panel"><header class="table-panel-header"><h2>Channel pricing defaults</h2></header><div class="workspace-card-body workshop-fields">
 {% for key,label in [('shopify_rounding','Shopify suggested-price rounding'),('etsy_rounding','Etsy suggested-price rounding')] %}<label>{{ label }}<select class="form-select" name="channel_{{ key }}">{% for value,text in [('49_99','Round up to .49 or .99'),('exact','Round up to the next penny'),('half','Round up to £0.50'),('whole','Round up to £1'),('95','Round up to .95')] %}<option value="{{ value }}" {% if channels[key] == value %}selected{% endif %}>{{ text }}</option>{% endfor %}</select></label>{% endfor %}

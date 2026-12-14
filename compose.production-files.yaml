@@ -1,0 +1,4 @@
+services:
+  app:
+    volumes:
+      - ${PRODUCTION_FILES_HOST:?Set PRODUCTION_FILES_HOST to the designs folder}:/production-files:ro

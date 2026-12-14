@@ -1,4 +1,5 @@
 // JSON-owner adapter only. Row modals, timing and all arithmetic are shared.
+import {productFiles} from './production-files.js';
 import {initBomRows} from './bom-planner-rows.js';
 const keys=['component_timing','labour_minutes','fee_profile','price_rounding','labour_rate','buffer','print_waste_rate','markup','other','etsy_price'];
 const clone=value=>structuredClone(value);
@@ -25,7 +26,7 @@ export async function mountCatalogueEditor(editor,box,view,generation) {
     if(generation!==editor.renderGeneration)return;
     box.innerHTML=html;
     const scope=box.querySelector('[data-catalogue-costing]'), local=editor.value;
-    const preferences = ['adaptive','maintain','seasonal'];
+    const preferences = ['adaptive','maintain','seasonal','files'];
     const product=editor.kind==='override', selected=local.mode||(Object.keys(local).some(key=>key!=='mode' && (key!=='workflow'||Object.keys(local.workflow).some(k=>!preferences.includes(k))))?'add':'inherit');
     const writable=!product||selected!=='inherit';
     const stock = make('fieldset');
@@ -61,6 +62,7 @@ export async function mountCatalogueEditor(editor,box,view,generation) {
       stock.append(label, reset);
     }
     scope.prepend(stock);
+    productFiles(scope, editor, product);
     const policyDetails=make('details');policyDetails.append(make('summary','Advanced inventory / legacy production defaults'));
     const policy=make('fieldset');policy.className='workshop-fields';policy.append(make('legend','Optional reference metadata — not required to process orders'));
     for(const [key,label,choices] of [
@@ -163,6 +165,20 @@ export async function mountCatalogueEditor(editor,box,view,generation) {
         if(repeated||equipment)status.textContent='Review overlapping requirements: '+[repeated?'the same inventory item appears more than once':null,equipment?'the same equipment profile appears more than once':null].filter(Boolean).join('; ')+'. Inherited and product quantities/runtime are added together. Remove unwanted product entries before saving to avoid double-counting.';
       }
       inherited.replaceChildren();
+      const linked=scope.querySelector('[data-component-files]');
+      linked.replaceChildren();
+      const ids=[...new Set((result?.rows||[]).filter(r=>!r.excluded&&r.item_id).map(r=>r.item_id))];
+      const query=ids.join(',');
+      linked.dataset.ids=query;
+      if(ids.length)fetch(scope.dataset.browser+'?items='+query).then(r=>r.json()).then(data=>{
+        if(linked.dataset.ids!==query)return;
+        if(!data.files)throw Error();
+        for(const f of data.files){
+          const row=make('p',f.label+' · '+f.path+' ');row.className='text-break';
+          if(f.link){const a=make('a','Open on Mac');a.href=f.link.url;row.append(a);}
+          linked.append(row);
+        }
+      }).catch(()=>{if(linked.dataset.ids===query)linked.textContent='Could not load component files.';});
       const h=make('h4',product?(selected==='replace'?'Effective replacement BOM':'Effective BOM — inherited lines are read-only'):'Effective collection BOM');inherited.append(h);
       if(product&&!writable&&result?.legacy_costing){
         status.textContent='Legacy local processing assumptions are retained for compatibility. Explicitly confirm Inherit All below to use only collection processing/defaults, or choose Inherit Plus / Rewrite to author JSON costing.';

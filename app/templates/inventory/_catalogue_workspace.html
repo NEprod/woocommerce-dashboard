@@ -1,5 +1,8 @@
 {% from 'inventory/_planner_rows.html' import inventory_row, process_row with context %}
-<div class="workshop bom-workspace" data-catalogue-costing>
+<div class="workshop bom-workspace" data-catalogue-costing data-browser="{{ url_for('inventory.production_browser') }}">
+<fieldset class="workshop-panel"><legend>Production files</legend>
+<div data-attachments></div><div data-component-files></div></fieldset>
+{% include 'inventory/_file_dialog.html' %}
 <p>Registered inventory only. Raw materials are additional to manufactured-component recipes, never their ingredients again. No stock is moved.</p>
 <div class="page-actions"><label>Saved test BOM<select class="form-select" data-import-scenario><option value="">Choose a saved scenario</option>{% for saved in scenarios %}<option value="{{ saved.id }}">{{ saved.name }} · revision {{ saved.version }}</option>{% endfor %}</select></label><button type="button" class="btn btn-outline-primary" data-import-test>Import Saved Test BOM</button></div>
 <div data-inherited-costing></div>
