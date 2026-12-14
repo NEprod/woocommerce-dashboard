@@ -1,0 +1,12 @@
+<h2>Production summary</h2>
+<p><strong>{{ pieces }} pieces · {{ minutes }} machine minutes</strong> · {{ count }} {{ 'label' if count == 1 else 'labels' }}</p>
+{% include 'inventory/_run_info.html' %}
+<p>Estimated cost for all runs <strong>{{ '£' ~ cost if cost else 'Unavailable' }}</strong>{% if unit_cost %} · £{{ unit_cost }} per piece including materials, allowance and electricity{% endif %}</p>
+{% if warning %}<p class="alert alert-warning">{{ warning }}</p>{% endif %}
+<h3>Materials for all runs</h3>
+{% for m in materials %}
+<p><strong>{{ m.name }}</strong> · {{ m.required }} {{ m.unit }} required · {{ m.available }} {{ m.unit }} available</p>
+{% if not m.active %}<p class="alert alert-warning">Archived material. Review before production.</p>{% endif %}
+{% if m.shortage != '0' %}<p class="alert alert-warning">Short by {{ m.shortage }} {{ m.unit }} of {{ m.name }}.</p>{% endif %}
+{% endfor %}
+<p class="field-helper">Available stock excludes reservations. Planned labels do not reserve materials. Check the source location when completing each run.</p>

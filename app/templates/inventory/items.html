@@ -15,7 +15,7 @@
 <form method="get" class="products-toolbar inventory-list-filters" aria-label="Filter {{ title|lower }}">
   <label>Search<input type="search" class="form-control" name="q" value="{{ search }}" maxlength="120"></label>
   {% if group == 'components' %}<label>Component type<select class="form-select" name="kind"><option value="">All types</option>{% for option in ['purchased','manufactured'] %}<option value="{{ option }}" {% if kind == option %}selected{% endif %}>{{ kinds[option] }}</option>{% endfor %}</select></label>{% endif %}
-  {% if group=='components' %}<label>Production runs<select class="form-select" name="runs"><option value="">All components</option><option value="yes" {% if request.args.runs=='yes' %}selected{% endif %}>Configured</option><option value="no" {% if request.args.runs=='no' %}selected{% endif %}>Recipe only</option></select></label>{% endif %}
+  {% if group=='components' %}<label>Production runs<select class="form-select" name="runs"><option value="">All components</option><option value="yes" {% if request.args.runs=='yes' %}selected{% endif %}>Configured</option><option value="no" {% if request.args.runs=='no' %}selected{% endif %}>Needs recreating</option></select></label>{% endif %}
   <label>Status<select class="form-select" name="state">{% for option in ['active','archived','all'] %}<option value="{{ option }}" {% if state == option %}selected{% endif %}>{{ option|capitalize }}</option>{% endfor %}</select></label>
   <button class="btn btn-outline-primary">Filter</button>
 </form>
@@ -38,12 +38,14 @@
       </dl>
       <div class="collection-card-actions mb-3">
         {% if not row.active %}<span class="status-badge">Archived</span>{% elif balances[row.id] <= row.minimum and row.tracks_minimum %}<span class="status-badge status-issues">Low stock</span>{% else %}<span class="status-badge status-healthy">Active</span>{% endif %}
-        {% if row.kind=='manufactured' %}<span class="status-badge">{{ row.manufacturing.method if row.manufacturing and row.manufacturing.method else 'Recipe only' }}</span>{% if not row.tracks_minimum %}<span class="status-badge">Made to order</span>{% endif %}{% endif %}
+        {% if row.kind=='manufactured' %}<span class="status-badge">{{ row.manufacturing.method if row.manufacturing and row.manufacturing.method else 'Legacy recipe' }}</span>{% if not row.tracks_minimum %}<span class="status-badge">Made to order</span>{% endif %}{% endif %}
       </div>
       <div class="collection-card-actions">
         <a class="btn btn-primary btn-sm" href="{{ url_for('inventory.item',record_id=row.id) }}">View {{ card_label }} <span class="visually-hidden">{{ row.name }}</span></a>
         <a class="btn btn-outline-primary btn-sm" href="{{ url_for('inventory.stock_card',record_id=row.id) }}">Stock Card <span class="visually-hidden">{{ row.name }}</span></a>
-        {{ icon_action(url_for('inventory.edit_item',record_id=row.id), 'edit', 'Edit ' ~ row.name) }}
+        {% if row.needs_recreating %}
+        <a class="btn btn-outline-primary" href="{{ url_for('inventory.edit_item',kind='manufactured',replace=row.id) }}">Needs recreating<span class="visually-hidden"> · {{ row.name }}</span></a>
+        {% else %}{{ icon_action(url_for('inventory.edit_item',record_id=row.id), 'edit', 'Edit ' ~ row.name) }}{% endif %}
       </div>
     </div>
   </article>
@@ -55,7 +57,9 @@
   <div><h2><a href="{{ url_for('inventory.item',record_id=row.id) }}">{{ row.name }}</a></h2><small>{{ row.identity.code }} · {{ kinds[row.kind] }}{% if not row.active %} · Archived{% endif %}</small></div>
   <div>{{ row.category or 'No category' }}</div>
   <div><strong>{{ qty(balances[row.id]) }} {{ row.unit }}</strong>{% if row.active and balances[row.id] <= row.minimum and row.tracks_minimum %} <span class="workshop-warning">Low stock</span>{% endif %}</div>
-  <a class="btn btn-outline-primary" href="{{ url_for('inventory.edit_item',record_id=row.id) }}">Edit <span class="visually-hidden">{{ row.name }}</span></a>
+        {% if row.needs_recreating %}
+        <a class="btn btn-outline-primary" href="{{ url_for('inventory.edit_item',kind='manufactured',replace=row.id) }}">Needs recreating<span class="visually-hidden"> · {{ row.name }}</span></a>
+        {% else %}<a class="btn btn-outline-primary" href="{{ url_for('inventory.edit_item',record_id=row.id) }}">Edit <span class="visually-hidden">{{ row.name }}</span></a>{% endif %}
   <a class="btn btn-outline-primary" href="{{ url_for('inventory.stock_card',record_id=row.id) }}">Stock Card <span class="visually-hidden">{{ row.name }}</span></a>
 </article>{% else %}<p class="workshop-panel">No {{ group }} match this view.</p>{% endfor %}
 </div>

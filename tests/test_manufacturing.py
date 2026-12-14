@@ -130,3 +130,126 @@ def test_factory_equipment_methods_and_saved_other(workshop):
         saved = SimpleNamespace(manufacturing={'method':'Other'})
         assert validate_machine(saved, {'machine':bambu[0]['id']}).id == bambu[0]['id']
         assert Equipment(make_model='Bambu Lab X2D',category='Custom').methods == ['Custom']
+
+
+def test_run_preview_and_frozen_files(workshop):
+    from app.inventory.models import CostingSettings, ProductionBatch
+    client = client_for(workshop)
+    part, machine = create_run(client)
+    with workshop.app_context():
+        row = db.session.get(Item, part)
+        pla = row.materials[0].material_id
+        version = row.version
+        alt = dict(row.manufacturing['runs'][1], plate='3', reference='angel.3mf', sliced='black.gcode.3mf')
+        db.session.add(CostingSettings(id=1, document=json.dumps(dict(tariff='0.25')), version=1))
+        db.session.commit()
+    data = dict(name='Angel set', code='SET', active='yes', yield_qty='1', version=version,
+                material_id=pla, material_qty='10', material_unit='g', manufacturing_form='1',
+                method='3D Printing', machine=machine, duration='60', allowance='0',
+                alternatives=json.dumps([alt]))
+    assert client.post(f'/production/item/{part}/edit', data=data).status_code == 303
+    params = dict(item_id=part, configuration=f'{part}-{version+1}-1', count=2)
+    page = client.get('/production/batches/preview', query_string=params)
+    assert page.status_code == 200
+    for value in ['10 pieces', '240 machine minutes', '80 g required', 'Short by 80 g', '£1.80','angel.3mf','black.gcode.3mf']:
+        assert value in page.text
+    params['request_id'] = uuid4().hex
+    for override in [dict(configuration=''), dict(planned_good=7), dict(configuration='stale')]:
+        assert client.post('/production/batches/create', data=params | override).status_code == 400
+    saved = client.post('/production/batches/create', data=params)
+    assert saved.status_code == 303
+    with workshop.app_context():
+        assert ProductionBatch.query.count() == 2
+        assert stock.balance(part) == stock.balance(pla) == 0
+    alt.update(plate='4',reference='new.3mf')
+    data.update(version=version+1,alternatives=json.dumps([alt]))
+    assert client.post(f'/production/item/{part}/edit', data=data).status_code == 303
+    for url in [saved.location, saved.location+'/complete']:
+        page=client.get(url)
+        assert 'angel.3mf' in page.text and 'new.3mf' not in page.text and '<dd>3</dd>' in page.text
+    assert 'name="runtime" value="120"' in page.text
+    assert 'name="good" value="5"' in page.text
+
+
+def test_recommendation_respects_stock_and_runs(workshop):
+    from app.inventory.manufacturing import recommend
+    client = client_for(workshop)
+    part, machine = create_run(client)
+    with workshop.app_context():
+        row = db.session.get(Item, part)
+        row.minimum = row.reorder = 10 * stock.SCALE
+        assert stock.production_recommendation(row)['suggestion'] is None
+        row.manufacturing = dict(row.manufacturing, maintain=True)
+        plan = stock.production_recommendation(row)['suggestion']
+        assert plan['count']==2 and plan['pieces']==5
+        assert recommend(row, 2 * stock.SCALE)['pieces']==1
+        stock.reserve_batches(part, 1, uuid4().hex, configuration=plan['key'])
+        assert stock.production_recommendation(row)['recommended']==1
+        db.session.get(Equipment,machine).active=False
+        assert recommend(row, 10 * stock.SCALE) is None
+
+
+def test_replenishment_uses_selected_configuration(workshop):
+    from app.order_work import plan_replenishment
+    from app.inventory.models import ProductionBatch
+    client = client_for(workshop)
+    part, _ = create_run(client)
+    with workshop.app_context():
+        row = db.session.get(Item, part)
+        row.minimum = row.reorder = 10 * stock.SCALE
+        row.manufacturing = dict(row.manufacturing, maintain=True)
+        db.session.commit()
+        plan = plan_replenishment(part, uuid4().hex, actor='fixture')
+        db.session.commit()
+        assert plan.quantity == 10 * stock.SCALE
+        batches = ProductionBatch.query.filter_by(component_id=part).all()
+        assert len(batches) == 2
+        assert all(b.planned_good == 5 and b.run_snapshot['duration']=='120' for b in batches)
+        assert stock.balance(part)==0
+        with pytest.raises(ValueError,match='No uncovered'):
+            plan_replenishment(part,uuid4().hex,actor='fixture')
+
+
+def test_recreate_is_separate_and_stock_neutral(workshop):
+    from test_inventory import manufactured
+    client = client_for(workshop)
+    part, machine = create_run(client)
+    with workshop.app_context():
+        pla = db.session.get(Item, part).materials[0].material_id
+    old = manufactured(client, [(pla, '60', 'g')], category='Parts', description='Original notes')
+    url = f'/production/item/new/manufactured?replace={old}'
+    cards = client.get('/production/items/components?runs=no').text
+    assert 'Needs recreating' in cards and url in cards
+    assert f'/production/item/{old}/edit' not in cards and 'Angel set' not in cards
+    assert client.get(f'/production/item/new/manufactured?replace={part}').status_code == 400
+    page = client.get(url).text
+    for term in ['Printed body', 'Original notes', 'Parts', 'name="yield_qty" value="1"',
+                 'name="material_qty" value=""', 'name="recipe_quantity_basis" value="batch"']:
+        assert term in page
+    data = dict(name='Printed body', code='', active='yes', source_version='1',
+                recipe_quantity_basis='batch', yield_qty='2', material_id=pla, material_qty='22',
+                material_unit='g', manufacturing_form='1', method='3D Printing',
+                machine=machine, duration='30', alternatives='[]')
+    for change in [dict(method=''), dict(source_version='0'), dict(code='BODY')]:
+        assert client.post(url, data=data | change).status_code == 400
+    new = row_id(client.post(url, data=data))
+    assert new != old
+    assert 'name="material_qty" value="22"' in client.get(f'/production/item/{new}/edit').text
+    with workshop.app_context():
+        original = db.session.get(Item, old)
+        replacement = db.session.get(Item, new)
+        assert original.materials[0].qty == 60 * stock.SCALE and original.yield_qty == 4
+        assert original.identity.code == 'BODY' and original.version == 1
+        assert replacement.identity.code != 'BODY' and not replacement.needs_recreating
+        assert replacement.manufacturing['runs'][0]['amounts'] == {str(pla): '22'}
+        assert stock.balance(old) == stock.balance(new) == 0
+    status = f'/production/item/{old}/legacy-status'
+    for version, active in [(1, False), (2, True)]:
+        assert client.post(status, data=dict(version=version, confirmed='yes')).status_code == 303
+        with workshop.app_context():
+            assert db.session.get(Item, old).active is active
+    with workshop.app_context():
+        stock.reserve_batches(old, 1, uuid4().hex)
+        db.session.commit()
+    assert 'Clear stock and planned batches' in client.post(
+        status, data=dict(version=3, confirmed='yes'), follow_redirects=True).text

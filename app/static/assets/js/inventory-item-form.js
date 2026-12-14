@@ -4,6 +4,7 @@ const form=document.querySelector('[data-inventory-item-form]');
 if(form) {
   const recipeLines=form.querySelectorAll('[data-recipe-line]');
   function recipeTotals(){
+    if (form.elements.recipe_quantity_basis?.value === 'batch') return;
     for(const line of recipeLines){
       const quantity=line.querySelector('[name="material_qty"]').value.trim();
       const unit=line.querySelector('[name="material_unit"]').value;

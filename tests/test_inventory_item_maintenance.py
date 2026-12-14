@@ -87,13 +87,15 @@ def test_delete_checks_unscanned_catalogue_and_fails_closed(workshop,tmp_path):
 def test_barcode_correction_keeps_stock_recipe_batches_and_audit(workshop):
     c=client_for(workshop)
     raw=item(c,'material','RAW','Raw',unit='g',pack_qty='1000',pack_price='20')
-    part=manufactured(c,[(raw,'40','g')])
+    from test_inventory import printer_settings
+    settings = dict(manufacturing_form='1', **printer_settings(c))
+    part=manufactured(c,[(raw,'40','g')], **settings)
     tub=location(c,'TUB','Tub')
     transact(c,'opening',part,qty='1',cost='1',destination=tub,reason='Fixture opening stock')
     with workshop.app_context():
         batch=stock.reserve_batches(part,1,'b'*32)[0]; old_batch=batch.code;db.session.commit()
     data=dict(version='1',name='Printed body',active='yes',yield_qty='4',
-        material_id=str(raw),material_qty='40',material_unit='g',code='CORRECTED')
+        material_id=str(raw),material_qty='40',material_unit='g',code='CORRECTED', **settings)
     assert c.post(f'/production/item/{part}/edit',data=data).status_code==400
     data['confirm_barcode']='yes'
     assert c.post(f'/production/item/{part}/edit',data=data).status_code==303

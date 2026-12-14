@@ -5,8 +5,12 @@
 {% block workshop %}
 {{ heading(title,'Saving this record does not create stock. Record opening stock or a receipt afterwards.') }}
 {{ show_error(error) }}
+{% if source %}<p class="alert alert-warning">Creating a new component from {{ source.name }} ({{ source.identity.code }}). Material choices are copied. Enter fresh quantities and machine time for the pricing run. Use a new barcode or leave it blank to generate one. Existing stock, history and BOMs stay with the original.</p>{% endif %}
 <form method="post" enctype="multipart/form-data" class="workshop-form" data-inventory-item-form data-cost-preview="{{ url_for('inventory.purchase_cost_preview') }}" data-stock-unit="{{ row.unit if row else '' }}">
-  {{ csrf() }}{% if row %}<input type="hidden" name="version" value="{{ values.version }}">{% endif %}
+  {{ csrf() }}
+  {% if source %}<input type="hidden" name="source_version" value="{{ values.source_version }}">
+  {% if source.image %}<label class="workshop-check"><input type="checkbox" name="copy_image" value="yes" {% if values.copy_image %}checked{% endif %}> Copy original image unless replaced</label>{% endif %}{% endif %}
+  {% if row %}<input type="hidden" name="version" value="{{ values.version }}">{% endif %}
   <fieldset class="workshop-panel"><legend>Identity and storage</legend>
     <div class="workshop-fields">
       {{ field('Name','name',values,required=true,limit=160) }}
@@ -53,19 +57,8 @@
   {% endif %}
   {% if kind == 'manufactured' %}
   {% include 'inventory/_manufacturing.html' %}
-  <fieldset class="workshop-panel"><legend>Material recipe</legend>
-    <input type="hidden" name="recipe_quantity_basis" value="piece">
-    <p class="field-helper">Enter material required for ONE good component. Alternative runs use totals for the whole run. To remove a line, clear its material and quantity. Reselect any new image after adding a line.</p>
-    {% if not materials %}<p class="alert alert-warning">Add at least one active raw material before saving a manufactured component.</p>{% endif %}
-    {% for material_id,amount,selected_unit in requirements %}<fieldset class="workshop-recipe" data-recipe-line data-recipe-original='{{ recipe_originals.get(material_id|string, {})|tojson }}'>
-      <legend>Material {{ loop.index }}</legend><div class="workshop-fields">
-      <label>Raw material<select class="form-select" name="material_id"><option value="">Choose a material</option>{% for material in materials %}<option value="{{ material.id }}" {% if material.id|string == material_id|string %}selected{% endif %}>{{ material.name }} ({{ material.unit }})</option>{% endfor %}</select></label>
-      {{ field('Expected quantity per good component','material_qty',dict(material_qty=amount),'decimal') }}{{ unit('Recipe unit','material_unit',selected_unit,units,blank='Choose a unit') }}
-    </div><p class="field-helper" data-recipe-total role="status" aria-live="polite">Calculated batch material appears here.</p></fieldset>{% endfor %}
-    {% if requirements|length < 30 %}<button class="btn btn-outline-primary" name="action" value="add-line" formnovalidate>Add another material</button>{% endif %}
-  </fieldset>
   {% endif %}
   <div class="workshop-actions"><button class="btn btn-primary">Save {{ kinds[kind]|lower }}</button><a class="btn btn-outline-primary" href="{{ url_for('inventory.items',group='materials' if kind == 'material' else 'components') }}">Cancel</a></div>
 </form>
-{% if row %}<details class="workshop-panel" id="delete-item"><summary>Delete unused {{ kinds[kind]|lower }}</summary><p>Only mistaken records with no stock history, batches, recipes using them, saved BOMs or order references can be deleted. Otherwise archive the item. Deletion removes the item and its image/own recipe; its internal ID and barcode stay reserved to prevent accidental reuse.</p><form method="post" action="{{ url_for('inventory.delete_item', record_id=row.id) }}">{{ csrf() }}<input type="hidden" name="version" value="{{ row.version }}"><label>Enter current barcode to confirm<input class="form-control" name="confirm_code" autocomplete="off" required></label><label class="workshop-check"><input type="checkbox" name="confirmed" value="yes" required> Permanently delete this unused item.</label><button class="btn btn-outline-danger" type="submit">Delete unused item</button></form></details>{% endif %}
+{% include 'inventory/_delete_item.html' %}
 {% endblock %}

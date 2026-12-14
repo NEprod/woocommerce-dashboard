@@ -1,10 +1,11 @@
 {% extends 'inventory/base.html' %}
-{% from 'inventory/_fields.html' import heading %}
+{% from 'inventory/_fields.html' import heading,csrf %}
 {% set title = row.name %}
 {% block workshop %}
 {{ heading(row.name, kinds[row.kind] + ' · ' + row.identity.code + (' · Archived' if not row.active else '')) }}
+{% if row.needs_recreating %}{% include 'inventory/_legacy_notice.html' %}{% endif %}
 <div class="workshop-actions" role="group" aria-label="Item actions">
-  <a class="btn btn-primary" href="{{ url_for('inventory.edit_item',record_id=row.id) }}">Edit item</a>
+  {% if not row.needs_recreating %}<a class="btn btn-primary" href="{{ url_for('inventory.edit_item',record_id=row.id) }}">Edit item</a>{% endif %}
   <a class="btn btn-outline-primary" href="{{ url_for('inventory.stock_card',record_id=row.id) }}">View Stock Card</a>
   <a class="btn btn-outline-primary" href="{{ url_for('inventory.history',item_id=row.id) }}">Item stock history</a>
 </div>
@@ -12,7 +13,7 @@
   <span class="field-helper">Labels &amp; maintenance</span>
   <a class="btn btn-outline-primary" href="{{ url_for('inventory.stock_card',record_id=row.id) }}#print-controls">Print Stock Card</a>
   <a class="btn btn-outline-primary" href="{{ url_for('inventory.label',record_id=row.id) }}">Print barcode label</a>
-  <a class="btn btn-outline-danger" href="{{ url_for('inventory.edit_item',record_id=row.id) }}#delete-item">Delete unused item</a>
+  {% if not row.needs_recreating %}<a class="btn btn-outline-danger" href="{{ url_for('inventory.edit_item',record_id=row.id) }}#delete-item">Delete unused item</a>{% endif %}
 </div>
 <div class="workshop-grid{% if row.kind == 'manufactured' %} workshop-component-grid{% endif %}">
   <section class="workshop-panel"><h2>Stock by location</h2>
@@ -30,12 +31,13 @@
     <details class="workshop-panel" {% if loop.first or run.error %}open{% endif %}>
     <summary>{{ 'Pricing · ' if loop.first }}{{ run.pieces }} pieces · {{ run.label }} · {{ 'Draft' if run.draft else ('Review required' if run.error else '£' ~ run.unit ~ ' each') }}</summary>
     {% if run.error %}<p role="alert">{{ run.error }}</p>{% endif %}
-    <p>{{ run.duration }} minutes · {{ run.reference }} {% if run.total %} · £{{ run.total }} including materials, allowance and electricity{% endif %}</p>
+    <p class="text-break">{{ run.duration }} minutes{% if run.reference %} · {{ run.reference }}{% endif %} {% if run.plate %} · Plate {{ run.plate }}{% endif %}{% if run.sliced %} · Sliced file {{ run.sliced }}{% endif %}{% if run.total %} · £{{ run.total }} including materials, allowance and electricity{% endif %}</p>
     <dl class="workshop-facts">{% for r in row.materials %}<dt>{{ r.material.name }}</dt><dd>{{ run.amounts[r.material_id|string] }} {{ r.unit }}</dd>{% endfor %}</dl></details>
     {% endfor %}
     {% endif %}
-    <p>{{ row.yield_qty }} expected good pieces per batch.</p>
+    {% if runs %}<details><summary>Pricing material breakdown</summary>{% else %}<p>{{ row.yield_qty }} expected good pieces per batch.</p>{% endif %}
     {% if recipe_breakdown %}{% include 'inventory/_component_breakdown.html' %}{% else %}<p>Configure a material recipe and expected batch yield to calculate costs.</p>{% endif %}
+    {% if runs %}</details>{% endif %}
     <p class="field-helper">Actual costs are on each completed batch in Item stock history.</p>
   {% else %}
     <dl class="workshop-facts">
@@ -62,4 +64,14 @@
 {% if row.active %}<h2 class="workshop-section-heading">Record a movement</h2><div class="workshop-actions">
  {% for kind in ['production' if row.kind == 'manufactured' else 'receive','move','count','opening'] %}<a class="btn btn-outline-primary" href="{{ url_for('inventory.workflow',kind=kind,item_id=row.id) }}">{{ steps[kind] }}</a>{% endfor %}
 </div>{% endif %}
+{% if row.needs_recreating %}
+<details class="workshop-panel"><summary>{{ 'Archive' if row.active else 'Restore' }} original component</summary>
+  <form method="post" action="{{ url_for('inventory.legacy_status',record_id=row.id) }}">
+    {{ csrf() }}<input type="hidden" name="version" value="{{ row.version }}">
+    <label class="workshop-check"><input type="checkbox" name="confirmed" value="yes" required> I have reviewed the affected BOMs and outstanding orders.</label>
+    <button class="btn btn-outline-primary">{{ 'Archive' if row.active else 'Restore' }} original component</button>
+  </form>
+</details>
+{% include 'inventory/_delete_item.html' %}
+{% endif %}
 {% endblock %}

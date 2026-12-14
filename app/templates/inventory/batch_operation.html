@@ -5,6 +5,7 @@
 {{ heading('Complete Production' if action == 'complete' else 'Use / Remove Batch Stock') }}
 {{ show_error(error) }}
 <section class="workshop-panel"><h2>{{ row.component.name }} · {{ row.code }}</h2><p>{{ row.status|title }} · {{ row.planned_good }} planned · {{ qty(available) }} available</p></section>
+{% if row.run_snapshot and action=='complete' %}{% with run=row.run_snapshot %}{% include 'inventory/_run_info.html' %}{% endwith %}{% endif %}
 {% if approval %}
 <section class="table-panel"><div class="table-panel-header"><h2>Review entered values</h2></div><div class="workspace-card-body"><dl class="workshop-facts">
 {% if action == 'complete' %}{% if values.runtime %}<dt>Actual machine minutes</dt><dd>{{ values.runtime }}</dd>{% endif %}<dt>Accepted pieces</dt><dd>{{ values.good }}</dd><dt>Failed / scrapped pieces</dt><dd>{{ values.failed }}</dd>
@@ -16,7 +17,7 @@
 <form method="post" class="workshop-form">{{ csrf() }}<input type="hidden" name="request_id" value="{{ nonce }}">
 <section class="workshop-panel">
 {% if action == 'complete' %}
-<label>Actual machine minutes (optional)<input class="form-control" name="runtime" value="{{ values.get('runtime','') }}" inputmode="decimal"></label>
+<label>Actual machine minutes (planned time prefilled when available, edit or clear if unknown)<input class="form-control" name="runtime" value="{{ values.get('runtime','') }}" inputmode="decimal"></label>
 <label>Accepted good pieces<input class="form-control" type="number" min="0" name="good" value="{{ values.get('good','') }}" required></label>
 <label>Failed / scrapped pieces<input class="form-control" type="number" min="0" name="failed" value="{{ values.get('failed','0') }}" required></label>
 {{ location_select('location','Destination for accepted pieces (not needed for zero output)') }}

@@ -3,7 +3,7 @@
 {% block workshop %}
 {{ heading('Production Batch', 'A planned batch is not received stock.') }}
 <section class="workshop-panel"><h2>{{ row.component.name }} · {{ row.code }}</h2>
-  {% if row.run_snapshot %}<p>{{ row.run_snapshot.method }} · {{ row.run_snapshot.label }} · {{ row.run_snapshot.duration }} minutes · {{ row.run_snapshot.reference }}</p>{% endif %}
+  {% if row.run_snapshot %}{% with run=row.run_snapshot %}{% include 'inventory/_run_info.html' %}{% endwith %}{% endif %}
 <dl class="workshop-facts ui-key-facts"><dt>Status</dt><dd>{{ row.status|title }}</dd><dt>Planned good pieces</dt><dd>{{ row.planned_good }}</dd><dt>Batch available</dt><dd>{{ qty(available) }}</dd><dt>Overall component stock</dt><dd>{{ qty(total) }}</dd></dl>
   <a class="btn btn-outline-primary" href="{{ url_for('inventory.item', record_id=row.component_id) }}">View Component</a>
   <a class="btn btn-outline-primary" href="{{ url_for('inventory.batch_label',batch_id=row.id) }}">Print Batch Label</a>

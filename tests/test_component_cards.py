@@ -30,7 +30,10 @@ def test_component_cards_images_links_filters_and_other_listings(workshop):
     assert 'Packaging' in html and 'Low stock' in html and 'Archived' in html
     for record_id in (pictured, plain):
         assert f'href="/production/item/{record_id}"' in html
-        assert f'href="/production/item/{record_id}/edit"' in html
+    assert f'href="/production/item/{pictured}/edit"' in html
+    assert f'href="/production/item/{plain}/edit"' not in html
+    assert f'href="/production/item/new/manufactured?replace={plain}"' in html
+    assert 'Needs recreating' in html
     assert 'View Component' in html and 'Stock Card' in html
     assert client.get(f'/production/item/{pictured}/image.jpg').status_code == 200
     assert client.get('/production/items/components?kind=purchased').text.count('data-component-card') == 1

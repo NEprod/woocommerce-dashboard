@@ -28,6 +28,8 @@ def save_group(values, parts, *, image=None):
         data.update(name=f'{group} - {name}', code=code, recipe_quantity_basis='piece',
                     yield_qty=part.get('yield_qty') or values.get('yield_qty'))
         if part.get('method') or values.get('manufacturing_form'):
+            if not str(part.get('method') or '').strip():
+                raise ValueError(f'{name} requires a production method and machine.')
             data.update(manufacturing_form='1', maintain=values.get('maintain'))
             for key in ('method', 'machine', 'duration', 'allowance'):
                 data[key] = part.get(key, '')

@@ -2,15 +2,18 @@
 {% set base = m.runs[0] if m.runs else {} %}
 {% set posted = 'manufacturing_form' in values %}
 <fieldset class="workshop-panel" id="manufacturing" data-machines='{{ machines|tojson }}' data-method="{{ values.get('method',m.get('method','')) }}">
-  <legend>Production configurations</legend>
+  <legend>Pricing run</legend>
+  <p class="{{ 'field-helper' if machines else 'alert alert-warning' }}">Production methods come from active machines in <a href="{{ url_for('inventory.costing_settings') }}">Production &amp; Costing Settings</a>.</p>
   <input type="hidden" name="manufacturing_form" value="1">
   <input type="hidden" name="alternatives" value="{{ values.get('alternatives', (m.get('runs',[])[1:]|tojson))|forceescape }}">
   <div class="workshop-fields">
-    <label>Production method<select name="method" class="form-select"><option value="">Material recipe only (no machine)</option>{% if m.method %}<option selected>{{ m.method }}</option>{% endif %}</select></label>
+    <label>Production method<select name="method" class="form-select" required><option value="">Choose a method</option>{% if m.method %}<option selected>{{ m.method }}</option>{% endif %}</select></label>
     <label>Machine for pricing<select name="machine" class="form-select" data-selected="{{ values.get('machine',base.machine) }}"></select></label>
     <label>Total minutes for the pricing run<input name="duration" class="form-control" inputmode="decimal" value="{{ values.get('duration',base.duration) }}"></label>
     <label>Additional material allowance (%)<input name="allowance" class="form-control" inputmode="decimal" placeholder="Use BOM settings" value="{{ values.get('allowance',m.allowance) }}"></label>
-    <label>Production file reference (optional)<input name="reference" class="form-control" value="{{ values.get('reference',base.reference) }}"></label>
+    <label>Project file path (optional)<input name="reference" class="form-control" value="{{ values.get('reference',base.reference) }}"></label>
+    <label>Plate number (optional)<input class="form-control" type="number" name="plate" min="1" max="999999" value="{{ values.get('plate',base.plate) }}"></label>
+    <label>Sliced file path (optional)<input class="form-control" name="sliced" maxlength="512" value="{{ values.get('sliced',base.sliced) }}"></label>
   </div>
   {% set pieces = values.get('yield_qty') or '1' %}
   <details {% if pieces|string != '1' or error %}open{% endif %}>
@@ -18,12 +21,17 @@
     {{ field('Pieces made in the time above','yield_qty',dict(yield_qty=pieces),'decimal',true) }}
     <p class="field-helper">The BOM divides the machine time by this quantity. Add other batch sizes separately.</p>
   </details>
-  {% if row and not base and row.specification %}<p>Existing specification · {{ row.specification }}. Select its matching method when ready to add machine costs.</p>{% endif %}
-  <p class="field-helper">Use the material recipe below for pricing. Count a matching set of parts as one piece. Enter 0% if slicer totals already include all waste. Add machines and methods in Production &amp; Costing Settings.</p>
-  <p class="field-helper">Use 5, 10, 15, 20 or any whole quantity. Enter each colour’s total for the entire run. A draft stays out of production and cost comparisons.</p>
+  <input type="hidden" name="recipe_quantity_basis" value="batch">
+  <p class="field-helper">Enter the total for each material across the whole run. Use 0% additional allowance if all waste is included.</p>
+  {% include 'inventory/_run_materials.html' %}
+</fieldset>
+<fieldset class="workshop-panel" data-alternatives>
+  <legend>Alternative runs</legend>
   <div data-runs></div>
   <button type="button" class="btn btn-outline-primary" data-add-run>Add production configuration</button>
-  <p>Made to order</p>
+</fieldset>
+<fieldset class="workshop-panel">
+  <legend>Made to order</legend>
   {% for key,label in [('adaptive','Adaptive stock eligible'),('maintain','Maintain stock levels'),('seasonal','Seasonal stock eligible')] %}
   <label class="workshop-check"><input type="checkbox" name="{{ key }}" value="yes" {% if (values.get(key)=='yes' if posted else m.get(key,key=='maintain' and row and (row.minimum or row.reorder))) %}checked{% endif %}> {{ label }}</label>
   {% endfor %}

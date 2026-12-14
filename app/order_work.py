@@ -589,6 +589,7 @@ def line_view(line):
 
 def stock_health():
     """Ledger physical balance, separate reservations/demand, and separately labelled plans."""
+    from app.inventory.manufacturing import recommend
     rows=[];counts=dict(total=0,healthy=0,low=0,out=0,manufacture=0,order=0)
     for item in Item.query.filter_by(active=True).order_by(Item.name).all():
         on_hand=stock.balance(item.id);committed=reserved(item.id);avail=max(0,on_hand-committed)
@@ -609,12 +610,13 @@ def stock_health():
         action='manufacture' if item.kind=='manufactured' else 'order'
         counts['total']+=1;counts[health]+=1
         if need:counts[action]+=1
-        batches=int((Decimal(need)/stock.SCALE/item.yield_qty).to_integral_value(rounding=ROUND_CEILING)) if need and item.yield_qty else None
+        suggestion = recommend(item, need) if need and item.kind=='manufactured' else None
+        batches = suggestion['count'] if suggestion else None
         try:pack=stock.converted(item.pack_qty,item.pack_unit,item.unit) if item.pack_qty and item.pack_unit else None
         except ValueError:pack=None  # incompatible legacy units are unknown, never guessed
         packs=int((Decimal(need)/pack).to_integral_value(rounding=ROUND_CEILING)) if need and pack else None
         rows.append(dict(item=item,on_hand=on_hand,reserved=committed,available=avail,demand=outstanding,
-            uncovered=uncovered,incoming=incoming,need=need,health=health,action=action,batches=batches,packs=packs))
+            uncovered=uncovered,incoming=incoming,need=need,health=health,action=action,batches=batches,packs=packs,suggestion=suggestion))
     return dict(rows=rows,counts=counts)
 
 
@@ -634,8 +636,9 @@ def plan_replenishment(item_id,key,*,actor,requirement_id=None):
     row=next(r for r in stock_health()['rows'] if r['item'].id==item.id)
     if not row['need']:raise ValueError('No uncovered replenishment is required after existing planned/incoming work.')
     if item.kind=='manufactured':
-        if not row['batches']:raise ValueError('Configure an expected successful batch yield first.')
-        count=min(40,row['batches']);batches=stock.reserve_batches(item.id,count,key)
+        if not row['batches']:raise ValueError('No usable production run. Check the component recipe and machine.')
+        count=min(40,row['batches'])
+        batches=stock.reserve_batches(item.id,count,key,configuration=row['suggestion']['key'])
         quantity=sum(b.planned_good for b in batches)*stock.SCALE
         details=dict(batch_ids=[b.id for b in batches],estimate=True)
         kind='manufacturing'

@@ -2,34 +2,63 @@
   const choice = document.querySelector('#run-choice');
   if (choice) {
     const component = document.querySelector('#batch-component');
-    function refresh() {
-      for (const o of choice.options) o.hidden = o.disabled = !!o.value && o.dataset.item !== component.value;
-      const first = [...choice.options].find(o => o.value && !o.disabled);
-      choice.value = first?.value || '';
-      choice.form.elements.planned_good.disabled = !!choice.value;
+    const form = choice.form;
+    const count = form.elements.count;
+    const override = form.elements.planned_good;
+    const submit = form.querySelector('[data-create-batches]');
+    const summary = form.querySelector('[data-run-summary]');
+    const options = Array.from(choice.options);
+    let generation = 0;
+    async function totals() {
+      const current = ++generation;
+      submit.disabled = true;
+      summary.replaceChildren();
+      if (!component.value || !count.value || !count.validity.valid) return;
+      if (choice.disabled) {
+        const link = document.createElement('a');
+        link.href = component.selectedOptions[0].dataset.replace;
+        link.textContent = 'Needs recreating';
+        summary.append(link, ' · Legacy recipe. Confirm actual material consumption on completion.');
+        submit.disabled = false;
+        return;
+      }
+      if (!choice.value) {
+        summary.textContent = 'Choose an available configuration. Check the machine and draft status if none are available.';
+        return;
+      }
+      const params = new URLSearchParams({item_id:component.value, configuration:choice.value, count:count.value});
+      summary.textContent = 'Checking materials…';
+      try {
+        const response = await fetch(choice.dataset.preview + '?' + params);
+        if (response.redirected || !response.ok) throw new Error();
+        const html = await response.text();
+        if (generation !== current) return;
+        summary.innerHTML = html;
+        submit.disabled = false;
+      } catch {
+        if (generation === current) summary.textContent = 'Unable to check this configuration. Reload and review the saved run.';
+      }
     }
-    component.addEventListener('change', refresh);
-    const count = choice.form.elements.count;
-    const summary = document.createElement('p');
-    summary.setAttribute('role','status');
-    choice.parentElement.after(summary);
-    function totals(){
-      choice.form.elements.planned_good.disabled = !!choice.value;
-      const selected = choice.selectedOptions[0]?.dataset;
-      summary.textContent = choice.value && count.value ? (count.value * selected.pieces)+' pieces · '+Number((count.value * selected.minutes).toFixed(4))+' machine minutes' : '';
+    function refresh(previous) {
+      const configured = component.selectedOptions[0]?.dataset.configured === 'yes';
+      choice.disabled = choice.parentElement.hidden = !configured;
+      override.disabled = override.parentElement.hidden = configured || !component.value;
+      choice.replaceChildren(...options.filter(o => o.dataset.item === component.value));
+      if (previous) choice.value = previous;
+      totals();
     }
-    choice.onchange = totals;
-    component.addEventListener('change', totals);
+    component.addEventListener('change', () => { override.value = ''; refresh(); });
+    choice.addEventListener('change', totals);
     count.addEventListener('input', totals);
-    refresh(); totals();
+    refresh(choice.dataset.previous);
   }
   const panel = document.querySelector('#manufacturing');
   if (!panel) return;
   const machines = JSON.parse(panel.dataset.machines);
   const {method, machine, alternatives} = panel.form.elements;
   const runs = JSON.parse(alternatives.value);
-  const container = panel.querySelector('[data-runs]');
-  const add = panel.querySelector('[data-add-run]');
+  const container = panel.form.querySelector('[data-runs]');
+  const add = panel.form.querySelector('[data-add-run]');
   method.length = 1;
   for (const name of new Set([...machines.flatMap(m => m.methods), panel.dataset.method].filter(Boolean)))
     method.add(new Option(name, name));
@@ -71,7 +100,11 @@
       field('Pieces per run', 'pieces', 'number').min = 1;
       field('Machine', 'machine', 'select');
       field('Total minutes', 'duration').inputMode = 'decimal';
-      field('Production file reference', 'reference');
+      field('Project file path (optional)', 'reference');
+      const plate = field('Plate number (optional)', 'plate', 'number');
+      plate.min = 1;
+      plate.max = 999999;
+      field('Sliced file path (optional)', 'sliced');
       field('Save as draft', 'draft', 'checkbox');
       const amounts = {}, units = {};
       for (const line of panel.form.querySelectorAll('[data-recipe-line]')) {

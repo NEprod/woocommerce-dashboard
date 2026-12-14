@@ -91,8 +91,18 @@ def item(client, kind, code, name, **values):
                               dict(name=name,code=code,active="yes")))
 
 
-def manufactured(client, requirements):
-    fields = MultiDict(dict(name="Printed body",code="BODY",yield_qty="4",active="yes"))
+def printer_settings(client):
+    from app.inventory.models import Equipment
+    with client.application.app_context():
+        device = Equipment(name='Fixture printer', category='3D Printing', make_model='P1S',
+                           watts='200', source='measured', active=True)
+        db.session.add(device)
+        db.session.commit()
+        return dict(method='3D Printing', machine=device.id, duration='30')
+
+
+def manufactured(client, requirements, **settings):
+    fields = MultiDict(dict(name="Printed body",code="BODY",yield_qty="4",active="yes",**settings))
     for material_id, amount, unit in requirements:
         fields.add("material_id",material_id)
         fields.add("material_qty",amount)
@@ -384,7 +394,7 @@ def test_item_barcode_scanner_present_on_new_and_existing_editors(workshop):
     client = client_for(workshop)
     raw = item(client, "material", "RAW", "Filament")
     purchased = item(client, "purchased", "SW", "Switches")
-    made = manufactured(client, [(raw, "1", "piece")])
+    made = manufactured(client, [(raw, "1", "piece")], manufacturing_form="1", **printer_settings(client))
 
     for kind, record_id in (("material", raw), ("purchased", purchased), ("manufactured", made)):
         new = client.get(f"/production/item/new/{kind}")

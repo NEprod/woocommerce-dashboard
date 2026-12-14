@@ -26,8 +26,10 @@ def test_group_creates_separate_recipes_shared_details_image_and_no_stock(worksh
     raw=item(c,'material','PLA','PLA',unit='g',pack_qty='1000',pack_price='20')
     second=item(c,'material','WHITE','White',unit='g',pack_qty='1000',pack_price='10')
     tub=location(c,'TUB','Component tub')
-    eyes=part('Eyes','GB-EYES',raw)
-    feet=part('Feet','GB-FEET',raw,'2');feet['yield_qty']='20'
+    from test_inventory import printer_settings
+    settings = printer_settings(c)
+    eyes=part('Eyes','GB-EYES',raw,**settings)
+    feet=part('Feet','GB-FEET',raw,'2',**settings);feet['yield_qty']='20'
     feet['materials'].append(dict(item_id=str(second),quantity='0.5',unit='g'))
     photo=BytesIO();Image.new('RGB',(40,20),'green').save(photo,'PNG');photo.seek(0)
     response=post(c,[eyes,feet],category='Parts',specification='3D printed',description='Shared notes',
@@ -49,10 +51,10 @@ def test_group_creates_separate_recipes_shared_details_image_and_no_stock(worksh
         first=rows[0].id
         assert Movement.query.count()==0
     page=c.get(f'/production/item/{first}/edit')
-    assert page.status_code==200 and b'Gingerbread Man - Eyes' in page.data and b'value="1.000000"' in page.data
+    assert page.status_code==200 and b'Gingerbread Man - Eyes' in page.data and b'name="material_qty" value="10"' in page.data
     # Existing single-item workflow remains available and edits only that record.
     edited=c.post(f'/production/item/{first}/edit',data=dict(name='Gingerbread Man - Corrected Eyes',version='1',active='yes',
-        yield_qty='10',recipe_quantity_basis='piece',material_id=str(raw),material_qty='1',material_unit='g'))
+        yield_qty='10',recipe_quantity_basis='batch',material_id=str(raw),material_qty='10',material_unit='g',manufacturing_form='1',**settings))
     assert edited.status_code==303
     with workshop.app_context(): assert Item.query.filter_by(name='Gingerbread Man - Feet').one().version==1
 

@@ -21,7 +21,7 @@ def save(item, form):
     settings = {k: form.get(k) == 'yes' for k in FLAGS}
     method = stock.clean(form.get('method'), 'Production method', 100)
     if not method:
-        if form.get('alternatives') not in (None,'','[]') or form.get('duration') or form.get('machine') or form.get('reference') or form.get('allowance'):
+        if form.get('alternatives') not in (None,'','[]') or form.get('duration') or form.get('machine') or form.get('plate') or form.get('sliced') or form.get('reference') or form.get('allowance'):
             raise ValueError('Choose a production method before saving a machine, file or duration.')
         if prior.get('runs'):
             raise ValueError('Keep the production method or choose a replacement.')
@@ -66,10 +66,14 @@ def save(item, form):
             totals[key] = stock.quantity_text(value) if value else ''
         if any(r['pieces']==int(pieces) and r['machine']==device.id for r in runs):
             raise ValueError('Use one configuration per machine and quantity.')
-        runs.append(dict(machine=device.id, pieces=int(pieces), draft=draft,
+        plate = str(data.get('plate') or '').strip()
+        if plate and (not plate.isascii() or not plate.isdecimal() or len(plate)>6 or int(plate)<1):
+            raise ValueError('Plate number must be a positive whole number.')
+        runs.append(dict(plate=plate, sliced=stock.clean(data.get('sliced'), 'Sliced file path', 512),
+                         machine=device.id, pieces=int(pieces), draft=draft,
                          duration=stock.quantity_text(duration), amounts=totals,
                          units={k:r.unit for k,r in materials.items()},
-                         reference=stock.clean(data.get('reference'), 'File reference', 240)))
+                         reference=stock.clean(data.get('reference'), 'File reference', 512)))
     item.manufacturing = dict(settings, method=method, allowance=allowance, runs=runs)
 
 
@@ -157,3 +161,62 @@ def compare_products(components, config, baseline, price):
         results.append(dict(size=size, spend=money(spend), plan=plan, cost=result['cost'],
                             profit=result['profit'], margin=result['margin']))
     return results
+
+
+def available_runs(item):
+    """Keep original indexes when filtering drafts and unavailable equipment."""
+    for index, run in enumerate((item.manufacturing or {}).get('runs', [])):
+        if run['draft']:
+            continue
+        try:
+            machine = validate_machine(item, run)
+        except ValueError:
+            continue
+        yield dict(run, key=f'{item.id}-{item.version}-{index}', label=machine.label,
+                   method=item.manufacturing['method'])
+
+
+def recommend(item, needed):
+    """Prefer least surplus, then fewer plates, then less machine time."""
+    if not needed or not item.yield_qty:
+        return None
+    runs = list(available_runs(item)) if (item.manufacturing or {}).get('runs') else [
+        dict(key=None, pieces=item.yield_qty, duration='0', label='Standard recipe')]
+    choices = []
+    for run in runs:
+        output = run['pieces'] * stock.SCALE
+        count = (needed + output - 1) // output
+        choices.append(dict(run, count=count, surplus=stock.quantity_text(output * count - needed)))
+    return min(choices, default=None, key=lambda r: (
+        Decimal(r['surplus']), r['count'], Decimal(r['duration']) * r['count']))
+
+
+def preview(item, key, count):
+    """Read-only estimate. Material checks are advisory until a stock movement."""
+    from app.order_work import available
+    from .catalogue_bom import settings
+    from .profitability import money
+    if not 1 <= count <= 40:
+        raise ValueError('Choose between 1 and 40 runs.')
+    run = next((r for r in available_runs(item) if r['key'] == key), None)
+    if not run:
+        raise ValueError('This run is unavailable. Reload and check the component and machine.')
+    materials = []
+    for line in item.materials:
+        material = line.material
+        mid = str(line.material_id)
+        amount = stock.number(run['amounts'][mid], 'Run usage', positive=True)
+        required = stock.converted(amount, run['units'][mid], material.unit) * count
+        have = available(material.id)
+        materials.append(dict(name=material.name, unit=material.unit,
+                              required=stock.quantity_text(required), available=stock.quantity_text(have),
+                              shortage=stock.quantity_text(max(0, required-have)), active=material.active))
+    try:
+        run_total = run_cost(item, run, settings())
+        cost = money(run_total * count)
+        unit_cost = money(run_total / run["pieces"])
+        warning = None
+    except ValueError as error:
+        cost, unit_cost, warning = None, None, str(error)
+    return dict(run=run, materials=materials, cost=cost, unit_cost=unit_cost, warning=warning, count=count,
+                pieces=run['pieces'] * count, minutes=format(Decimal(run['duration']) * count, 'f'))

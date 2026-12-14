@@ -1,0 +1,8 @@
+<p>{{ run.method }} · {{ run.label }} · {{ run.duration }} minutes per run</p>
+{% if run.reference or run.plate or run.sliced %}
+<dl class="workshop-facts text-break">
+  {% if run.reference %}<dt>Project file</dt><dd>{{ run.reference }}</dd>{% endif %}
+  {% if run.plate %}<dt>Plate</dt><dd>{{ run.plate }}</dd>{% endif %}
+  {% if run.sliced %}<dt>Sliced file</dt><dd>{{ run.sliced }}</dd>{% endif %}
+</dl>
+{% endif %}

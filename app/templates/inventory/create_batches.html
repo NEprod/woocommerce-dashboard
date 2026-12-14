@@ -1,24 +1,43 @@
 {% extends 'inventory/base.html' %}
 {% from 'inventory/_fields.html' import heading, csrf, scanner, error as show_error %}
 {% block workshop %}
-{{ heading('Create Production', 'Plan separate manufacturing runs without receiving stock or consuming materials.') }}
+{{ heading('Create Production', 'Create one label per run. Stock changes only when you confirm completion.') }}
 {{ show_error(error) }}
 <form method="post" class="workshop-panel workshop-form">
   {{ csrf() }}<input type="hidden" name="request_id" value="{{ nonce }}">
   <label>Manufactured component<select class="form-select" id="batch-component" name="item_id" required>
     <option value="">Choose or scan a permanent component barcode</option>
-    {% for item in choices %}<option value="{{ item.id }}" data-code="{{ item.identity.code }}" {% if values.get('item_id')|string == item.id|string %}selected{% endif %}>{{ item.name }} · {{ item.identity.code }} · {{ item.yield_qty }} expected per batch</option>{% endfor %}
+    {% for legacy, group in choices|groupby('needs_recreating') %}
+    <optgroup label="{{ 'Legacy recipes · needs recreating' if legacy else 'Configured components' }}">
+    {% for item in group %}
+    <option {% if legacy %}data-replace="{{ url_for('inventory.edit_item',kind='manufactured',replace=item.id) }}"{% endif %} value="{{ item.id }}"  data-code="{{ item.identity.code }}" data-configured="{{ 'yes' if item.manufacturing and item.manufacturing.runs else 'no' }}" {% if values.get('item_id')|string == item.id|string %}selected{% endif %}>{{ item.name }} · {{ item.identity.code }}</option>
+    {% endfor %}</optgroup>
+    {% endfor %}
   </select></label>{{ scanner('batch-component') }}
-  <label>Production configuration<select class="form-select" name="configuration" id="run-choice">
-  <option value="">Standard recipe</option>
-  {% for item in choices %}{% for r in run_rows[item.id] %}{% if not r.draft %}
-  <option data-minutes="{{ r.duration }}" data-pieces="{{ r.pieces }}" data-item="{{ item.id }}" value="{{ item.id }}-{{ item.version }}-{{ loop.index0 }}">{{ item.name }} · {{ r.pieces }} pieces · {{ r.label }} · {{ r.duration }} min</option>
-  {% endif %}{% endfor %}{% endfor %}</select></label>
-  <script defer src="{{ url_for('static',filename='assets/js/manufacturing.js') }}"></script>
-  <label>Separate batches / plates<input class="form-control" type="number" name="count" min="1" max="40" value="{{ values.get('count', '1') }}" required></label>
-  <label>Planned good pieces per batch (optional override)<input class="form-control" type="number" name="planned_good" min="1" value="{{ values.get('planned_good', '') }}"></label>
-  <p class="field-helper">The component’s saved recipe is the expected material plan, not an actual stock deduction. Completion records good pieces and actual consumption later.</p>
-  <button class="btn btn-primary">Create Batch Labels</button>
+  <label hidden>Production configuration<select class="form-select" name="configuration" id="run-choice" data-previous="{{ values.get('configuration','') }}" data-preview="{{ url_for('inventory.batch_preview') }}">
+    {% for item in choices %}{% for r in run_rows[item.id] %}
+    <option data-item="{{ item.id }}" value="{{ r.key }}">{{ r.pieces }} {{ 'piece' if r.pieces==1 else 'pieces' }} · {{ r.label }} · {{ r.duration }} min</option>
+    {% endfor %}{% endfor %}
+  </select></label>
+  <label>Number of runs<input class="form-control" type="number" name="count" min="1" max="40" value="{{ values.get('count', '1') }}" required></label>
+  <label hidden>Planned good pieces per batch (optional override)<input class="form-control" type="number" name="planned_good" min="1" value="{{ values.get('planned_good', '') }}"></label>
+  <div data-run-summary role="status" aria-live="polite"></div>
+  <button class="btn btn-primary" data-create-batches disabled>Create Batch Labels</button>
+  <noscript>Enable JavaScript to review a production run.</noscript>
 </form>
-<section class="table-panel"><div class="table-panel-header"><h2>Component plans and stock</h2></div><div class="table-responsive"><table class="table align-middle"><thead><tr><th>Component</th><th>Available / minimum / target</th><th>Expected pieces per batch</th><th>Already planned</th><th>Recommended additional batches</th></tr></thead><tbody>{% for item in choices %}{% set plan = recommendations[item.id] %}<tr><td>{{ item.name }}{% if plan.below_minimum %}<span class="status-badge status-warning">Low stock</span>{% endif %}<details class="operator-help"><summary>Material plan per entire batch</summary><ul>{% for req in item.materials %}<li>{{ req.material.name }} · {{ qty(req.qty) }} {{ req.unit }} per whole batch</li>{% endfor %}</ul></details></td><td>{{ qty(plan.available) }} / {{ qty(item.minimum) }} / {{ qty(item.reorder) if item.reorder is not none else 'No preferred target' }}</td><td>{{ item.yield_qty }}</td><td>{{ plan.planned }}</td><td>{{ plan.recommended if plan.recommended is not none else 'Yield unknown' }} (estimate only)</td></tr>{% endfor %}</tbody></table></div></section>
+<script defer src="{{ url_for('static',filename='assets/js/manufacturing.js') }}"></script>
+<section class="table-panel"><div class="table-panel-header"><h2>Component plans and stock</h2></div>
+<div class="table-responsive"><table class="table align-middle"><thead><tr><th>Component</th><th>On hand / minimum / target</th><th>Production runs</th><th>Already planned</th><th>Suggested production</th></tr></thead><tbody>
+{% for item in choices %}{% set plan = recommendations[item.id] %}
+<tr><td>{{ item.name }} · {{ item.identity.code }}{% if item.needs_recreating %} <a href="{{ url_for('inventory.edit_item',kind='manufactured',replace=item.id) }}">Needs recreating</a>{% endif %}{% if plan.below_minimum %}<span class="status-badge status-warning">Low stock</span>{% endif %}</td>
+<td>{{ qty(plan.available) }} / {{ qty(item.minimum) }} / {{ qty(item.reorder) if item.reorder is not none else 'No preferred target' }}</td>
+<td>{% if item.manufacturing and item.manufacturing.runs %}
+{% for r in run_rows[item.id] %}<details><summary>{{ r.pieces }} pieces · {{ r.label }}</summary>
+<ul>{% for req in item.materials %}<li>{{ req.material.name }} · {{ r.amounts[req.material_id|string] }} {{ req.unit }}</li>{% endfor %}</ul></details>
+{% else %}No usable configurations{% endfor %}
+{% else %}<details><summary>Standard recipe · {{ item.yield_qty }} pieces</summary>
+<ul>{% for req in item.materials %}<li>{{ req.material.name }} · {{ qty(req.qty) }} {{ req.unit }} per whole batch</li>{% endfor %}</ul></details>{% endif %}</td>
+<td>{{ plan.planned }} pieces</td>
+<td>{% if not item.tracks_minimum %}Made to order{% elif not plan.gap %}No additional runs{% elif plan.suggestion %}{{ plan.suggestion.count }} × {{ plan.suggestion.pieces }} · {{ plan.suggestion.label }} · {{ plan.suggestion.surplus }} spare{% else %}Review configuration{% endif %}</td></tr>
+{% endfor %}</tbody></table></div></section>
 {% endblock %}

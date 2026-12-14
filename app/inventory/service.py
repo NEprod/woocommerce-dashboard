@@ -132,7 +132,9 @@ def reserve_batches(component_id, count, request_id, *, planned_good=None, confi
     if component.kind != "manufactured" or not component.yield_qty:
         raise ValueError("Choose a manufactured component with an expected batch yield.")
     run = None
-    if not configuration and planned_good is None and (component.manufacturing or {}).get('runs'):
+    if (component.manufacturing or {}).get('runs') and planned_good is not None:
+        raise ValueError('Select a saved production configuration instead of overriding its output.')
+    if not configuration and (component.manufacturing or {}).get('runs'):
         configuration = f'{component.id}-{component.version}-0'
     if configuration:
         from .manufacturing import validate_machine
@@ -610,9 +612,10 @@ def production_recommendation(component):
     planned = db.session.scalar(select(func.coalesce(func.sum(ProductionBatch.planned_good), 0)).where(
         ProductionBatch.component_id == component.id, ProductionBatch.status == 'planned'))
     gap = max(0, (component.reorder or component.minimum) - available - planned * SCALE) if component.tracks_minimum else 0
-    per_batch = (component.yield_qty or 0) * SCALE
+    from .manufacturing import recommend
+    suggestion = recommend(component, gap)
     return dict(available=available, planned=planned, below_minimum=component.tracks_minimum and available < component.minimum,
-                recommended=(gap + per_batch - 1) // per_batch if per_batch else None)
+                gap=gap, suggestion=suggestion, recommended=suggestion['count'] if suggestion else None)
 
 
 def complete_batch(batch_id, good, failed, usage, destination_id, request_id, *, actor, actor_label=None, runtime=None):

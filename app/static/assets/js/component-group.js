@@ -34,7 +34,8 @@ if(host){
     input('Expected good pieces per batch — blank uses shared default','yield_qty',draft.yield_qty).inputMode='numeric';
     const deviceLabel=make('label','Production method and machine');
     const device=make('select');device.className='form-select';
-    device.add(new Option('Material recipe only',''));
+    device.required=true;
+    device.add(new Option('Choose method and machine',''));
     for(const machine of JSON.parse(host.dataset.machines))for(const method of machine.methods){
       const option=new Option(method+' · '+machine.label,machine.id);
       option.dataset.method=method;

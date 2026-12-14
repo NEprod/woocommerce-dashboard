@@ -428,6 +428,16 @@ def bundle_planner():
     return redirect(url_for('promotions.index'), code=302)
 
 
+@inventory.get("/batches/preview")
+def batch_preview():
+    try:
+        item = stock.item_for(request.args.get('item_id'))
+        plan = manufacturing.preview(item, request.args.get('configuration'), int(request.args.get('count', '')))
+        return render_template('inventory/_run_preview.html', **plan)
+    except ValueError as exc:
+        return jsonify(error=str(exc)), 400
+
+
 @inventory.route("/batches/create", methods=["GET", "POST"])
 def create_batches():
     """Reserve batch barcodes only; no receipt or material consumption."""
@@ -437,6 +447,10 @@ def create_batches():
             count = int(request.form.get("count", ""))
             expected = request.form.get("planned_good", "").strip()
             planned_good = int(expected) if expected else None
+            if not request.form.get('configuration'):
+                stock.writer_lock()
+                if (stock.item_for(request.form.get("item_id")).manufacturing or {}).get('runs'):
+                    raise ValueError('Choose a saved production configuration.')
             rows = stock.reserve_batches(request.form.get("item_id"), count,
                                          request.form.get("request_id", ""), planned_good=planned_good, configuration=request.form.get("configuration") or None)
             db.session.commit()
@@ -446,7 +460,7 @@ def create_batches():
             db.session.rollback()
             error = str(exc) if isinstance(exc, (ValueError, TypeError)) else "Batch identities could not be reserved. Inspect existing batches before retrying."
     choices = _item_choices("manufactured")
-    return render_template("inventory/create_batches.html", choices=choices, error=error, run_rows={i.id:list(manufacturing.run_labels(i)) for i in choices},
+    return render_template("inventory/create_batches.html", choices=choices, error=error, run_rows={i.id:list(manufacturing.available_runs(i)) for i in choices},
                            recommendations={item.id: stock.production_recommendation(item) for item in choices},
                            values=request.form, nonce=request.form.get("request_id") or uuid4().hex), 400 if error else 200
 
@@ -472,6 +486,7 @@ def batch_operation(batch_id, action):
     error, approval = "", None
     values = request.form.to_dict() if request.method == "POST" else {
         "good": str(row.planned_good), "failed": "0",
+        "runtime": (row.run_snapshot or {}).get("duration", ""),
         "location": str(row.component.default_location_id or ''),
         **{f"actual_{r.material_id}": stock.quantity_text(r.qty) for r in recipe}}
     nonce = values.get("request_id") or uuid4().hex
@@ -609,6 +624,15 @@ def edit_item(record_id, kind):
     kind = row.kind if row else kind
     if kind not in stock.KINDS:
         abort(404)
+    if row and row.needs_recreating:
+        if request.method == 'POST':
+            abort(400, 'This legacy recipe is read-only. Create a replacement from Components.')
+        return redirect(url_for('inventory.edit_item', kind='manufactured', replace=row.id))
+    source = None
+    if kind == 'manufactured' and not row and 'replace' in request.args:
+        source = _record(Item, request.args.get('replace', type=int) or 0)
+        if not source.needs_recreating:
+            abort(400, 'Choose an original recipe to replace.')
     error, error_status = "", 400
     if request.method == "POST":
         values = request.form.to_dict()
@@ -625,6 +649,16 @@ def edit_item(record_id, kind):
                 stock.writer_lock()
                 if row:
                     db.session.refresh(row)
+                if source:
+                    db.session.refresh(source)
+                    if str(source.version) != values.get('source_version'):
+                        raise ValueError('The original recipe changed. Reload the replacement before saving.')
+                    if not image and values.get('copy_image') == 'yes':
+                        image = source.image
+                if kind == 'manufactured' and 'manufacturing_form' in values and not values.get('method', '').strip():
+                    raise ValueError('Select a production method for the pricing run.')
+                if source and not values.get('manufacturing_form'):
+                    raise ValueError('Use the production configuration form to create a replacement.')
                 old_code = row.identity.code if row else None
                 if old_code and 'code' in values and stock.identifier(values['code']) != old_code:
                     from .item_maintenance import audit
@@ -633,7 +667,10 @@ def edit_item(record_id, kind):
                 saved = stock.save_item(kind, values, row=row, requirements=[line for line in packed if line[0] or line[1]],
                                         image=image, remove_image=values.get("remove_image") == "yes")
                 db.session.commit()
-                flash("Inventory item saved. Stock is unchanged.", "success")
+                if source:
+                    flash(f'Replacement saved with barcode {saved.identity.code}. Update the affected BOMs before retiring {source.identity.code}. Stock and history remain on the original.', 'success')
+                else:
+                    flash("Inventory item saved. Stock is unchanged.", "success")
                 return redirect(url_for("inventory.item", record_id=saved.id), code=303)
             except ValueError as exc:
                 db.session.rollback()
@@ -647,20 +684,50 @@ def edit_item(record_id, kind):
         values.update({key: stock.quantity_text(getattr(row, key)) for key in ITEM_NUMBERS})
         values.update(version=row.version, active="yes" if row.active else "", code=row.identity.code)
         packed = [(str(r.material_id), stock.quantity_text(r.qty), r.unit) for r in row.materials]
-        if kind == 'manufactured':
-            packed = [(str(r.material_id), stock.recipe_piece_text(r.qty, row.yield_qty), r.unit)
-                      for r in row.materials]
     else:
         values, packed = {"active":"yes", "unit":"piece" if kind != "material" else "g"}, []
+        if source:
+            values.update({k:getattr(source,k) or '' for k in ('category','specification','description','default_location_id')})
+            values.update(name=source.name, source_version=source.version, copy_image='yes')
+            packed = [(str(r.material_id), '', r.unit) for r in source.materials]
     raw_materials = _item_choices("material", include_archived=bool(row and not row.active)) if kind == "manufactured" else ()
     recipe_originals = {str(r.material_id): {'material': str(r.material_id), 'piece': stock.recipe_piece_text(r.qty, row.yield_qty),
         'total': stock.quantity_text(r.qty), 'unit': r.unit, 'good': row.yield_qty}
         for r in row.materials} if row and kind == 'manufactured' else {}
     from .images import HEIF_SUPPORTED
-    return render_template("inventory/edit_item.html", row=row, kind=kind, values=values, error=error, heif_supported=HEIF_SUPPORTED,
+    return render_template("inventory/edit_item.html", row=row, source=source, kind=kind, values=values, error=error, heif_supported=HEIF_SUPPORTED,
                            machines=manufacturing.equipment_choices() if kind=='manufactured' else [], materials=raw_materials, requirements=packed or [("", "", "")], recipe_originals=recipe_originals,
                            locations=_location_choices(),
                            has_image=row is not None and row.image is not None), error_status if error else 200
+
+
+@inventory.post('/item/<int:record_id>/legacy-status')
+def legacy_status(record_id):
+    from app.order_work_models import WorkRequirement, OrderWorkLine
+    from .item_maintenance import audit
+    stock.writer_lock()
+    row = _record(Item, record_id)
+    if not row.needs_recreating:
+        abort(400)
+    try:
+        stock._check_version(row, request.form)
+        if request.form.get('confirmed') != 'yes':
+            raise ValueError('Review the affected BOMs and confirm the change.')
+        if row.active and (stock.balance(row.id) or ProductionBatch.query.filter_by(
+                component_id=row.id, status='planned').first()):
+            raise ValueError('Clear stock and planned batches before archiving this component.')
+        if row.active and WorkRequirement.query.join(OrderWorkLine).filter(
+                WorkRequirement.item_id == row.id, WorkRequirement.active.is_(True),
+                OrderWorkLine.state.notin_(['cancelled', 'dispatched'])).first():
+            raise ValueError('Review active order requirements before archiving this component.')
+        row.active = not row.active
+        row.version += 1
+        audit('restore' if row.active else 'archive', row, current_user)
+        db.session.commit()
+    except (ValueError, IntegrityError, OperationalError) as exc:
+        db.session.rollback()
+        flash(str(exc) if isinstance(exc, ValueError) else 'Could not change archive status.', 'error')
+    return redirect(url_for('inventory.item', record_id=record_id), code=303)
 
 
 @inventory.post('/item/<int:record_id>/delete')
@@ -677,7 +744,7 @@ def delete_item(record_id):
     except (ValueError, IntegrityError, OperationalError) as exc:
         db.session.rollback()
         flash(str(exc) if isinstance(exc, ValueError) else 'Deletion could not be completed safely. No record was removed.', 'error')
-        return redirect(url_for('inventory.edit_item', record_id=record_id), code=303)
+        return redirect(url_for('inventory.item' if row.needs_recreating else 'inventory.edit_item', record_id=record_id), code=303)
     flash('Unused item deleted. Its internal ID and barcode remain reserved. No stock or historical records were removed.', 'success')
     return redirect(url_for('inventory.items', group=group), code=303)
 

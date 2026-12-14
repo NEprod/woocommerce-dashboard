@@ -7,10 +7,10 @@ Use a clean checkout. Back up the SQLite database and the catalogue JSON files t
 ## Setting up a component
 
 1. In Production & Costing Settings, give each physical machine a name and exact model. Enter one or more comma-separated production methods in Category, e.g. Laser cutting, Laser engraving. Use consistent spelling. The method list comes from active machines.
-2. In the component editor, select the method and pricing machine. Set the duration in minutes for a whole pricing run. Enter the quantity produced and the material recipe **per good component**. A matching set such as all black parts for one angel can be one component. Enter the total weight for each colour including purge and tower. For one set, use a yield of one.
+2. In the component editor, select the method and pricing machine. Set the duration in minutes for a whole pricing run. Enter the quantity produced and material totals **for the whole pricing run**. A matching set such as all black parts for one angel can be one component. Enter the total weight for each colour including purge and tower. For one set, use a yield of one.
 3. Leave additional allowance blank to use the BOM default. Enter 0 if no further waste allowance is needed. This applies when the BOM uses component runs. Existing manual BOMs retain their own settings.
 4. Add alternative runs as needed. Enter **whole-run** minutes and material totals for each colour in the recipe units. A draft needs a machine and quantity but can omit usage and time. Only complete runs are available to plan. Use a separate equipment profile for a different process on the same machine. File references are plain text.
-5. In component groups, allocate minutes and material shares explicitly for each separate component. For one mixed plate of matching sets, use one component per set to avoid charging the plate repeatedly. Group creation does not automatically split a multi-output plate or link separate stock receipts.
+5. In component groups, enter the allocated minutes per run and material quantities per good component for each separate component. For one mixed plate of matching sets, use one component per set to avoid charging the plate repeatedly. Group creation does not automatically split a multi-output plate or link separate stock receipts.
 
 ## Catalogue and costing
 
@@ -19,7 +19,15 @@ Use a clean checkout. Back up the SQLite database and the catalogue JSON files t
 - The pricing recipe supplies the baseline cost. Alternatives never select a new retail price. The comparison uses zero opening stock and one repeated configuration per component, minimising spend across those choices. It does not combine configurations, consider current reservations or schedule machines. Whole-run spend includes surplus. Unit profit allocates only used pieces and assumes each item sells separately. Unavailable alternatives are excluded.
 - Intake and collection preferences start made to order. Product checkboxes override each preference independently. Use collection restores that preference. Adaptive and seasonal eligibility and product target preferences do not forecast demand, create jobs or change Shopify availability. Component stock maintenance controls existing minimum and target planning independently. Order requirements still apply.
 
+## Recreating older components
+
+Filter Components by **Needs recreating**. The button replaces Edit on manufactured records without a saved run. It opens a new component with the original name, category, specification, description, storage location and material choices. Copying the image is optional. Start with one piece and enter fresh quantities and time. A blank barcode generates a new one. Stock targets, history, batch settings and BOM references stay with the original.
+
+Switch each affected BOM to the new barcode and check its pricing before retiring the original. Use View Component to archive or restore the original. Delete unused item requires confirmation and blocks references and history. Legacy recipes remain available for existing work until archived.
+
 ## Workshop
+
+Select a component and a saved run in Create Production. Each run can store a project path, plate number and sliced file path. These are manual references only. Check the totals, estimated cost and shortages across all labels. Material availability excludes reservations. A shortage is advisory and planning does not reserve materials. Replenishment compares repeated runs of each available size, preferring least surplus, then fewer runs, then shorter machine time.
 
 Create Production reserves labels and saves the planned run. Select another configuration to change the expected consumption. Review actual quantities, failures and optional runtime on completion. Receipts retain material valuation. Recorded minutes do not post electricity to the stock ledger. Physical stock moves only on confirmed transactions.
 

@@ -1,0 +1,5 @@
+<div class="alert alert-warning">
+  <strong>Legacy component · {{ row.identity.code }}</strong>
+  <p>This recipe has no saved machine runs. Create a replacement to use batch configurations. Switch the product BOMs before retiring the original. Keep records with history archived once stock and open work are cleared.</p>
+  <a class="btn btn-outline-primary" href="{{ url_for('inventory.edit_item',kind='manufactured',replace=row.id) }}">Needs recreating</a>
+</div>

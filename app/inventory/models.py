@@ -29,6 +29,10 @@ class Item(db.Model):
         self.configuration.manufacturing = value
 
     @property
+    def needs_recreating(self):
+        return self.kind == 'manufactured' and not (self.manufacturing or {}).get('runs')
+
+    @property
     def tracks_minimum(self):
         return (self.manufacturing or {}).get('maintain', True)
 
