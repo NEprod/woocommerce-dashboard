@@ -459,7 +459,10 @@ def production_browser():
         if 'project' in request.args:
             return jsonify(production_files.project_details(request.args['project']))
         if 'file' in request.args:
-            return jsonify(plates=production_files.plates(request.args['file']))
+            from .filament_matching import suggestions
+            plates = production_files.plates(request.args['file'])
+            inventory = suggestions(plates)
+            return jsonify(plates=plates, filaments=inventory)
         return jsonify(entries=production_files.listing(request.args.get('folder','')))
     except ValueError as exc:
         return jsonify(error=str(exc)[:240]), 400

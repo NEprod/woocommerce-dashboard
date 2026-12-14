@@ -113,7 +113,7 @@ def plates(value):
                     if not grams:
                         continue
                     profile = profiles[slot-1] if 0 < slot <= len(profiles) else f.get('type','')
-                    materials.append(dict(slot=slot, profile=str(profile)[:150], color=f.get('color','')[:10],
+                    materials.append(dict(slot=slot, type=f.get('type','')[:60], profile=str(profile)[:150], color=f.get('color','')[:10],
                                           grams=stock.quantity_text(grams)))
                 if not 1<=len(materials)<=30:
                     raise ValueError('Check the filament quantities in Bambu Studio.')

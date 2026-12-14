@@ -71,15 +71,56 @@ export function reviewPlate(host, path, preferred, apply) {
         const label=element('label','Slot '+f.slot+' · '+f.profile+' · '+f.color+' · '+f.grams+' g','text-break');
         const input=element('select','','form-select');
         input.add(new Option('Match to inventory',''));
-        for(const option of host.querySelector('[name=material_id]').options)
-          if(['g','kg'].includes(option.dataset.unit))input.add(option.cloneNode(true));
+        const candidates=document.createElement('optgroup');
+        candidates.label='Matching colours';
+        const others=document.createElement('optgroup');
+        others.label='Other materials';
+        for(const option of host.querySelector('[name=material_id]').options){
+          if(!data.filaments[option.value])continue;
+          const group=f.match.candidates.includes(option.value)?candidates:others;
+          group.append(new Option(option.text, option.value));
+        }
+        if(candidates.children.length)input.append(candidates);
+        if(others.children.length)input.append(others);
         const key=JSON.stringify(['tlc-filament',f.profile,f.color]);
-        input.value='';
+        const source=f.identity;
+        const compatible=record=>record && !source.conflict && !record.conflict &&
+          (!record.polymer || !source.polymer || record.polymer===source.polymer) &&
+          (!record.hex || !source.hex || record.hex===source.hex || record.aliases.includes(source.hex));
+        let status=f.match.status;
+        input.value=f.match.id;
         try {
           const old=JSON.parse(localStorage.getItem(key));
-          if(old&&Array.from(input.options).some(o=>o.value===old.id&&o.text===old.name))input.value=old.id;
+          if(old && compatible(data.filaments[old.id]) &&
+             Array.from(input.options).some(o=>o.value===old.id&&o.text===old.name)){
+            input.value=old.id;
+            status='remembered';
+          }
         } catch {}
-        label.append(input);details.append(label);
+        const initial=input.value;
+        const badge=element('span');
+        const display=()=>{
+          const selected=data.filaments[input.value];
+          let state=status;
+          if(!input.value)state=status==='ambiguous'?'ambiguous':'missing';
+          else if(!compatible(selected))state='conflict';
+          else if(input.value!==initial)state='manual';
+          const texts={
+            exact:'Exact match · material, range and HEX',
+            suggested:'Suggested match · check range ('+(selected?.series||'unknown')+')',
+            alternative:'Suggested match · alternative HEX',
+            remembered:'Remembered match',
+            ambiguous:'Multiple matches · choose manually',
+            missing:'Manual selection required',
+            manual:'Manually selected',
+            conflict:'Check selection · material or HEX differs'
+          };
+          badge.className='status-badge '+(['exact','remembered','manual'].includes(state)?'status-healthy':'status-issues');
+          badge.textContent=texts[state];
+        };
+        input.onchange=display;
+        display();
+        label.append(input,badge);details.append(label);
         return {input,key,grams:f.grams};
       });
       const remember=element('input');remember.type='checkbox';

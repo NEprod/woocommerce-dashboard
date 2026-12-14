@@ -37,6 +37,15 @@ APPLESCRIPT
 - **Read sliced 3MF** reads Bambu metadata for one plate. Review the machine, colour profiles, grams and time, then match inventory materials. Optional remembered matches are browser-local. A blank allowance defaults to zero on pricing import. Check any existing allowance to avoid double counting waste. Confirm output quantity manually. Alternative runs use the same material list in grams. Different parts on different plates may need separate components.
 - Selecting a file does not import it. Applying a plate changes the form only. Save explicitly. When a file changes, re-read and review the plate. Illustrator files are links only. **Read project details** shows PSD/PSB pixel dimensions and colour information or LightBurn layers and shape counts. These are reference values, not machine instructions.
 
+## Matching filament from material notes
+
+Use the existing material **Description**. For example, `Bambu Lab PETG Basic - Black - 1kg Refill - 30105 (Hex: #000000)`. The importer reads the material type, range and HEX code. It leaves the description unchanged. Only active materials stocked in grams or kilograms are considered.
+
+- One matching type, range and HEX gives an exact match. A unique match for type and HEX with a different or unknown range is shown as a suggestion.
+- To offer a substitute colour, keep the original HEX and append `(Match Hex: #FFFFFF)` to the description. Repeat the extra tag for other colours. A primary colour takes priority over a substitute.
+- If several candidates are equally suitable, select one manually. Compatible saved browser choices take priority. The importer checks the current material identity and rejects remembered matches that conflict with the type or colour in the notes.
+- Check the selections and weights before applying. Stock and saved component recipes do not change during matching.
+
 ## LightBurn notes
 
 Open Preview in LightBurn and check the runtime for the selected machine. In **File → Show Notes** add any of these example fields using the correct values for the job, then save the project.
