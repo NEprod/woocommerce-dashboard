@@ -115,3 +115,18 @@ def test_batch_completion_retains_runtime_and_stock(workshop):
             assert stock.balance(pla)==60*stock.SCALE
         with pytest.raises(ValueError):
             stock.complete_batch(batch.id,4,1,{pla:('40',tub)},tub,token,actor='1',runtime='124')
+
+
+def test_factory_equipment_methods_and_saved_other(workshop):
+    from app.inventory.manufacturing import equipment_choices, validate_machine
+    from types import SimpleNamespace
+    with workshop.app_context():
+        devices = equipment_choices()
+        bambu = [d for d in devices if 'Bambu Lab X2D' in d['label']]
+        assert len(bambu) == 2
+        assert all(d['methods'] == ['3D Printing'] for d in bambu)
+        assert any('Epson' in d['label'] and 'Paper Printing' in d['methods'] for d in devices)
+        assert any('CO2 laser' in d['label'] and 'Laser Cutting' in d['methods'] for d in devices)
+        saved = SimpleNamespace(manufacturing={'method':'Other'})
+        assert validate_machine(saved, {'machine':bambu[0]['id']}).id == bambu[0]['id']
+        assert Equipment(make_model='Bambu Lab X2D',category='Custom').methods == ['Custom']

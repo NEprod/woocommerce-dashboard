@@ -120,7 +120,23 @@ class CostingSettings(db.Model):
 class Equipment(db.Model):
     @property
     def methods(self):
-        return [name.strip() for name in self.category.split(',') if name.strip()] or ['Other']
+        configured = [name.strip() for name in (self.category or '').split(',') if name.strip()]
+        if configured:
+            return configured
+        # The original equipment seeds have a blank category. Match exact models
+        # only, keeping ancillary devices out of the printer and cutter lists.
+        model = (self.make_model or self.name or '').strip().casefold()
+        if model in {'bambu lab x2d', 'bambu lab p1s', 'bambu x2d', 'bambu p1s', 'x2d', 'p1s'}:
+            return ['3D Printing']
+        if model == 'epson ecotank et-8550':
+            return ['Paper Printing']
+        if model == 'co2 laser cutter':
+            return ['Laser Cutting', 'Laser Engraving']
+        return ['Other']
+
+    def supports_saved_method(self, method):
+        # Earlier releases exposed every uncategorised machine under Other.
+        return method in self.methods or (method == 'Other' and not (self.category or '').strip())
 
     @property
     def label(self):

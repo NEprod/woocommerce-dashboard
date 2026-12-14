@@ -38,7 +38,12 @@
     select.replaceChildren(new Option('Choose machine', ''));
     for (const m of machines.filter(m => m.methods.includes(method.value))) select.add(new Option(m.label, m.id));
     select.value = value || '';
-    if (value && !select.value) select.add(new Option('Unavailable — choose replacement', value, true, true));
+    if (value && !select.value) {
+      const prior = machines.find(m => String(m.id) === String(value));
+      const text = prior && method.value === 'Other' && panel.dataset.method === 'Other'
+        ? prior.label + ' (saved under Other)' : 'Unavailable — choose replacement';
+      select.add(new Option(text, value, true, true));
+    }
   }
   const save = () => { alternatives.value = JSON.stringify(runs); };
   function draw() {
@@ -93,6 +98,12 @@
     });
     save();
   }
+  const yieldInput = panel.form.elements.yield_qty;
+  yieldInput.oninput = () => {
+    yieldInput.closest('details').querySelector('summary').textContent =
+      'Pricing run · ' + (yieldInput.value || '—') + (yieldInput.value === '1' ? ' piece' : ' pieces');
+  };
+  yieldInput.oninvalid = () => { yieldInput.closest('details').open = true; };
   populate(machine, machine.dataset.selected);
   method.onchange = () => { populate(machine, machine.value); draw(); };
   panel.form.addEventListener('change', e => { if (['material_id','material_unit'].includes(e.target.name)) draw(); });

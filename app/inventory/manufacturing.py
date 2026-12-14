@@ -44,7 +44,9 @@ def save(item, form):
         machine = str(data.get('machine', ''))
         device = db.session.get(Equipment, int(machine)) if machine.isdecimal() and len(machine)<12 else None
         unchanged = any(r['machine'] == getattr(device, 'id', None) for r in prior.get('runs', []))
-        if (not device or not device.active or method not in device.methods) and not (unchanged and prior.get('method') == method and not item.active):
+        retained = unchanged and prior.get('method') == method
+        compatible = device and (method in device.methods or (retained and device.supports_saved_method(method)))
+        if not (compatible and device.active) and not (retained and not item.active):
             raise ValueError('Choose an active compatible machine for each run.')
         draft = bool(index and data.get('draft') is True)
         pieces = str(data.get('pieces', '')) if index else str(item.yield_qty)
@@ -73,7 +75,7 @@ def save(item, form):
 
 def validate_machine(item, run):
     machine = db.session.get(Equipment, run['machine'])
-    if not machine or not machine.active or item.manufacturing['method'] not in machine.methods:
+    if not machine or not machine.active or not machine.supports_saved_method(item.manufacturing['method']):
         raise ValueError(f'{item.name} needs an active compatible machine.')
     return machine
 
