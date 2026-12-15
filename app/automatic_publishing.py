@@ -18,6 +18,8 @@ from app.taxonomy_assignments import product_document
 from app.utils.operation_control import CatalogueOperationActive, sanitize_operation_error
 
 KEY = 'shopify_publisher'
+SCAN_RECHECK_REQUIRED = ('The saved Shopify update cannot be linked to a current scan. '
+                         'Run the containing collection update before automatic publishing.')
 REQUIRED_FIELDS = frozenset({'title', 'description', 'short_description', 'price', 'weight',
     'dimensions', 'meta_title', 'meta_description', 'customisation', 'country_of_origin', 'images'})
 DEFINITION = {'name': 'Automatic Shopify Publisher',
@@ -136,16 +138,65 @@ def queue_product(product, *, trigger='scan', priority=0):
     return revision
 
 
+def _recover_cost_basis(product, job, identity, layers):
+    """Prove every non-cost input against the original scan, including image stats."""
+    if (not job.scan_operation_id or job.requested_revision == 'unscanned' or no_changes_settlement(job)
+            or job.state != 'verified' or identity.source_identity != job.source_identity):
+        return False
+    from app.shopify_notifications import complete
+    proof = drafts.evidence(identity)
+    costs = proof.get('plan', {}).get('production_costs')
+    if not complete(identity, proof) or not isinstance(costs, dict) or not costs:
+        return False
+    if not all(isinstance(row, dict) and 'mode' in row and 'value' in row for row in costs.values()):
+        return False
+    return (any(row['mode'] == 'calculated' for row in costs.values())
+            and local_revision(product, production_layers=layers, production_costs=costs) == job.requested_revision)
+
+
+def _current_update(product, identity):
+    """A saved difference can request preflight, never authorise a write."""
+    from app.models import ShopifyProductComparison, ShopifyCollectionIdentity, ShopifyAttributeIdentity
+    from app.shopify_comparison import current
+    comparison = ShopifyProductComparison.query.filter_by(
+        store_id=identity.store_id, source_identity=product.source_relpath).first()
+    if not comparison:
+        return None
+    summary = json.loads(comparison.summary_json)
+    if (summary.get('classification') != 'update' or summary.get('read_complete') is not True
+            or summary.get('scope') != 'full' or summary.get('refresh_failure')
+            or summary.get('blockers') or summary.get('conflicting_changes')):
+        return None
+    mapping_keys = set(summary.get('mappings', {})) | set(summary.get('attribute_mappings', {}))
+    mappings = {}
+    if mapping_keys:
+        for model in (ShopifyCollectionIdentity, ShopifyAttributeIdentity):
+            rows = model.query.filter_by(store_id=identity.store_id).filter(model.source_key.in_(mapping_keys))
+            mappings.update({(row.store_id, row.source_key): row for row in rows})
+    return current(product, comparison, identity, mappings, freshness=False)
+
+
 def refresh_production_costs(*, fence, limit=24):
-    """Bounded refresh of derived costs and legacy URL policy; no remote writes."""
+    """Rotate through costs, URL policy and outstanding comparisons without remote writes."""
     from app.inventory import product_bom
     from app.shopify_publication import intent
+    from app.models import ShopifyProductComparison as Comparison
+    from sqlalchemy import func, select
     stamp = drafts.now()
     table = ShopifyPublishJob.__table__
+    # Give new saved differences a turn before the ordinary cost rotation.
+    # A held comparison loses priority after inspection, even when still blocked.
+    checked = ShopifyPublishJob.production_checked_at
+    summary = case((func.json_valid(Comparison.summary_json), Comparison.summary_json), else_='{}')
+    new_update = select(Comparison.id).where(
+        Comparison.source_identity == ShopifyPublishJob.source_identity,
+        or_(checked.is_(None), Comparison.compared_at > checked),
+        func.json_extract(summary, '$.classification') == 'update').exists()
     jobs = ShopifyPublishJob.query.filter(
         ShopifyPublishJob.owner.is_(None), ShopifyPublishJob.state.in_({'verified', 'pending', 'matching', 'attention'}),
         ShopifyPublishJob.manual_actor_id.is_(None)).order_by(
-            ShopifyPublishJob.production_checked_at, ShopifyPublishJob.product_id).limit(limit).all()
+            case(((ShopifyPublishJob.state == 'verified') & new_update, 0), else_=1),
+            checked, ShopifyPublishJob.product_id).limit(limit).all()
     for job in jobs:
         changes = {'production_checked_at': stamp}
         product = db.session.get(Product, job.product_id)
@@ -164,20 +215,41 @@ def refresh_production_costs(*, fence, limit=24):
                     basis=local_revision(product, include_costs=False, production_layers=layers)
                     # Upgrade the derived-cost checkpoint only when the exact
                     # pre-URL-policy source still matches its completed scan.
-                    if job.production_basis_revision and (basis == job.production_basis_revision or
-                            local_revision(product,include_costs=False,production_layers=layers,handle_policy=False) == job.production_basis_revision):
+                    identity = identities[0] if len(identities) == 1 else None
+                    basis_matches = job.production_basis_revision and (
+                        basis == job.production_basis_revision or
+                        local_revision(product, include_costs=False, production_layers=layers,
+                                       handle_policy=False) == job.production_basis_revision)
+                    if basis_matches or (identity and not job.production_basis_revision
+                                         and _recover_cost_basis(product, job, identity, layers)):
                         changes['production_basis_revision']=basis
                         revised = local_revision(product, production_layers=layers)
                         if revised != job.requested_revision:
                             changes.update(requested_revision=revised, generation=job.generation+1, state='pending',
                                 trigger='inventory_cost', priority=0, attempts=0, next_attempt=stamp, updated_at=stamp,
                                 error=None, view_pending=True)
+                    if (identity and job.state == 'verified' and not no_changes_settlement(job)
+                            and 'state' not in changes
+                            and job.requested_revision != 'unscanned'):
+                        update_plan = _current_update(product, identity)
+                        if update_plan and (not job.scan_operation_id or
+                                            update_plan['local'] != job.requested_revision):
+                            changes.update(state='attention', updated_at=stamp, view_pending=True,
+                                           error=SCAN_RECHECK_REQUIRED)
+                        elif update_plan:
+                            fence()
+                            observe_comparison(product, update_plan, expected_revision=job.requested_revision,
+                                               complete=True)
+        except BackgroundYield:
+            raise
         except (ShopifyError, ValueError, OSError, RuntimeError):
             # Leave the completed scan and any existing issue intact.
             pass
         fence()
         db.session.execute(update(table).where(table.c.product_id == job.product_id, table.c.owner.is_(None),
             table.c.generation == job.generation, table.c.state == job.state,
+            table.c.requested_revision == job.requested_revision,
+            table.c.scan_operation_id == job.scan_operation_id,
             table.c.manual_actor_id.is_(None)).values(**changes))
     if jobs:
         fence()
@@ -399,6 +471,13 @@ def observe_comparison(product, plan, *, expected_revision, complete):
         settle_obsolete_attention(product)
         return
     if job.requested_revision != expected_revision:
+        if (job.state == 'attention' and job.error == SCAN_RECHECK_REQUIRED
+                and plan.get('classification') == 'no_change' and not plan.get('blockers')
+                and not plan.get('local_package_changes') and plan.get('scope', 'full') == 'full'):
+            # A manual sync resolved the difference. Keep the old scan revision
+            # and never grant automatic authority for the unscanned source.
+            settle_matching_revision(job, job.requested_revision, verified=False)
+            return
         if no_changes_settlement(job):
             job.state = 'attention'  # Re-evaluate evidence; a no-op is never write authority.
         db.session.flush()  # Include the just-recorded comparison in the same transaction.
@@ -858,6 +937,9 @@ def publish_one(job, *, owner, guard, fence, adapter=None, metrics=None, schedul
                 state = 'paused' if proof.get('state') == 'verified' and row.state == 'verified' else 'recovery_required'
             else:
                 plan, _unused_manual_token = drafts.preview(product, adapter)
+                if (plan.get('conflicting_changes') and plan['classification'] == 'update'
+                        and initial_authority['kind'] == 'automatic'):
+                    raise ShopifyError('Both local and Shopify data changed. Check Review & Sync before publishing.')
                 if plan['blockers']:
                     raise ShopifyError('; '.join(plan['blockers']))
                 from app.shopify_publication import requires_manual_markets, unadopted_market_removal
@@ -879,6 +961,7 @@ def publish_one(job, *, owner, guard, fence, adapter=None, metrics=None, schedul
                     raise ShopifyError('Connected Shopify store differs from the durable automatic authority.')
                 if plan['classification'] == 'no_change':
                     # This is comparison evidence, not a claim of a new publication.
+                    selection.update(outcome='no_changes', write_attempted=False)
                     guard(); _settle_job(job, owner=owner, revision=revision, state='verified', fence=fence)
                     return 'matching'
                 row = drafts.execute_reviewed(execution_proof(product, plan), adapter, expected_product_id=product.id)
