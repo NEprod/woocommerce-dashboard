@@ -1811,3 +1811,34 @@ a.metric-card:hover, a.products-stat-card:hover, a.dashboard-stat-card:hover { b
 @media screen and (max-width: 479.98px) {
   .dashboard-header ~ * .dashboard-stat-icon { display: none; }
 }
+
+@media screen {
+  .run-comparison { font-variant-numeric: tabular-nums; text-align: right; }
+  .run-comparison tr > :first-child {
+    position: sticky;
+    left: 0;
+    text-align: left;
+    white-space: nowrap;
+    background: var(--color-surface-primary);
+    border-right: var(--border-subtle);
+  }
+  .workshop-component-recipe .run-comparison tr > .run-machine {
+    min-width: 10rem;
+    text-align: left;
+    white-space: normal;
+  }
+  .run-comparison thead th { overflow-wrap: normal; }
+  .run-comparison thead th:not(.run-material) { white-space: nowrap; }
+  .run-file { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--space-2); }
+  .run-file + .run-file { margin-top: var(--space-2); }
+  .run-comparison th.run-material { min-width: 8rem; white-space: normal; }
+  .run-comparison tbody strong { color: var(--color-brand-forest); }
+  .run-files { display: grid; grid-template-columns: minmax(6rem, 16%) minmax(0, 1fr); align-items: center; gap: var(--space-3); }
+  #production-files h2 { margin: 0; }
+  #production-files .btn { justify-self: start; }
+  .run-files dd { margin: 0; overflow-wrap: anywhere; }
+  @media (max-width: 575px) {
+    .run-files { grid-template-columns: minmax(0, 1fr); gap: var(--space-1); }
+    .run-files dd { margin-bottom: var(--space-3); }
+  }
+}

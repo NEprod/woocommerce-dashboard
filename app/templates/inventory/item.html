@@ -26,14 +26,66 @@
   <section class="workshop-panel{% if row.kind == 'manufactured' %} workshop-component-recipe{% endif %}"><h2>{{ 'Recipe & estimated cost' if row.kind == 'manufactured' else 'Purchase & unit cost' }}</h2>
   {% if row.kind == 'manufactured' %}
     {% if runs %}
-    <h3>{{ row.manufacturing.method }}</h3>
-    {% for run in runs %}
-    <details class="workshop-panel" {% if loop.first or run.error %}open{% endif %}>
-    <summary>{{ 'Pricing · ' if loop.first }}{{ run.pieces }} pieces · {{ run.label }} · {{ 'Draft' if run.draft else ('Review required' if run.error else '£' ~ run.unit ~ ' each') }}</summary>
-    {% if run.error %}<p role="alert">{{ run.error }}</p>{% endif %}
-    <p class="text-break">{{ run.duration }} minutes{% if run.reference %} · {% with file=run.reference %}{% include 'inventory/_file_link.html' %}{% endwith %}{% endif %} {% if run.plate %} · Plate {{ run.plate }}{% endif %}{% if run.sliced %} · Sliced file {% with file=run.sliced %}{% include 'inventory/_file_link.html' %}{% endwith %}{% endif %}{% if run.total %} · £{{ run.total }} including materials, allowance and electricity{% endif %}</p>
-    <dl class="workshop-facts">{% for r in row.materials %}<dt>{{ r.material.name }}</dt><dd>{{ run.amounts[r.material_id|string] }} {{ r.unit }}</dd>{% endfor %}</dl></details>
+    <h3 id="run-comparison">{{ row.manufacturing.method }} · Batch comparison</h3>
+    <p class="field-helper">Material quantities are for the whole batch. Estimates include materials, allowance and electricity.</p>
+    {% set has_plate = runs|selectattr('plate')|list %}
+    {% set has_files = runs|selectattr('reference')|list or runs|selectattr('sliced')|list %}
+    {% for message, affected in runs|selectattr('error')|groupby('error') %}
+      <p class="alert alert-warning" role="alert">{{ message }}
+        {% for run in affected %}{{ run.pieces }} {{ 'piece' if run.pieces == 1 else 'pieces' }}{% if runs|selectattr('pieces','equalto',run.pieces)|list|length > 1 %} ({{ run.label }}){% endif %}{{ ', ' if not loop.last }}{% endfor %}
+      </p>
     {% endfor %}
+    <div class="table-responsive" tabindex="0" role="region" aria-labelledby="run-comparison">
+      <table class="table run-comparison" aria-labelledby="run-comparison">
+        <thead><tr>
+          <th scope="col">Batch</th><th scope="col">Cost each</th><th scope="col">Batch cost</th>
+          <th scope="col">Minutes</th><th scope="col" class="run-machine">Machine</th>
+          {% if has_plate %}<th scope="col">Plate</th>{% endif %}
+          {% for r in row.materials %}<th scope="col" class="run-material">{{ r.material.name }}</th>{% endfor %}
+        </tr></thead>
+        <tbody>
+        {% for run in runs %}
+          <tr>
+            <th scope="row">{{ run.pieces }} {{ 'piece' if run.pieces == 1 else 'pieces' }}{% if loop.first %}<small class="d-block">Pricing</small>{% endif %}</th>
+            <td><strong>{{ 'Draft' if run.draft else ('Review required' if run.error else '£' ~ run.unit) }}</strong></td>
+            <td>{{ '£' ~ run.total if run.total else '—' }}</td>
+            <td>{{ run.duration }}</td><td class="run-machine">{{ run.label }}</td>
+            {% if has_plate %}<td>{{ run.plate or '—' }}</td>{% endif %}
+            {% for r in row.materials %}
+              {% set amount = run.amounts[r.material_id|string] %}
+              <td>{{ amount ~ ' ' ~ r.unit if amount else '—' }}</td>
+            {% endfor %}
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% if has_files %}
+      <div class="page-actions justify-content-between my-3">
+        <h3 class="mb-0">Production files</h3>
+        <a href="{{ url_for('inventory.costing_settings', _anchor='production-files') }}">Set Mac production folder</a>
+      </div>
+      {% set files = namespace(unavailable=false) %}
+      <dl class="run-files">
+      {% for run in runs if run.reference or run.sliced %}
+        <dt>{{ run.pieces }} {{ 'piece' if run.pieces == 1 else 'pieces' }}{% if runs|selectattr('pieces','equalto',run.pieces)|list|length > 1 %} · {{ run.label }}{% endif %}</dt>
+        <dd>
+          {% for label, file in [('Project', run.reference), ('Sliced file', run.sliced)] if file %}
+            {% set linked = mac_link(file) %}
+            <div class="run-file">
+              <span>{{ label }} · {{ linked.path if linked else file }}</span>
+              {% if linked %}
+                <a class="btn btn-outline-primary" href="{{ linked.url }}">Open on Mac</a>
+              {% else %}
+                {% set files.unavailable = true %}
+              {% endif %}
+            </div>
+          {% endfor %}
+        </dd>
+      {% endfor %}
+      </dl>
+      {% if files.unavailable %}<p class="field-helper mb-3">For files without an Open on Mac button, check the file, the Unraid mount and the Mac production folder.</p>{% endif %}
+    {% endif %}
     {% endif %}
     {% if runs %}<details><summary>Pricing material breakdown</summary>{% else %}<p>{{ row.yield_qty }} expected good pieces per batch.</p>{% endif %}
     {% if recipe_breakdown %}{% include 'inventory/_component_breakdown.html' %}{% else %}<p>Configure a material recipe and expected batch yield to calculate costs.</p>{% endif %}

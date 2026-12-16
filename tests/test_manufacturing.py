@@ -253,3 +253,45 @@ def test_recreate_is_separate_and_stock_neutral(workshop):
         db.session.commit()
     assert 'Clear stock and planned batches' in client.post(
         status, data=dict(version=3, confirmed='yes'), follow_redirects=True).text
+
+
+def test_component_batch_comparison(workshop, tmp_path):
+    from app.inventory.models import CostingSettings
+    client = client_for(workshop)
+    part, _ = create_run(client)
+    url = f'/production/item/{part}'
+    page = client.get(url).text
+    assert page.count('Electricity tariff is not configured') == 1
+    assert page.count('Review required') >= 2
+    workshop.config['PRODUCTION_FILES_ROOT'] = tmp_path
+    (tmp_path / 'test file.3mf').touch()
+    with workshop.app_context():
+        row = db.session.get(Item, part)
+        first, other = row.manufacturing['runs']
+        row.manufacturing = dict(row.manufacturing, runs=[
+            first, dict(other, plate='2', sliced='test file.3mf'),
+            dict(other, pieces=10, draft=True),
+        ])
+        config = dict(tariff='0.25', planning=dict(mac_root='/Volumes/TLC'))
+        db.session.add(CostingSettings(id=1, document=json.dumps(config)))
+        db.session.commit()
+    page = client.get(url).text
+    table = page.split('class="table run-comparison"')[1].split('</table>')[0]
+    assert '<details' not in table
+    for value in ['1 piece', 'Pricing', '5 pieces', '10 pieces', 'Draft', '£0.18',
+                  '£0.90', '40 g', 'Plate', '120']:
+        assert value in table
+    assert 'shortcuts://run-shortcut?' in page
+    assert '/Volumes/TLC/test file.3mf' in page
+    assert '/production/costing/settings#production-files' in page
+
+
+def test_folder_setup_navigation(workshop):
+    client = client_for(workshop)
+    page = client.get('/settings').text
+    assert '/production/costing/settings#production-files' in page
+    assert 'WooCommerce connection' not in page.split('aria-label="Application settings"')[1].split('</nav>')[0]
+    page = client.get('/production/costing/settings').text
+    assert 'id="production-files"' in page and 'name="mac_root"' in page
+    assert 'shortcuts://run-shortcut?' in page and 'text=choose-folder' in page
+    assert 'Download Mac Shortcut' in page

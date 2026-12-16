@@ -8,25 +8,13 @@ Under **Production & Costing Settings**, enter the actual Mac mount or synced lo
 
 ## Open on Mac
 
-Create an Apple shortcut named **TLC Open Production File**. Add **Run Shell Script**, choose **/bin/zsh**, set input to **Shortcut Input** and pass it **as arguments**. Set the trusted root on the first line below to the same real Mac folder used in Settings. Keep the root fixed in the shortcut because other websites can also request a shortcut. Only confirm files you recognise.
+Under **Main Settings → Mac production folder**, download **TLC Open Production File** and open it on the Mac. Review the action, select **Add Shortcut** and keep its name. If required, enable **Allow Running Scripts** in Shortcuts → Settings → Advanced.
 
-```zsh
-root='/Volumes/TLC/03_Print_Designs'
-[[ -d "$root" && $# == 1 ]] || exit 1
-root=${root:A}
-file=${1:A}
-[[ "$root" != / && "$file" == "$root/"* && -f "$file" ]] || exit 1
-case "${file:e:l}" in
-  3mf|lbrn|lbrn2|ai|psd|psb|pdf|svg|dxf|gcode|stl) ;;
-  *) exit 1 ;;
-esac
-/usr/bin/osascript - "$file" <<'APPLESCRIPT' || exit 1
-on run argv
-  display dialog ("Open production file?" & return & item 1 of argv) buttons {"Cancel", "Open"} default button "Cancel" cancel button "Cancel"
-end run
-APPLESCRIPT
-/usr/bin/open "$file"
-```
+Select **Choose folder on Mac** or run the shortcut directly. Choose the specific designs folder in Finder and confirm it. Paste the copied path into **Mac production folder** and save the production files and stock settings. The shortcut remembers the approved folder locally. Run it again directly to change folders. The dashboard path is shared, so use matching mount paths on each Mac.
+
+If the first launch is from a file link, the shortcut asks for the folder before checking the file. Only open files you recognise. Other websites can invoke shortcuts too. The opener checks the resolved path and allowed extension and requests confirmation before opening. It never changes dashboard settings.
+
+The source is [production-opener.applescript](../scripts/production-opener.applescript). After reviewing edits, run `python3 scripts/build_production_shortcut.py` on macOS to compile-check the script and sign the downloadable shortcut.
 
 **Open on Mac** uses the default app for the file. It never sends jobs to a machine. If the shortcut is unavailable, copy the Mac path into Finder using Shift-Command-G. Apple documents the [Shortcuts URL scheme](https://support.apple.com/en-euro/guide/shortcuts-mac/apd624386f42/mac).
 

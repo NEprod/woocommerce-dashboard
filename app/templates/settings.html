@@ -1,18 +1,21 @@
 {% extends 'layouts/base.html' %}
 {% block title %}Main Settings{% endblock %}
 {% block content %}
-<nav class="workspace-breadcrumb" aria-label="Breadcrumb"><span>Settings</span><span aria-hidden="true">/</span><span aria-current="page">Main Settings</span></nav>
 <section class="page-heading page-heading-actions">
-  <div><p class="eyebrow">Settings · configuration</p><h1>Main Settings</h1><p>Effective, allowlisted configuration used by this running container. This page does not edit Docker or Unraid.</p></div>
+  <div><h1>Main Settings</h1><p>Manage application settings and check the running container.</p></div>
   <a class="btn btn-outline-primary" href="{{ url_for('main.system_status') }}">System Status</a>
 </section>
-
-<div class="settings-guidance" role="note">
-  <div aria-hidden="true">i</div>
-  <p><strong>Read-only Docker configuration</strong><span>Change environment values and mounts in Unraid, then recreate/restart the container. Secrets are shown only as Configured or Missing. Existing application settings retain their own safe forms.</span></p>
-</div>
-<div class="page-actions">{% if current_user.is_admin %}<a class="btn btn-outline-primary" href="{{ url_for('commerce.settings') }}">Connections</a>{% endif %}<a class="btn btn-outline-primary" href="{{ url_for('main.woocommerce') }}">WooCommerce connection</a>{% if current_user.is_admin %}<a class="btn btn-outline-primary" href="{{ url_for('tasks.index') }}">Scheduled Tasks</a>{% endif %}<a class="btn btn-outline-primary" href="{{ url_for('main.initial_settings') }}">Existing application setup</a></div>
-
+<nav class="page-actions" aria-label="Application settings">
+  {% if current_user.is_admin %}
+    <a class="btn btn-primary" href="{{ url_for('inventory.costing_settings', _anchor='production-files') }}">Mac production folder</a>
+    <a class="btn btn-outline-primary" href="{{ url_for('inventory.costing_settings') }}">Production &amp; Costing</a>
+    <a class="btn btn-outline-primary" href="{{ url_for('commerce.settings') }}">Shopify connections</a>
+    <a class="btn btn-outline-primary" href="{{ url_for('tasks.index') }}">Scheduled Tasks</a>
+  {% endif %}
+  <a class="btn btn-outline-primary" href="{{ url_for('main.initial_settings') }}">Application setup</a>
+</nav>
+<h2 class="ui-section-title">Read-only Docker configuration</h2>
+<p class="field-helper">Change environment values and mounts in Unraid, then recreate or restart the container. Secrets appear only as Configured or Missing.</p>
 <section class="settings-summary-grid" aria-label="Configuration overview">
   <article><span>Database</span><strong>{{ 'Available' if workspace.application.database_available else 'Unavailable' }}</strong><small>Migration {{ workspace.application.migration_head }}</small></article>
   <article><span>SQLite integrity</span><strong>{{ 'Passed' if workspace.application.integrity_ok else 'Action required' }}</strong><small>Read-only quick check</small></article>
@@ -79,4 +82,9 @@
 <h2 class="ui-section-title">Effective configuration</h2>
 <p class="field-helper">Supported settings for this running container, not every process variable. Optional integrations may be absent without stopping the core dashboard. Container and application settings remain distinct.</p>
 {% for group in configuration_groups %}{% set change_locations = group.rows|map(attribute='where')|unique|list %}<details class="ui-guidance"{% if group.rows|selectattr('status','equalto','Missing')|list %} open{% endif %}><summary>{{ group.label }} — effective configuration</summary><section class="table-panel settings-inventory-panel" aria-labelledby="settings-group-{{ loop.index }}"><header class="table-panel-header"><h2 id="settings-group-{{ loop.index }}">{{ group.label }}</h2></header><div class="table-responsive"><table class="table align-middle"><thead><tr><th scope="col">Setting</th><th scope="col">Effective Value</th><th scope="col">Source</th><th scope="col">Status</th>{% if change_locations|length > 1 %}<th scope="col">Where to Change</th>{% endif %}</tr></thead><tbody>{% for item in group.rows %}<tr><th scope="row">{{ item.label }}</th><td>{{ item.value }}</td><td>{{ item.source }}</td><td><span class="status-badge {{ 'status-failed' if item.status == 'Missing' else '' }}">{{ item.status }}</span></td>{% if change_locations|length > 1 %}<td>{{ item.where }}</td>{% endif %}</tr>{% endfor %}</tbody></table></div>{% if change_locations|length == 1 %}<p class="workspace-card-body field-helper"><strong>Where to change:</strong> {{ change_locations[0] }}</p>{% endif %}</section></details>{% endfor %}
+{% if workspace.woocommerce.store_url_configured or workspace.woocommerce.consumer_key_configured or workspace.woocommerce.consumer_secret_configured %}
+<details class="ui-guidance"><summary>Legacy integrations</summary>
+  <a href="{{ url_for('main.woocommerce') }}">WooCommerce connection</a>
+</details>
+{% endif %}
 {% endblock %}
