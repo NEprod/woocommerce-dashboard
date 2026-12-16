@@ -489,15 +489,13 @@ def scan_single_variable(
     # Handle image processing and build final image URLs
     image_attrs = merged.get("image_attributes", [])
 
-    # Attribute map defines the style/image subfolder structure
-    attr_map = merged.get("attributes", {})
     all_rows = []
 
     folder_name = os.path.basename(base_folder)
 
     parent_title = merged.get("title") or folder_name
 
-    # image fallback if no images in parent folder adds images from style to parent
+    # A reserved Parent directory always takes precedence over variation imagery.
     parent_directory = find_reserved_directory(base_folder)
     if parent_directory is not None:
         parent_folder = str(parent_directory)
@@ -506,14 +504,7 @@ def scan_single_variable(
             level="INFO",
         )
         parent_image_names = source_images(parent_folder, log=log, deterministic=True)
-    else:
-        fallback_style = attr_map[image_attrs[0]][0]
-        parent_folder = os.path.join(base_folder, fallback_style)
-        log(f"🖼️ Using '{fallback_style}' for parent images", level="WARN")
-        parent_image_names = source_images(parent_folder, log=log, deterministic=True)
-
-    parent_image_urls = source_references(parent_image_names, parent_folder, base_folder)
-    all_rows.append(build_variable_parent(merged, parent_image_urls))
+        parent_image_urls = source_references(parent_image_names, parent_folder, base_folder)
 
     # Generate all variation rows
     variations = build_variations(merged)
@@ -574,6 +565,16 @@ def scan_single_variable(
         resolved_variations.append(
             {"attributes": v_attrs, "sku": v_sku, "images_used": style_images}
         )
+
+    if parent_directory is None:
+        # Reuse exactly the first generated gallery, including nested images.
+        # Registration needs the relative paths because there is no Parent
+        # directory in which it could resolve bare filenames.
+        parent_image_urls = resolved_variations[0]["images_used"] if resolved_variations else []
+        parent_image_names = parent_image_urls
+        if parent_image_urls:
+            log("🖼️ Using the first variation for parent images", level="INFO")
+    all_rows.insert(0, build_variable_parent(merged, parent_image_urls))
 
     # Save .scanned data with variation count
     if not preserve_existing_marker or not (

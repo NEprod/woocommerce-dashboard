@@ -403,3 +403,37 @@ def test_reserved_parent_name_cannot_be_an_image_attribute_directory(
         scan_collection(
             str(collection), URL_PREFIX, str(output), log=lambda *_a, **_k: None
         )
+
+
+def test_no_parent_reuses_first_variation_gallery_and_pending_identity(tmp_path):
+    collection = tmp_path / "Prints"
+    metadata = {
+        "collection_type": "Single Variable",
+        "sku_prefix": "PR-",
+        "price": "19.00",
+        "attributes": {"Style": ["Zebra", "Apple"], "Size": ["Small", "Large"]},
+        "image_attributes": ["Style", "Size"],
+        "live": False,
+    }
+    for style in metadata["attributes"]["Style"]:
+        _image(collection / style / "common.png")
+        for size in metadata["attributes"]["Size"]:
+            _image(collection / style / size / "detail.png")
+    (collection / "product_info.json").write_text(json.dumps(metadata))
+    folders = {p for p in tmp_path.rglob("*") if p.is_dir()}
+    options = dict(log=lambda *_a, **_k: None, defer_markers=True)
+    rows = scan_collection(str(collection), URL_PREFIX, str(tmp_path), operation_id="initial", **options)
+    expected = ["Zebra/common.png", "Zebra/Small/detail.png"]
+    assert rows[0]["Images"].split(", ") == expected
+    assert rows[0]["Images"] == rows[1]["Images"]
+    assert rows[2]["Images"] != rows[0]["Images"]
+    pending = collection / ".scanned.pending"
+    original = json.loads(pending.read_text())
+    assert original["marker"]["images_used"] == expected
+    # Previously failed Intake registrations have a basename-only parent marker.
+    original["marker"]["images_used"] = ["common.png"]
+    pending.write_text(json.dumps(original))
+    retry = scan_collection(str(collection), URL_PREFIX, str(tmp_path), operation_id="retry", **options)
+    assert [r["SKU"] for r in retry] == [r["SKU"] for r in rows]
+    assert json.loads(pending.read_text())["marker"]["images_used"] == expected
+    assert {p for p in tmp_path.rglob("*") if p.is_dir()} == folders

@@ -2,7 +2,7 @@
 {% if proposal %}
 <section class="workspace-panel"><h2>Current → proposed</h2><p><code>{{ proposal.source }}</code> → <code>{{ proposal.destination if proposal.stage == 'handoff' else proposal.result }}</code></p>
 {% if proposal.stage == 'handoff' and proposal.metadata.document.collection_type == 'Single Variable' and not proposal.metadata.analysis.parent_folders %}
-<p class="alert alert-warning" role="alert">No Parent folder detected. Registration can fail after the move if the scanner uses a variation image for the parent. Review the parent images before accepting.</p>
+<p class="field-helper">No Parent folder detected. The parent will use the first variation’s images in their current folders.</p>
 {% endif %}
 {% if proposal.products %}<ul>{% for product in proposal.products %}<li>{{ product.folder }} · {{ product.sku }} · {{ product.allocation }}</li>{% endfor %}</ul>{% endif %}
 {% if proposal.stage == 'folders' %}{% for write in proposal.writes %}<p>Save SKU prefix in <code>{{ write.path }}</code>:</p><pre class="intake-direct-json">{{ write.text }}</pre>{% endfor %}{% endif %}

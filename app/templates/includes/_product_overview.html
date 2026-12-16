@@ -13,7 +13,7 @@
         <div><dt>Last successful verification</dt><dd>{{ local_time(shopify.verified_at) if shopify.verified_at else 'Not yet verified' }}</dd></div>
       </dl>
     </div>
-    {% if workspace.primary_preview and workspace.primary_preview.variation_fallback %}<p class="field-helper">Parent preview uses a variation image.</p>{% endif %}
+    {% if workspace.primary_preview and workspace.primary_preview.variation_fallback %}<p class="field-helper">Parent fallback from variation · preview only.</p>{% endif %}
     {% if publisher_authority %}<p class="operator-eligibility"><strong>Automatic publishing:</strong> {{ publisher_authority.explanation }}</p>{% endif %}
     {% if shopify.state == 'recovery_required' %}<div class="operator-warning" role="status"><h2>Shopify recovery required</h2><p>A previous operation could not be fully verified. Reconcile its retained evidence before another write; do not create a second product.</p>{% if current_user.is_admin and shopify.identity_url %}<a class="btn btn-primary" href="{{ shopify.identity_url }}">Resolve Shopify Recovery</a>{% endif %}</div>{% endif %}
     {% for issue in collection_issue_links %}<div class="operator-warning"><h2>Collection needs attention — {{ issue.label }}</h2><p>Shopify has not verified this required mapping. Inspect and reconcile it before publishing.</p>{% if current_user.is_admin %}<a class="btn btn-outline-primary" href="{{ issue.url }}">View Collection Issue</a>{% endif %}</div>{% endfor %}

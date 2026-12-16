@@ -117,6 +117,9 @@ def test_complete_real_file_workflow_and_registration(workspace, kind, monkeypat
         with app.app_context(): preview = intake.plan('handoff', 'Dogs')
         assert preview['ready'], preview['issues']
         assert len(preview['products']) == (1 if kind == 'Single Variable' else 2)
+        if kind == 'Single Variable':
+            review = client.get('/image-preparation/stage/handoff', query_string={'path': 'Dogs'})
+            assert 'first variation’s images' in review.text
         operation = accept(client, 'handoff', preview)
         assert not source.exists()
         assert (catalogue / 'Dogs' / 'product_info.json').exists()
@@ -130,6 +133,13 @@ def test_complete_real_file_workflow_and_registration(workspace, kind, monkeypat
             assert len(products) == (1 if kind == 'Single Variable' else 2)
             assert {p.sku for p in products} == ({'DOG-0001'} if kind == 'Single Variable' else {'DOG-0001', 'DOG-0002'})
             assert all(db.session.get(ShopifyPublishJob, p.id).scan_operation_id == scan_id for p in products)
+            if kind == 'Single Variable':
+                installed = catalogue / 'Dogs'
+                expected = ['Hound/dog_hound_01.png', 'Hound/dog_hound_02.png']
+                assert [image.url for image in products[0].images] == expected
+                assert json.loads((installed / '.scanned').read_text())['images_used'] == expected
+                assert {p.name for p in installed.rglob('*') if p.is_dir()} == {'Hound', 'Beagle'}
+                assert sorted(p.stat().st_ino for p in installed.rglob('*.png')) == inodes
             before_ids = {p.id for p in products}
             assert intake.recover(operation) == scan_id
             assert {p.id for p in Product.query.all()} == before_ids
