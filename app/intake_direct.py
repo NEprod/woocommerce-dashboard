@@ -88,7 +88,7 @@ def snapshot(path, *, private=None):
             if private and rel == private:
                 continue
             info = entry.lstat()
-            if entry.name.startswith(('.tlc-intake-txn-', '.tlc-rename-')) and not stat.S_ISLNK(info.st_mode):
+            if entry.name.startswith(('.tlc-intake-txn-', '.tlc-rename-', '_TLC-rename-')) and not stat.S_ISLNK(info.st_mode):
                 issues.append({'state': 'warning', 'message': 'Retained old/temporary work is excluded and not modified: ' + rel})
                 continue
             if len(directories) + len(files) >= images.MAX_PREVIEW_FILES:
@@ -491,13 +491,26 @@ def _apply_handoff(operation_id, transaction):
                 if exc.errno != errno.EXDEV: raise
                 transaction['cross_filesystem'] = True
                 _persist(operation_id, transaction)
-                private = catalogue['root'] / '.woocommerce-dashboard-staging'
-                if private.exists() and (private.is_symlink() or not private.is_dir()): raise ValueError('Unsafe transfer workspace')
-                private.mkdir(mode=0o700, exist_ok=True)
+                # The scanner excludes underscore-prefixed roots. Rename the
+                # transfer itself into place, leaving no parent directory behind.
                 transfer_id = transaction.get('transfer_owner', operation_id)
-                stage = private / ('intake-' + transfer_id)
-                if stage.exists() and (stage.is_symlink() or not stage.is_dir()): raise ValueError('Unsafe transfer workspace')
-                stage.mkdir(mode=0o700, exist_ok=True)
+                stage = catalogue['root'] / ('_TLC-transfer-' + transfer_id)
+                if 'transfer_owner' in transaction:
+                    # Resume a pre-upgrade operation only in its existing directory.
+                    legacy = catalogue['root'] / '.woocommerce-dashboard-staging'
+                    if legacy.is_symlink():
+                        raise ValueError('Unsafe transfer workspace')
+                    previous = legacy / ('intake-' + transfer_id)
+                    if os.path.lexists(previous):
+                        if os.path.lexists(stage):
+                            raise ValueError('Ambiguous transfer workspace')
+                        stage = previous
+                if stage.is_symlink() or (stage.exists() and not stage.is_dir()):
+                    raise ValueError('Unsafe transfer workspace')
+                if not stage.exists():
+                    stage.mkdir(mode=0o700)
+                elif 'transfer_owner' not in transaction:
+                    raise ValueError('Transfer workspace already exists')
                 _mkdirs(stage, [r['path'] for r in approved['tree']['directories']])
                 for index, row in enumerate(approved['tree']['files']):
                     original = _safe_parent(source, row['path'])
@@ -518,6 +531,9 @@ def _apply_handoff(operation_id, transaction):
                     if not _matches(temporary, row): raise ValueError('Transfer bytes differ from accepted original')
                     _move(temporary, target)
                 for row in approved['tree']['directories']: os.chmod(_safe_parent(stage, row['path']), row['mode'])
+                expected_paths = {r['path'] for kind in ('files', 'directories') for r in approved['tree'][kind]}
+                if {p.relative_to(stage).as_posix() for p in stage.rglob('*')} != expected_paths:
+                    raise ValueError('Unexpected transfer contents require inspection')
                 _verify_installed(stage, approved)
                 if snapshot(source) != approved['tree']: raise ValueError('Source changed during transfer; originals retained')
                 os.chmod(stage, approved['tree']['root_mode'])

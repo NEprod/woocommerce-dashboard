@@ -13,6 +13,11 @@ try {
     page.on('pageerror',e=>errors.push(e.message));
     const source='Dogs '+name;
     async function open(stage) { await page.goto(`http://127.0.0.1:7518/image-preparation/stage/${stage}?path=${encodeURIComponent(source)}`); }
+    async function advance(stage) {
+      await page.getByRole('link',{name:/^Next ·/}).click();
+      await page.locator('[data-intake-direct][data-stage="'+stage+'"]').waitFor();
+      assert.equal(new URL(page.url()).searchParams.get('path'),source);
+    }
     async function accept() {
       await page.locator('[data-intake-accept] button:not([disabled])').waitFor();
       await page.locator('[data-intake-accept] button').click();
@@ -37,15 +42,15 @@ try {
     await open('group');
     await page.screenshot({path:`/tmp/tlc-intake-${name.toLowerCase()}-group.png`,fullPage:true});
     await accept();
-    await open('folders');
+    await advance('folders');
     await page.getByRole('textbox',{name:'Folder name prefix',exact:true}).fill('TLC ');
     await page.locator('[data-intake-preview]').getByText(/TLC hound/).first().waitFor();
     await accept();
-    await open('rename');
+    await advance('rename');
     await page.getByRole('textbox',{name:'Filename prefix',exact:true}).fill(prefix);
     await page.locator('[data-intake-preview]').getByText(/tlc_hound_01\.png/).first().waitFor();
     await accept();
-    await open('metadata');
+    await advance('metadata');
     await page.locator('#prepared-sku-prefix').fill(prefix);
     await page.locator('#prepared-collection-type').selectOption('Simple');
     await page.locator('#prepared-price').fill('3.50');
@@ -54,7 +59,7 @@ try {
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
     await page.screenshot({path:`/tmp/tlc-intake-${name.toLowerCase()}-json.png`,fullPage:true});
     await accept();
-    await open('handoff');
+    await advance('handoff');
     await page.locator('[data-intake-accept] button').click();
     await page.waitForURL('**/image-preparation/result/**');
     await page.getByRole('link',{name:'succeeded',exact:true}).waitFor({timeout:30000});

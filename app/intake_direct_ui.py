@@ -70,7 +70,10 @@ def confirm(stage):
         value = service.accept(stage, request.form.get('path', ''), options(stage), request.form.get('digest', ''))
         if stage == 'handoff':
             return redirect(url_for('main.image_preparation_direct_result', operation_id=value))
-        return render_template('image_preparation/preparation_result.html', result=value, stages=service.STAGES)
+        sequence = list(service.STAGES)
+        next_stage = sequence[sequence.index(stage) + 1] if value['status'] == 'succeeded' else stage
+        return render_template('image_preparation/preparation_result.html', result=value,
+                               stages=service.STAGES, next_stage=next_stage)
     except Exception as exc:
         from app.intake_grouping import IntakeOperationActive
         from app.utils.operation_control import CatalogueOperationActive

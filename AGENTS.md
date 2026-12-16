@@ -43,3 +43,38 @@ guidance where they disagree; behaviour and safety contracts remain unchanged.
   campaign/role. Reuse unchanged images on later saves/runs; never replace files
   already used by a theme. Upload-on-save is opt-in and cannot write active hero
   metafields or theme files. Reconcile uncertain creation before any retry.
+
+## New pages and sections · 16 December 2026
+
+Apply these rules to additions inside existing pages as well as new routes.
+Use the screen rules in `app/static/assets/css/custom.css` and inspect the
+corresponding template before adding styles.
+
+- Use the available content width inside the shell gutters. Align warnings,
+  forms and panels to the same edges. Limit paragraph line length separately.
+  Pair related fields when space allows and stack them on narrow screens.
+  See `inventory/workflow.html` for Move Stock and its scanner controls.
+- Use `page-header` or `page-heading` for the page title. Use `ui-section-title`
+  for standalone sections. White panels use forest headings with a small gold
+  rule. Keep semantic fieldset legends inside the card with clear space below.
+  Use `table-panel-header` for full-width table headings. Reserve compact
+  pills for navigation, filters and short labelled states.
+- Follow `dashboard.html` for wide layouts with a main work area and supporting
+  information alongside it. Stack in reading order on smaller screens. Use
+  existing spacing tokens and 44px controls. Group Operations shortcuts by
+  task and keep the current destination clear when navigation wraps.
+- Follow `system_tasks.html` and `operations.html` for compact rows, aligned
+  times, visible actions and readable errors. Highlight real changes and
+  nonzero exceptions using existing tokens, retaining text for every state.
+  Wrap long comparison tables in `table-responsive` so they scroll horizontally
+  inside the panel. Check the first and last columns, fixed mobile navigation,
+  keyboard access and document overflow at phone and wide desktop widths.
+
+## Catalogue Intake
+
+On success, link to the next tool in `STAGES` with the resulting folder path.
+Keep explicit acceptance at each step. On failure or partial completion,
+show the error and a review link for the current tool. Never auto-run a move.
+Do not create hidden folders or persistent staging parents in Intake or the
+catalogue. Keep cross-filesystem transfers verifiable and resumable. Preserve
+originals and existing recovery data until the installed copy is verified.

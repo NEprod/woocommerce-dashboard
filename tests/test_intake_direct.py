@@ -181,6 +181,7 @@ def test_failure_reports_completed_and_untouched_files_without_global_block(work
     with patch.object(files, 'rename', fail_second):
         response = accept(client, 'group', preview)
     body = response.get_data(as_text=True)
+    assert 'Review · Group images' in body and 'Next ·' not in body
     assert '1 changes completed' in body and 'hound2.png' in body and 'stopped' in body
     assert (root / 'Dogs' / 'hound' / 'hound1.png').exists()
     assert (root / 'Dogs' / 'hound2.png').read_bytes() == original
@@ -264,6 +265,8 @@ def test_directory_cycles_case_only_and_original_bytes(workspace):
         preview = intake.plan('folders', 'Dogs', {'root_name': 'dogs', 'renames': {'Hound': 'Beagle', 'Beagle': 'Hound'}})
     response = accept(client, 'folders', preview)
     assert 'Changes applied' in response.get_data(as_text=True)
+    assert '/stage/rename?path=dogs">Next · Rename images' in response.text
+    assert not list(root.rglob('_TLC-rename-*'))
     assert 'dogs' in os.listdir(root) and 'Dogs' not in os.listdir(root)
     assert (root / 'dogs' / 'Beagle' / 'one.png').read_bytes() == before['one.png']
     assert (root / 'dogs' / 'Hound' / 'two.png').read_bytes() == before['two.png']
@@ -441,7 +444,8 @@ def test_cross_filesystem_transfer_and_no_duplicate_source(workspace, monkeypatc
     wait_scan(app, scan_id)
     assert (catalogue / 'Dogs' / 'Card' / 'one.png').read_bytes() == original
     assert not (root / 'Dogs').exists()
-    assert not list((catalogue / '.woocommerce-dashboard-staging').iterdir())
+    assert not (catalogue / '.woocommerce-dashboard-staging').exists()
+    assert not list(catalogue.glob('_TLC-transfer-*'))
     assert (catalogue / 'Dogs').stat().st_mode & 0o777 == 0o750
     assert (catalogue / 'Dogs' / 'Card').stat().st_mode & 0o777 == 0o751
     assert (catalogue / 'Dogs' / 'Card' / 'one.png').stat().st_mode & 0o777 == 0o640
@@ -468,13 +472,15 @@ def test_cross_filesystem_interruption_can_resume_explicitly(workspace, monkeypa
         nonlocal interrupted
         if source == root / 'Dogs' and target == catalogue / 'Dogs': raise OSError(errno.EXDEV, 'Different devices')
         move(source, target)
-        if '.woocommerce-dashboard-staging' in str(target) and target.name == 'one.png' and not interrupted:
+        if '_TLC-transfer-' in str(target) and target.name == 'one.png' and not interrupted:
             interrupted = True
             raise OSError('Injected interruption after first acknowledged file')
     monkeypatch.setattr(intake, '_move', cross)
     with app.app_context(): preview = intake.plan('handoff', 'Dogs')
     operation = accept(client, 'handoff', preview)
     assert (root / 'Dogs').exists() and not (catalogue / 'Dogs').exists()
+    assert (catalogue / ('_TLC-transfer-' + operation)).is_dir()
+    assert not (catalogue / '.woocommerce-dashboard-staging').exists()
     with app.app_context():
         old = db.session.get(CatalogueOperation, operation)
         original_scope = old.scope

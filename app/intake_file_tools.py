@@ -118,7 +118,7 @@ def _rename_folders(base, approved, changed, temporary):
         if key is None:
             raise ValueError('Folder destinations are occupied; no existing data was overwritten')
         source = actual[key]
-        temp = source.with_name('.tlc-rename-' + uuid.uuid4().hex)
+        temp = source.with_name('_TLC-rename-' + uuid.uuid4().hex)
         rename(source, temp, root=base)
         temporary[temp] = source
         relocate(source, temp)
@@ -157,7 +157,7 @@ def apply(approved, options, submitted_digest):
             if approved['result'] != approved['source']:
                 target = plans._safe_parent(root, approved['result'])
                 if base.name.casefold() == target.name.casefold():
-                    temp = base.with_name('.tlc-rename-' + uuid.uuid4().hex)
+                    temp = base.with_name('_TLC-rename-' + uuid.uuid4().hex)
                     rename(base, temp, root=root); temporary[temp] = base
                     base = temp
                 rename(base, target, root=root)

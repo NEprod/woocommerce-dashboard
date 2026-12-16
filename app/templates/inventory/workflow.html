@@ -54,7 +54,7 @@
   </section>{% elif original %}<p>Reverse <a href="{{ url_for('inventory.transaction',transaction_id=original.id) }}">{{ steps[original.kind] }} · {{ original.item.name }}</a>. This creates a new record to undo the stock movements. The original stays in history.</p>{% endif %}
   {% set requires_scan = kind == 'receive' or (kind == 'move' and values.get('source') == 'unassigned') %}
   {% set keep_unassigned = kind == 'receive' and values.get('unassigned') == 'yes' %}
-  <form method="post" class="workshop-form workshop-section-heading"
+  <form method="post" class="workshop-form workshop-section-heading stock-entry"
         {% if kind in ['receive','move'] %} data-verified-stock="{{ kind }}" data-stock-unit="{{ row.unit }}" data-location-check="{{ url_for('inventory.scan_location',kind=kind) }}"{% endif %}>
     {{ csrf() }}<input type="hidden" name="request_id" value="{{ nonce }}">
     {% if row %}<input type="hidden" name="item_id" value="{{ row.id }}">{% else %}<input type="hidden" name="original" value="{{ original.id }}">{% endif %}
@@ -66,9 +66,11 @@
       {% if kind in ['receive','opening'] %}{{ field('Total purchase cost (GBP, optional)','cost',values,'decimal') }}<p class="field-helper">If left blank, the configured purchase pack price is used where available.</p>{% endif %}
       {% if kind == 'use' %}{{ select_location('Source location','source',row.unit,counts,true) }}
       {% elif kind == 'move' %}
-        {{ select_location('Source location','source',row.unit,counts,true,true) }}
+        <div class="stock-locations">
+        <div>{{ select_location('Source location','source',row.unit,counts,true,true) }}</div>
         <div data-normal-move-destination {% if requires_scan %}hidden{% endif %}>{{ select_location('Destination location','destination',row.unit,counts,false,true,requires_scan) }}</div>
         {{ scanned_destination(not requires_scan) }}
+        </div>
       {% elif kind != 'receive' %}
         {{ select_location('Count location' if kind == 'count' else 'Destination location','destination',row.unit,counts,kind == 'count') }}
       {% endif %}
