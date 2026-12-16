@@ -64,7 +64,7 @@ if(host){
     for(const line of draft.materials)addMaterial(line);
     if(!draft.materials.length)addMaterial();
     const add=make('button','Add Material');add.type='button';add.className='btn btn-outline-primary';add.onclick=()=>{if(materials.children.length<30)addMaterial();};form.append(add,error);
-    const footer=make('div');footer.className='modal-actions';const apply=make('button','Apply Component');apply.className='btn btn-primary';apply.type='submit';const cancel=make('button','Cancel');cancel.className='btn btn-ghost';cancel.type='button';cancel.onclick=()=>dialog.close();footer.append(apply,cancel);form.append(footer);
+    const footer=make('div');footer.className='modal-actions workshop-actions';const apply=make('button','Apply Component');apply.className='btn btn-primary';apply.type='submit';const cancel=make('button','Cancel');cancel.className='btn btn-ghost';cancel.type='button';cancel.onclick=()=>dialog.close();footer.append(apply,cancel);form.append(footer);
     form.onsubmit=event=>{
       event.preventDefault();error.textContent='';
       const next={name:form.elements.name.value.trim(),code:form.elements.code.value.trim().toUpperCase(),yield_qty:form.elements.yield_qty.value.trim(),materials:[]};

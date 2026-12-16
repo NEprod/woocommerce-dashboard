@@ -45,7 +45,7 @@ style the navigation shell, approved Production landing or inventory image lists
 other summaries stay white. It is not a stock-health or success status.
 
 Completion patterns in that same stylesheet: `ui-section-title` for restrained
-forest/gold section hierarchy, `ui-key-facts` for existing key/value facts,
+plain bold Production headings without decorative rules, `ui-key-facts` for existing key/value facts,
 `ui-more-filters` for secondary GET filters, `ui-guidance` for optional native
 details, and `ui-taxonomy-image` for square contained existing collection artwork.
 Selected filter links use `aria-current` and a gold outline; actual nonzero low/

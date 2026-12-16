@@ -231,7 +231,8 @@
       select.addEventListener('change',()=>this.selectPackage(select.value==='__inherit__'?undefined:select.value));
       this.refreshChoices=async()=>{const response=await api('/packaging/choices');this.packages=response.packages || [];choices(this.packages);};
       this.refreshChoices().catch(()=>{state();this.assignmentStatus.textContent+=' · Package list unavailable; saved identity retained.';});
-      details.append(button('+ Add new package',()=>inlinePackage(async()=>{await this.refreshChoices();this.queueRecommendation?.();}).catch(e=>{this.assignmentStatus.textContent=e.message;})));
+      const packageActions=element('div',null,'action-row');
+      packageActions.append(button('+ Add new package',()=>inlinePackage(async()=>{await this.refreshChoices();this.queueRecommendation?.();}).catch(e=>{this.assignmentStatus.textContent=e.message;})));
       let comparison=0,timer;const result=element('div');
       const recalculate=button('Recalculate recommendation',async()=>{
         const generation=++comparison;try{
@@ -243,7 +244,9 @@
           (answer.alternatives || []).forEach(p=>result.append(button('Use alternative: '+p.name,()=>{if(generation===comparison)this.selectPackage(p.package_id); })));
         }catch(error){if(generation===comparison)result.textContent=error.message;}
         finally{recalculate.disabled=false;if(generation!==comparison)this.queueRecommendation();}
-      });details.append(recalculate,result);
+      });
+      packageActions.append(recalculate);
+      details.append(packageActions,result);
       this.queueRecommendation=()=>{comparison++;this.currentRecommendation=null;clearTimeout(timer);timer=setTimeout(()=>{if(!recalculate.disabled && details.isConnected)recalculate.click();},400);};
       details.append(element('p','Manual choice is allowed with an unverified fit. Linked selections use signed Product Review & Sync; Shopify acceptance is not independent readback. Clearing locally does not clear Shopify.','field-helper'));
       // Populate calls refreshFallback after all surrounding controls exist.

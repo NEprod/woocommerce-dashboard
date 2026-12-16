@@ -5,8 +5,10 @@
 <section class="page-heading"><p class="eyebrow">Settings · integrations</p><h1>Connections</h1><p>Existing connection tests are explicit and read-only. Opening this page makes no Shopify request.</p><a class="btn btn-outline-primary" href="{{ url_for('commerce.discovery') }}">Inspect Shopify catalogue</a></section>
 <section class="editor-workspace-section table-panel">
   <header class="table-panel-header"><h2>Related integration workflows</h2></header>
-  <a class="btn btn-outline-primary" href="{{ url_for('commerce.drafts') }}">Review one Simple Shopify draft</a>
-  <a class="btn btn-outline-primary" href="{{ url_for('tasks.index') }}">Scheduled Tasks</a>
+  <div class="action-row">
+    <a class="btn btn-outline-primary" href="{{ url_for('commerce.drafts') }}">Review one Simple Shopify draft</a>
+    <a class="btn btn-outline-primary" href="{{ url_for('tasks.index') }}">Scheduled Tasks</a>
+  </div>
   <p>Shopify is the intended commerce integration. Existing legacy settings and mappings are retained for rollback; no automatic platform migration occurs.</p>
 </section>
 <section class="editor-workspace-section table-panel">

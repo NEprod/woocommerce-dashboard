@@ -1545,8 +1545,7 @@ a.metric-card:hover, a.products-stat-card:hover, a.dashboard-stat-card:hover { b
   .ui-consistent .inline-filter { flex-wrap: wrap; }
   .ui-consistent :is(.app-card, .workspace-panel, .table-panel, .workspace-card) { border-radius: var(--radius-card-large); }
   .ui-consistent .table-panel { margin-bottom: var(--space-6); }
-  .ui-consistent .table-panel-header { border-bottom: 2px solid var(--color-brand-gold); }
-  .ui-consistent .table-panel-header :is(h2, h3) { margin: 0; font-size: 19px; line-height: 1.35; }
+  .ui-consistent .table-panel-header :is(h2, h3) { margin: 0; font-size: 1.25rem; font-weight: 700; line-height: 1.2; }
   .ui-consistent .table thead th { background: var(--color-surface-secondary); color: var(--color-brand-muted); }
   .ui-consistent :is(.app-card, .workspace-panel) > h2 { margin-bottom: var(--space-4); }
   .ui-consistent :is(.operator-help, .ui-guidance) { margin-block: var(--space-4); border: var(--border-default); border-radius: var(--radius-card-small); background: var(--color-surface-primary); }
@@ -1562,11 +1561,23 @@ a.metric-card:hover, a.products-stat-card:hover, a.dashboard-stat-card:hover { b
   .ui-consistent a.dashboard-stat-card:focus-visible { outline: 0; box-shadow: var(--focus-ring); }
   .ui-consistent .collection-summary-grid .dashboard-stat-card { min-width: 0; }
   .ui-consistent .orders-overview .table-panel { margin-top: var(--space-5); }
-  .ui-consistent .intake-task-card { border-top: 3px solid var(--color-brand-gold); }
+  .ui-consistent .intake-readiness h2 { font-size: 1.25rem; line-height: 1.2; font-weight: 700; }
   .ui-consistent .intake-task-card > .dashboard-stat-icon { margin-bottom: var(--space-4); }
+  dialog > h2, dialog > form > h2,
+  .ui-consistent .workshop-recipe > legend,
+  .ui-consistent :is(.workspace-card-body, .empty-state, .page-heading.compact) > h2,
   .ui-consistent .ui-section-title,
   .ui-consistent :is(.workshop-panel, .workspace-panel, .app-card) > :is(h2, legend),
-  .ui-consistent :is(.dashboard-card-heading, .workspace-panel > .panel-heading) h2 { border-left: 3px solid var(--color-brand-gold); padding-left: var(--space-4); margin-block: var(--space-5) var(--space-4); color: var(--color-brand-forest); font-size: 19px; font-weight: 700; line-height: 1.4; }
+  .ui-consistent :is(.dashboard-card-heading, .workspace-panel > .panel-heading) h2 {
+    margin-block: var(--space-5) var(--space-4);
+    padding-inline: 0;
+    color: inherit;
+    font-size: 1.25rem;
+    font-weight: 700;
+    line-height: 1.2;
+  }
+  dialog > h2, dialog > form > h2,
+  .ui-consistent :is(.workspace-card-body, .empty-state, .page-heading.compact) > h2 { margin-top: 0; color: var(--color-brand-text); }
   .ui-consistent .ui-section-nav { justify-content: flex-start; }
   .ui-consistent .ui-more-filters { grid-column: 1 / -1; min-width: 0; }
   .ui-consistent .ui-more-filters > summary { min-height: var(--control-height); padding-block: var(--space-3); cursor: pointer; font-weight: 650; color: var(--color-text-inverse); }
@@ -1600,13 +1611,12 @@ a.metric-card:hover, a.products-stat-card:hover, a.dashboard-stat-card:hover { b
   .ui-consistent .ui-secondary-actions { margin-bottom: var(--space-6); padding-bottom: var(--space-5); border-bottom: var(--border-default); }
   .ui-consistent .workshop-form:not(.stock-entry) label:has(> select[name="source"]) { padding: var(--space-4); border: var(--border-default); border-radius: var(--radius-card-small); background: var(--color-surface-secondary); }
   .ui-consistent .workshop-form { max-width: none; min-width: 0; grid-template-columns: minmax(0, 1fr); }
-  .ui-consistent .workshop-panel > legend {
+  .ui-consistent :is(.workshop-panel, .workshop-recipe) > legend {
     float: left;
     width: 100%;
-    padding-inline-end: 0;
     margin-top: 0;
   }
-  .ui-consistent .workshop-panel > legend + * { clear: both; }
+  .ui-consistent :is(.workshop-panel, .workshop-recipe) > legend + * { clear: both; }
   .ui-consistent :is(.workshop-panel, .workspace-panel, .app-card) > h2:first-child { margin-top: 0; }
   .ui-consistent :is(.dashboard-card-heading, .workspace-panel > .panel-heading) h2 { margin-block: 0; }
   .ui-consistent .stock-entry > .alert { margin: 0; }
@@ -1667,6 +1677,20 @@ a.metric-card:hover, a.products-stat-card:hover, a.dashboard-stat-card:hover { b
   .metadata-editor-main .dimensions-grid > * { min-width: 0; }
 }
 
+/* The tablet rail has icons for groups only. Reveal child links with their
+   labels together, without resizing the work area. */
+@media screen and (min-width: 768px) and (max-width: 1199.98px) {
+  .app-sidebar:not(:hover, :focus-within) .sidebar-group-children { display: none; }
+  .app-frame:not(.is-sidebar-collapsed) .app-sidebar:is(:hover, :focus-within) {
+    width: var(--sidebar-width);
+    box-shadow: var(--shadow-card);
+  }
+  .app-sidebar:is(:hover, :focus-within) .sidebar-link { justify-content: flex-start; padding-inline: var(--space-4); }
+  .app-frame:not(.is-sidebar-collapsed) .app-sidebar:is(:hover, :focus-within) .sidebar-label {
+    position: static; width: auto; height: auto; clip: auto; white-space: normal;
+  }
+}
+
 /* Keep the workspace fluid and allow the table viewport to own sideways scrolling. */
 @media screen {
   .app-main { min-width: 0; }
@@ -1676,15 +1700,88 @@ a.metric-card:hover, a.products-stat-card:hover, a.dashboard-stat-card:hover { b
   .sidebar-navigation .sidebar-link { margin-bottom: var(--space-1); white-space: normal; }
   .sidebar-navigation .sidebar-group-children { margin-top: var(--space-1); }
   .sidebar-navigation .sidebar-child.is-active { box-shadow: inset 3px 0 var(--color-brand-gold); }
-  .ui-consistent .workshop-nav { gap: var(--space-2); margin-bottom: var(--space-5); }
-  .ui-consistent .workshop-nav .btn { border-radius: var(--radius-pill); }
-  .ui-consistent .dashboard-overview { display: grid; gap: var(--space-5); margin-bottom: var(--space-5); }
-  .dashboard-overview > * { min-width: 0; margin-bottom: 0; }
-  .dashboard-context .panel-heading { flex-wrap: wrap; margin-bottom: var(--space-4); }
-  .dashboard-context .workspace-panel:last-child, .dashboard-overview .orders-overview > :last-child { margin-bottom: 0; }
-  .dashboard-overview .dashboard-stat-card { min-width: 0; padding: var(--space-4); gap: var(--space-3); min-height: 88px; }
-  .dashboard-overview .dashboard-stat-icon { flex: none; width: 36px; height: 36px; }
-  .dashboard-overview .dashboard-card-heading { flex-wrap: wrap; gap: var(--space-3); }
+  [data-file-content] > :is(.btn, .form-control, .workshop-form) { margin-bottom: var(--space-4); }
+  .app-content .action-row, .relationship-selection-toolbar > div, [data-attachments] > p {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3);
+  }
+  .metadata-editor-main .editor-field-grid { container-type: inline-size; }
+  @container (max-width: 42rem) {
+    .guided-field-label:has(.override-switch) { flex-direction: column; align-items: flex-start; }
+  }
+  .editor-field-grid > label.guided-field > :is(input, select):last-child { margin-top: auto; }
+  /* Share each row's label, control and optional help tracks. Edits can add
+     several lines of barcode guidance without shifting adjacent inputs. */
+  .dimensions-grid .guided-field > label:first-child { min-height: 22px; }
+  .workshop-fields > label { align-content: end; }
+  .workshop-panel > .field-helper:has(~ .workshop-fields) { margin-bottom: var(--space-4); }
+  .workshop-file-actions { display: grid; align-content: end; }
+  .workshop-file-actions > .workshop-actions { align-items: start; align-content: start; }
+  .workshop-fields > .field-helper { grid-column: 1 / -1; }
+  .workshop-fields > .workshop-unit { display: grid; margin: 0; gap: .3rem; }
+  .workshop-unit > span { display: flex; align-items: center; min-height: var(--control-height); }
+  @supports (grid-template-rows: subgrid) {
+    .workshop-fields > * { grid-row: span 3; }
+    .workshop-fields > :is(label:not(.workshop-check), .workshop-barcode-editor, .workshop-unit, .workshop-file-actions) {
+      grid-template-rows: subgrid;
+      align-items: end;
+      row-gap: .3rem;
+    }
+    .workshop-file-actions > .workshop-actions { grid-row: 2 / -1; align-self: start; }
+    .workshop-fields > label > small { align-self: start; }
+    .workshop-barcode-editor > .barcode-feedback { grid-column: 1 / -1; align-self: start; }
+  }
+  .barcode-feedback > p { margin: 0; overflow-wrap: anywhere; }
+  .barcode-feedback > [data-scan-status]:empty { display: none; }
+  :is([data-inventory-item-form], [data-component-group]) > .workshop-panel { container-type: inline-size; }
+  @container (width < 36rem) {
+    :is([data-inventory-item-form], [data-component-group]) .workshop-fields { grid-template-columns: minmax(0, 1fr); }
+  }
+  @container (36rem <= width < 54rem) {
+    :is([data-inventory-item-form], [data-component-group]) .workshop-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    #manufacturing .workshop-fields > label:has([name="plate"]) { grid-column: 1 / -1; }
+  }
+  @container (min-width: 54rem) {
+    :is([data-inventory-item-form], [data-component-group]) .workshop-fields { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  }
+  /* Keep each run flat inside the existing Alternative runs panel. */
+  .alternative-run {
+    min-width: 0;
+    margin: 0 0 var(--space-5);
+    padding-block: var(--space-5);
+    border-block-start: var(--border-default);
+  }
+  .alternative-run:last-child { border-block-end: var(--border-default); }
+  .workshop .alternative-run > legend {
+    float: left;
+    width: 100%;
+    padding: 0;
+    margin-bottom: var(--space-4);
+    font-size: 1rem;
+  }
+  .alternative-run > .workshop-fields { clear: both; margin-bottom: var(--space-5); }
+  .alternative-run > h3 { margin: var(--space-5) 0 var(--space-4); font-weight: 700; }
+  .alternative-run .workshop-check { margin-inline-end: auto; }
+  .alternative-run .run-materials > label { overflow-wrap: anywhere; }
+  .workshop-panel .stock-options { gap: var(--space-3) var(--space-6); margin-bottom: var(--space-4); }
+  @container (min-width: 36rem) {
+    [data-alternatives] .alternative-run .run-files { grid-template-columns: minmax(0, 1fr) auto; }
+  }
+  @container (min-width: 54rem) {
+    [data-alternatives] .alternative-run .run-settings { grid-template-columns: 1fr 2fr 1fr 1fr; }
+  }
+  @container (width < 36rem) {
+    .alternative-run > .workshop-actions > *, .stock-options > * { width: 100%; }
+    .alternative-run .workshop-file-actions .btn { flex: 1 1 auto; }
+  }
+  .dashboard-header ~ .workspace-panel .panel-heading { flex-wrap: wrap; margin-bottom: var(--space-4); }
+  .dashboard-header ~ .workspace-panel > :last-child { margin-bottom: 0; }
+  .dashboard-header ~ :is(.dashboard-stock, .orders-overview, .dashboard-stats) .dashboard-stat-card {
+    min-width: 0; padding: var(--space-4); gap: var(--space-3); min-height: 88px;
+  }
+  .orders-overview-controls { margin-bottom: var(--space-4); }
   .ui-consistent .system-records .table { font-variant-numeric: tabular-nums; margin: 0; }
   .system-records .table tbody :is(td, th) { padding-block: var(--space-3); vertical-align: middle; }
   .system-records .table tbody tr:is(:hover, :focus-within) > * { background: var(--color-surface-secondary); }
@@ -1697,18 +1794,20 @@ a.metric-card:hover, a.products-stat-card:hover, a.dashboard-stat-card:hover { b
 }
 @media screen and (min-width: 768px) {
   .app-frame .app-main { padding: clamp(20px, 2vw, 36px); }
-  .dashboard-overview .dashboard-stats { grid-template-columns: repeat(3, minmax(0,1fr)); }
-  .dashboard-overview .dashboard-card-heading { min-height: 48px; }
-  .dashboard-overview:has(> :only-child) .dashboard-stock .dashboard-stats { grid-template-columns: repeat(auto-fit, minmax(150px,1fr)); }
+  .dashboard-stock .dashboard-stats { grid-template-columns: repeat(3, minmax(0,1fr)); }
 }
-@media screen and (min-width: 1240px) {
-  .dashboard-overview .dashboard-stock .dashboard-stats { grid-template-columns: repeat(2, minmax(0,1fr)); }
-  .dashboard-overview:has(> .orders-overview + .dashboard-context) { grid-template-columns: minmax(0, 1.65fr) minmax(370px, 1fr); }
+@media screen and (min-width: 1440px) {
+  .dashboard-stock .dashboard-stats { grid-template-columns: repeat(6, minmax(0,1fr)); }
 }
-
 @media screen and (max-width: 767.98px) {
-  .ui-consistent:has(> .dashboard-header) .dashboard-stats { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(150px, 42%); }
-  .ui-consistent .workshop-nav { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .ui-consistent .workshop-nav .btn { white-space: normal; padding-inline: var(--space-2); }
-  .ui-consistent .workshop-nav .btn:last-child:nth-child(odd) { grid-column: 1 / -1; }
+  .ui-consistent:has(> .dashboard-header) .dashboard-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding-bottom: 0;
+    overflow: visible;
+  }
+  .dashboard-header ~ * .dashboard-stat-card:last-child:nth-child(odd) { grid-column: 1 / -1; }
+  .dashboard-header ~ * .dashboard-stat-card > div { min-width: 0; overflow-wrap: anywhere; }
+}
+@media screen and (max-width: 479.98px) {
+  .dashboard-header ~ * .dashboard-stat-icon { display: none; }
 }

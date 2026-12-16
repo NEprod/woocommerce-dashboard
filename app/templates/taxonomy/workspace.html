@@ -3,8 +3,10 @@
 {% macro mapping_label(kind, row) %}{% set entry = entry_by_key.get(kind ~ ':' ~ row.key) %}{% if entry %}<span class="status-pill">{{ 'Shopify verified · last-known' if entry.mapping == 'Mapped' else entry.mapping }}</span>{% endif %}{% endmacro %}
 {% macro definition(kind, row) %}
 <details class="taxonomy-definition"><summary>Details &amp; editing</summary><dl class="detail-definition-grid"><div><dt>Stable identity</dt><dd>{{ row.key }}</dd></div><div><dt>Lifecycle</dt><dd>{{ row.state }}</dd></div><div><dt>Order</dt><dd>{{ row.get('order', 'Not set') }}</dd></div><div><dt>Aliases</dt><dd>{{ row.get('aliases', [])|join(', ') or 'None' }}</dd></div></dl>
-{% if status.status == 'ready' %}<a class="btn btn-outline-primary" href="{{ url_for('taxonomy.edit', kind=kind, key=row.key) }}">Edit {{ row.name }}</a>{% if kind == 'categories' %}<a class="btn btn-ghost" href="{{ url_for('taxonomy.edit', kind=kind, parent=row.key) }}">Add subcategory</a>{% endif %}{% endif %}
-{% if kind in ['categories','storefront_collections'] and current_user.is_admin %}<a class="btn btn-ghost" href="{{ url_for('commerce.taxonomy_mappings', source=kind ~ ':' ~ row.key) }}#individual-mapping">Inspect / review mapping</a>{% endif %}</details>
+<div class="action-row">
+  {% if status.status == 'ready' %}<a class="btn btn-outline-primary" href="{{ url_for('taxonomy.edit', kind=kind, key=row.key) }}">Edit {{ row.name }}</a>{% if kind == 'categories' %}<a class="btn btn-ghost" href="{{ url_for('taxonomy.edit', kind=kind, parent=row.key) }}">Add subcategory</a>{% endif %}{% endif %}
+  {% if kind in ['categories','storefront_collections'] and current_user.is_admin %}<a class="btn btn-ghost" href="{{ url_for('commerce.taxonomy_mappings', source=kind ~ ':' ~ row.key) }}#individual-mapping">Inspect / review mapping</a>{% endif %}
+</div></details>
 {% endmacro %}
 {% macro categories(parent) %}
 {% for row in category_children.get(parent, []) %}<details class="taxonomy-tree-node" data-taxonomy-row data-search="{{ paths[row.key]|lower }}" data-mapping="{{ entry_by_key.get('categories:' ~ row.key, {}).get('mapping', 'Not mapped') }}" open>

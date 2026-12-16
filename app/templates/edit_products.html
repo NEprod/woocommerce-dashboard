@@ -105,8 +105,10 @@
   <section class="workspace-card workspace-card-body" aria-label="Shopify review selection">
     <h2>Selected Shopify reviews <span data-shopify-selection-count>0</span></h2>
     <p>Selection prepares individual reviews only. Each product requires its own Preview and confirmation; bulk execution is not implemented.</p>
-    <button class="btn btn-outline-primary" type="button" data-shopify-select-visible>Select eligible products on this page</button>
-    <button class="btn btn-ghost" type="button" data-shopify-clear-selection>Clear selection</button>
+    <div class="action-row">
+      <button class="btn btn-outline-primary" type="button" data-shopify-select-visible>Select eligible products on this page</button>
+      <button class="btn btn-ghost" type="button" data-shopify-clear-selection>Clear selection</button>
+    </div>
     <div class="page-actions" data-shopify-review-queue aria-live="polite"></div>
   </section>
   <nav class="products-pagination" data-products-pagination aria-label="Product catalogue pages" hidden></nav>

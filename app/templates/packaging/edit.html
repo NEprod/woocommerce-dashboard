@@ -5,7 +5,7 @@
 <form class="app-card" data-package-form data-save-url="{{ url_for('packaging.edit',package_id=package.id) if package else url_for('packaging.new') }}">
 <h2 class="ui-section-title">Package dimensions &amp; empty weight</h2>{% include 'packaging/_form.html' %}
 <section data-package-id-form {% if package %}data-url="{{ url_for('packaging.shopify_id',package_id=package.id) }}"{% endif %}>
-<h2>Shopify Package ID</h2>
+<h2 class="ui-section-title">Shopify Package ID</h2>
 <label>Shopify Package ID<input class="form-control" name="shopify_package_id" value="{{ package_link.id if package_link and package_link.id else '' }}" placeholder="gid://shopify/ShippingPackageV2/…" maxlength="96"></label>
 <p class="field-helper">Copy the complete ID from your own Shopify Admin → Settings → Shipping and delivery → Packages using the merchant-assisted process. Keep ShippingPackageV2 exactly as supplied; never construct an ID from a number. Save locally also saves this field.</p>
 <p data-package-id-status>{{ package_link.status if package_link else 'Optional — Shopify Package ID required for a reviewed assignment' }}</p>

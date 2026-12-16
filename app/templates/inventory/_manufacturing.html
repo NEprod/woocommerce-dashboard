@@ -32,9 +32,11 @@
 </fieldset>
 <fieldset class="workshop-panel">
   <legend>Made to order</legend>
-  {% for key,label in [('adaptive','Adaptive stock eligible'),('maintain','Maintain stock levels'),('seasonal','Seasonal stock eligible')] %}
-  <label class="workshop-check"><input type="checkbox" name="{{ key }}" value="yes" {% if (values.get(key)=='yes' if posted else m.get(key,key=='maintain' and row and (row.minimum or row.reorder))) %}checked{% endif %}> {{ label }}</label>
-  {% endfor %}
+  <div class="workshop-actions stock-options">
+    {% for key,label in [('adaptive','Adaptive stock eligible'),('maintain','Maintain stock levels'),('seasonal','Seasonal stock eligible')] %}
+    <label class="workshop-check"><input type="checkbox" name="{{ key }}" value="yes" {% if (values.get(key)=='yes' if posted else m.get(key,key=='maintain' and row and (row.minimum or row.reorder))) %}checked{% endif %}> {{ label }}</label>
+    {% endfor %}
+  </div>
   <div class="workshop-fields" data-maintain-fields>{{ field('Minimum stock','minimum',values,'decimal') }}{{ field('Preferred reorder target','reorder',values,'decimal') }}</div>
   <small>Adaptive stock recommends runs for review. Seasonal stock uses the selling window in Production &amp; Costing Settings.</small>
 </fieldset>

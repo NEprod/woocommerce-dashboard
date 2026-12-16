@@ -1,5 +1,24 @@
 # Focused UI consistency plan — 29 November 2026
 
+## Layout review — 16 December 2026
+
+Production is the reference for plain section titles, field legends and
+Operations shortcuts. Use the same heading hierarchy for content inserted
+by JavaScript. Keep dark table headers legible, with no decorative gold rule.
+Align controls below wrapped labels and keep helper text in its own row.
+
+- Source scan covered the tracked templates, application stylesheets and
+  scripts, including the generators for repeatable forms. Check the live DOM
+  for table wrappers added by `operator-table-scroll.js`.
+- Browser checks used fictional data on loopback. The expanded pass covered
+  77 page states at 320, 390, 768, 1024, 1280 and 1680 pixels. The 114-page
+  ledger below includes pages outside this rendered set.
+- Run `tests/browser/production_alignment.browser.mjs` with the organisation
+  and production section fixtures. Exercise populated alternative runs,
+  long material labels, file controls, duplicate/remove, costing dialogs,
+  keyboard navigation and dashboard summaries. A blank form alone cannot
+  verify these states.
+
 ## Hero Shopify preparation — 11 December 2026
 
 Subsequent explicit approval on 11 December authorises publishing this tested
@@ -315,8 +334,8 @@ write, inventory movement or Unraid update is performed for this visual release.
 Merchant explicitly approved applying the audited direction across the app,
 preserving every working workflow. The Production landing is the unchanged
 reference. Shared screen-only presentation in the existing stylesheet standardises
-headings, spacing, rounded surfaces, table section headers with a restrained gold
-edge, action rows and 44px single-line controls. It does not replace table layouts,
+spacing, rounded surfaces, plain Production-style headings without gold
+rules, action rows and 44px single-line controls. It does not replace table layouts,
 change JavaScript hooks or introduce another theme/framework.
 
 Existing stock, Collections and Taxonomy counts use the dashboard summary-card

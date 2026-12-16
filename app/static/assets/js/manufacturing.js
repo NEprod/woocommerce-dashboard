@@ -83,7 +83,10 @@
   function fileControls(input, sliced, run) {
     const controls=document.createElement('div');
     controls.className='workshop-actions';
-    input.parentElement.after(controls);
+    const slot=document.createElement('div');
+    slot.className='workshop-file-actions';
+    slot.append(controls);
+    input.parentElement.after(slot);
     files.then(({button,picker,reviewPlate,inspectProject})=>{
       controls.append(button(sliced?'Browse sliced files':'Browse projects',()=>picker(panel, path=>{
         input.value=path;
@@ -150,32 +153,40 @@
     container.replaceChildren();
     runs.forEach((r, i) => {
       const section = document.createElement('fieldset');
-      section.className = 'workshop-panel';
+      section.className = 'alternative-run';
       const title = document.createElement('legend');
       title.textContent = 'Alternative run ' + (i + 1);
-      const grid = document.createElement('div');
-      grid.className = 'workshop-fields';
-      section.append(title, grid);
-      function field(label, key, type='text', target=r) {
+      section.append(title);
+      function group(className) {
+        const block = document.createElement('div');
+        block.className = className;
+        section.append(block);
+        return block;
+      }
+      function field(group, label, key, type='text', target=r) {
         const wrap = document.createElement('label');
-        wrap.textContent = label;
+        if (type === 'checkbox') wrap.className = 'workshop-check';
         const input = document.createElement(type === 'select' ? 'select' : 'input');
         if (type === 'select') populate(input, r.machine);
         else { input.type = type; input.value = target[key] ?? ''; input.checked = !!target[key]; }
         if (type !== 'checkbox') input.className = type === 'select' ? 'form-select' : 'form-control';
         input.oninput = () => { target[key] = type === 'checkbox' ? input.checked : input.value; save(); };
-        wrap.append(input); grid.append(wrap);
+        if (type === 'checkbox') wrap.append(input, label);
+        else wrap.append(label, input);
+        group.append(wrap);
         return input;
       }
-      field('Pieces per run', 'pieces', 'number').min = 1;
-      field('Machine', 'machine', 'select');
-      field('Total minutes', 'duration').inputMode = 'decimal';
-      fileControls(field('Project file path (optional)', 'reference'),false,r);
-      const plate = field('Plate number (optional)', 'plate', 'number');
+      const settings = group('workshop-fields run-settings');
+      field(settings, 'Pieces per run', 'pieces', 'number').min = 1;
+      field(settings, 'Machine', 'machine', 'select');
+      field(settings, 'Total minutes', 'duration').inputMode = 'decimal';
+      const plate = field(settings, 'Plate number (optional)', 'plate', 'number');
       plate.min = 1;
       plate.max = 999999;
-      fileControls(field('Sliced file path (optional)', 'sliced'),true,r);
-      field('Save as draft', 'draft', 'checkbox');
+      const paths = group('workshop-fields run-files');
+      fileControls(field(paths, 'Project file path (optional)', 'reference'), false, r);
+      fileControls(field(paths, 'Sliced file path (optional)', 'sliced'), true, r);
+      const materials = group('workshop-fields run-materials');
       const amounts = {}, units = {};
       for (const line of panel.form.querySelectorAll('[data-recipe-line]')) {
         const select = line.querySelector('[name=material_id]');
@@ -183,9 +194,19 @@
         if (!key) continue;
         units[key] = line.querySelector('[name=material_unit]').value;
         amounts[key] = units[key] === r.units[key] ? r.amounts[key] : '';
-        field(select.selectedOptions[0].text + ' · whole run (' + units[key] + ')', key, 'text', amounts).inputMode = 'decimal';
+        const option = select.selectedOptions[0];
+        const label = units[key] && units[key] !== option.dataset.unit
+          ? option.text + ' · enter in ' + units[key] : option.text;
+        field(materials, label, key, 'text', amounts).inputMode = 'decimal';
       }
+      if (materials.childElementCount) {
+        const heading = document.createElement('h3');
+        heading.textContent = 'Material quantities for the whole run';
+        materials.before(heading);
+      } else materials.remove();
       r.amounts = amounts; r.units = units;
+      const actions = group('workshop-actions');
+      field(actions, 'Save as draft', 'draft', 'checkbox');
       const remove = document.createElement('button');
       remove.className = 'btn btn-outline-danger'; remove.type = 'button'; remove.textContent = 'Remove configuration';
       remove.onclick = () => { if (confirm('Remove this run when you save the component?')) { runs.splice(i,1); draw(); } };
@@ -197,7 +218,7 @@
         runs.push({...structuredClone(r), machine:'', draft:true});
         draw(); container.lastElementChild.querySelector('select').focus();
       };
-      section.append(copy, remove); container.append(section);
+      actions.append(copy, remove); container.append(section);
     });
     save();
   }

@@ -55,14 +55,22 @@ corresponding template before adding styles.
   Pair related fields when space allows and stack them on narrow screens.
   See `inventory/workflow.html` for Move Stock and its scanner controls.
 - Use `page-header` or `page-heading` for the page title. Use `ui-section-title`
-  for standalone sections. White panels use forest headings with a small gold
-  rule. Keep semantic fieldset legends inside the card with clear space below.
+  for standalone sections. Match Production’s plain bold charcoal headings on
+  cream and white surfaces. No decorative gold bars, lines or title pills.
+  Keep semantic fieldset legends inside the card with clear space below.
   Use `table-panel-header` for full-width table headings. Reserve compact
   pills for navigation, filters and short labelled states.
-- Follow `dashboard.html` for wide layouts with a main work area and supporting
-  information alongside it. Stack in reading order on smaller screens. Use
+- Use full-width dashboard summary rows with accessible group names. Avoid
+  redundant titles above self-labelled counts. Wrap cards on smaller screens. Use
   existing spacing tokens and 44px controls. Group Operations shortcuts by
-  task and keep the current destination clear when navigation wraps.
+  task and match the spacing and button corners on Production.
+- Check input and action top edges in each row after scripts load. Include
+  long labels, scan buttons, edit warnings and helper text. Use the shared
+  `workshop-fields` grid for Operations. Height alone does not ensure alignment.
+- Use wrapping action rows with a visible gap between buttons. Test populated
+  repeatable sections, including Alternative runs with several materials,
+  duplicate/remove actions, open disclosures and dialogs. Keep related
+  fields together and avoid nesting a second card around each repeated row.
 - Follow `system_tasks.html` and `operations.html` for compact rows, aligned
   times, visible actions and readable errors. Highlight real changes and
   nonzero exceptions using existing tokens, retaining text for every state.
