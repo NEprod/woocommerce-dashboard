@@ -297,7 +297,7 @@ def test_folder_setup_navigation(workshop):
     assert 'Download Mac Shortcut' in page
 
 
-def test_starter_compares_all_materials_and_power_up_to_five(workshop):
+def test_starter_compares_all_materials_and_power_without_a_size_cap(workshop):
     from app.inventory.manufacturing import comparisons
     from app.inventory.models import CostingSettings
     from test_inventory import printer_settings
@@ -322,6 +322,10 @@ def test_starter_compares_all_materials_and_power_up_to_five(workshop):
         single, five, twenty = comparisons(component)
         assert single['total'] == '2.50' and five['total'] == '2.00'
         assert (five['materials_each'], five['electricity_each'], five['total_each']) == ('£0.39', '£0.01', '£0.40')
+        assert twenty['total'] == '1.07' and twenty['recommended']
+        component.manufacturing['runs'][2]['amounts'][ids[1]] = '100'
+        _, five, twenty = comparisons(component)
+        assert twenty['total_each'] == '£0.1525' and twenty['total'] == '3.05'
         assert five['recommended'] and not twenty.get('recommended')
         five_run = component.manufacturing['runs'][1]
         five_run['amounts'][ids[1]] = '72.5'

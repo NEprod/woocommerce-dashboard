@@ -159,8 +159,7 @@ def comparisons(item):
                 total = materials + electricity
                 row.update(total=money(total), unit=money(total / row['pieces']),
                            total_each=piece_price(total, row['pieces']))
-                if row['pieces'] <= 5:
-                    candidates.append((total, row))
+                candidates.append((total, row))
     if candidates and len(rows) > 1:
         # No assumed future sales: minimise whole-run outlay, then maximise output.
         _, best = min(candidates, key=lambda pair: (pair[0], -pair[1]['pieces']))

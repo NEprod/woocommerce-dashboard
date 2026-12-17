@@ -1869,3 +1869,31 @@ a.metric-card:hover, a.products-stat-card:hover, a.dashboard-stat-card:hover { b
     color: var(--color-text-secondary);
   }
 }
+
+@media screen {
+  /* Keep copy inset while the scroll region reaches both panel borders. */
+  .workshop-panel { --table-gutter: var(--space-5); }
+  .workspace-panel { --table-gutter: var(--space-6); }
+  .workspace-card-body { --table-gutter: var(--panel-body-gutter); }
+  :is(.workshop-panel, .workspace-panel, .workspace-card-body) > .table-responsive:not(.operator-table-scroll),
+  .workshop-component-recipe > .workshop-breakdown-table,
+  .workshop-component-recipe > details > .workshop-breakdown-table,
+  .workspace-panel.table-panel > .table-panel-header {
+    margin-inline: calc(-1 * var(--table-gutter));
+    max-width: none;
+  }
+  .workspace-panel.table-panel > .table-panel-header:first-child { margin-top: calc(-1 * var(--table-gutter)); }
+  .workspace-panel:has(> .table-responsive:last-child) { padding-bottom: 0; overflow: hidden; }
+  .workshop-component-recipe .workshop-breakdown-table {
+    border-inline: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+  .workshop-breakdown-table thead th { overflow-wrap: normal; }
+  .workshop-component-recipe > .table-responsive + details { margin-top: var(--space-5); }
+  .workspace-panel.table-panel > .table-panel-header + .field-helper { margin-block: var(--space-4); }
+  .table > tfoot > tr > :is(th, td) { padding: 14px var(--space-5); border-bottom: 0; }
+}
+@media screen and (max-width: 767px) {
+  .batch-upgrade-table tbody tr { padding-inline: var(--space-6); }
+}
