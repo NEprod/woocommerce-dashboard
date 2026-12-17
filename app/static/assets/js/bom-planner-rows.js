@@ -3,6 +3,7 @@ import {processDialog} from './production-process.js';
 import {bulkComponentDialog} from './bulk-bom-components.js';
 async function inventoryPreview(table, row) {
   const body={...Object.fromEntries([...row.querySelectorAll('input,select')].map(input=>[input.name,input.value])),purpose:table.dataset.bomRows==='packaging'?'packaging':'material'};
+  if(row.dataset.runKey?.startsWith(body.item_id+':'))body.run_key=row.dataset.runKey;
   if(!body.item_id)throw new Error('Choose an inventory material / component.');
   const response=await fetch(table.dataset.hypotheticalPreview,{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','X-CSRFToken':document.querySelector('meta[name="csrf-token"]')?.content||''},body:JSON.stringify(body)});
   const data=await response.json();if(!response.ok)throw new Error(data.error||'Check inventory item, quantity and compatible unit.');return data;
@@ -54,12 +55,13 @@ for (const table of scope.querySelectorAll('table[data-bom-rows]')) {
       const field=document.createElement('label');field.textContent=original.dataset.label||table.tHead.rows[0].cells[index].textContent;
       const input=original.cloneNode(true);input.hidden=false;input.value=original.value;field.append(input);grid.append(field);pairs.push([original,input]);
     }
+    form.dataset.runKey=row.dataset.runKey||'';
     form.append(grid);const footer=document.createElement('div');footer.className='page-actions';
     const apply=document.createElement('button');apply.type='submit';apply.className='btn btn-primary';apply.textContent='Apply Row';
     const cancel=document.createElement('button');cancel.type='button';cancel.className='btn btn-ghost';cancel.textContent='Cancel';cancel.onclick=()=>dialog.close();footer.append(apply,cancel);form.append(footer);dialog.append(form);document.body.append(dialog);
     const canApply=['manual','pack'].includes(kind)?materialDialog(form,table,apply):kind==='process'?processDialog(form,table,apply):()=>form.reportValidity()&&inventoryReady();
     const inventoryReady=['inventory','packaging'].includes(kind)?inventoryDialog(form,table,apply):()=>true;
-    form.onsubmit=event=>{event.preventDefault();if(!canApply())return;if(!table.dispatchEvent(new CustomEvent('bom:before-apply',{bubbles:true,cancelable:true,detail:{row,isNew,values:Object.fromEntries(pairs.map(([original,input])=>[original.name,input.value]))}})))return;for(const [original,input]of pairs)original.value=input.value;if(isNew){body.append(row);actions(row);}else paint(row);table.dispatchEvent(new Event('input',{bubbles:true}));dialog.close();};
+    form.onsubmit=event=>{event.preventDefault();if(!canApply())return;if(!table.dispatchEvent(new CustomEvent('bom:before-apply',{bubbles:true,cancelable:true,detail:{row,isNew,values:Object.fromEntries(pairs.map(([original,input])=>[original.name,input.value]))}})))return;if(row.dataset.runKey && !row.dataset.runKey.startsWith(form.elements.item_id.value+':'))delete row.dataset.runKey;for(const [original,input]of pairs)original.value=input.value;if(isNew){body.append(row);actions(row);}else paint(row);table.dispatchEvent(new Event('input',{bubbles:true}));dialog.close();};
     dialog.addEventListener('click',event=>{if(event.target===dialog){const box=dialog.getBoundingClientRect();if(event.clientX<box.left||event.clientX>box.right||event.clientY<box.top||event.clientY>box.bottom)dialog.close();}});
     dialog.addEventListener('close',()=>dialog.remove());dialog.showModal();
   }

@@ -1842,3 +1842,30 @@ a.metric-card:hover, a.products-stat-card:hover, a.dashboard-stat-card:hover { b
     .run-files dd { margin-bottom: var(--space-3); }
   }
 }
+
+@media screen {
+  .bom-lines .run-choice { grid-column: 1 / -1; }
+  .bom-lines .run-choice strong { display: block; margin-top: var(--space-1); color: var(--color-brand-forest); }
+}
+@media screen and (max-width: 767px) {
+  .table.batch-upgrade-table { display: block; min-width: 0; }
+  .batch-upgrade-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .batch-upgrade-table tbody { display: grid; }
+  .batch-upgrade-table tbody tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+    gap: var(--space-3);
+    padding-block: var(--space-4);
+    border-bottom: var(--border-subtle);
+  }
+  .batch-upgrade-table tbody tr > :is(th,td) { padding: 0; border: 0; overflow-wrap: anywhere; }
+  .batch-upgrade-table tbody th,
+  .batch-upgrade-table tbody td:first-of-type { grid-column: 1 / -1; }
+  .batch-upgrade-table td[data-column]::before {
+    content: attr(data-column);
+    display: block;
+    font-size: .75rem;
+    color: var(--color-text-secondary);
+  }
+}

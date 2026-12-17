@@ -52,6 +52,15 @@
     control.value = value ?? '';
     return control;
   }
+  function runPicker(item, key = '') {
+    const choices = [['', 'Default recipe']];
+    for (const run of item?.runs || []) choices.push([run.key, '×' + run.pieces + ' · ' + run.machine]);
+    if (key && !choices.some(([value]) => value === key)) choices.push([key, 'Unavailable run — choose again']);
+    const picker = select(choices, key);
+    picker.setAttribute('aria-label', 'Production run for ' + (item?.name || 'component'));
+    picker.dataset.componentRun = '';
+    return picker;
+  }
   function newId() {
     return 'line-' + Array.from(crypto.getRandomValues(new Uint8Array(12)), n => n.toString(16).padStart(2, '0')).join('');
   }
@@ -340,7 +349,7 @@
             };
             chosen.addEventListener('change', () => {
               const newItem = this.items.find(i => i.id === Number(chosen.value));
-              if (newItem) this.change(sku, id, delta({item_id:newItem.id, quantity:qty.value,
+              if (newItem) this.change(sku, id, delta({item_id:newItem.id, run_key:'', quantity:qty.value,
                 unit:newItem.units.includes(unit.value) ? unit.value : newItem.unit}));
             });
             qty.addEventListener('input', () => edit({quantity:qty.value}));
@@ -348,6 +357,11 @@
             const price = make('p');
             estimates.set(id, price);
             record.append(field('Material or component', chosen), field('Required quantity', qty), field('Unit', unit), price);
+            if (item?.runs?.length || line.run_key) {
+              const picker = runPicker(item, line.run_key);
+              picker.onchange = () => edit({run_key:picker.value});
+              record.append(field('Production run for costing', picker));
+            }
             record.append(button(local?.op === 'add' ? 'Remove line' : 'Exclude inherited line', () =>
               this.change(sku, id, local?.op === 'add' ? null : {op:'remove'})));
             if (conflict && sku != null && !isOption && !ownReplace) record.append(button('Resolve with these values', () =>
@@ -486,5 +500,5 @@
       }, 300);
     }
   }
-  window.TLCProduction = {Editor, rows, layersFor, modeOf, rule};
+  window.TLCProduction = {Editor, runPicker, rows, layersFor, modeOf, rule};
 })();

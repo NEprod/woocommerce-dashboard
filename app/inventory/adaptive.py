@@ -95,11 +95,33 @@ def choose(item, need, limit, config):
     spend, output, count, minutes, run = min(options, key=lambda o:o[:4] if complete else o[1:4])
     preview = manufacturing.preview(item, run['key'], count)
     baseline = next((o[0] for o in options if o[4]['pieces']==1 and o[0] is not None), None)
-    return dict(count=count, run=run, output=output, preview=preview,
+    upgrade = None
+    # Only show larger prints backed by actual demand and a cheaper whole-run plan.
+    smaller = [o for o in options if o[4]['pieces'] < run['pieces']]
+    if complete and smaller and run['pieces'] <= max(5, need):
+        previous = min(smaller, key=lambda o:o[:4])
+        difference = previous[0] - spend
+        if difference > 0 and money(difference) != '0.00':
+            upgrade = dict(pieces=previous[4]['pieces'], count=previous[2],
+                           cost=money(previous[0]), saving=money(difference))
+    return dict(count=count, run=run, output=output, preview=preview, upgrade=upgrade,
                 saving=money(baseline-spend) if spend is not None and baseline and spend<baseline else None)
 
 
-def report():
+def batch_upgrades(stock_health, dismissed):
+    """Read-only dashboard suggestions, using the same demand and review as Adaptive Stock."""
+    upgrades = []
+    if not any(row['item'].kind == 'manufactured' for row in stock_health['rows']):
+        return upgrades
+    for row in report(stock_health)['rows']:
+        plan = row['plan']
+        if not plan or row['signature'] in dismissed or not plan['upgrade']:
+            continue
+        upgrades.append(row)
+    return upgrades
+
+
+def report(stock_health=None):
     config = settings()
     prefs = DEFAULTS | config.get('planning', {})
     now = work.now()
@@ -108,7 +130,7 @@ def report():
     season = prefs['start'] and prefs['start'] <= today.isoformat() <= prefs['end']
     items = {i.id:i for i in Item.query.filter_by(kind='manufactured',active=True).order_by(Item.name)}
     sales, skipped = history(now, items)
-    health = {r['item'].id:r for r in work.stock_health()['rows']}
+    health = {r['item'].id:r for r in (stock_health or work.stock_health())['rows']}
     rows = []
     for iid, item in items.items():
         m = item.manufacturing or {}

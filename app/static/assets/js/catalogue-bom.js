@@ -125,6 +125,7 @@ export async function mountCatalogueEditor(editor,box,view,generation) {
       const kind=line.purpose==='packaging'?'packaging':'inventory';
       const row=scope.querySelector(`template[data-row-template="${kind}"]`).content.firstElementChild.cloneNode(true);
       row.dataset.inherited='yes';row.dataset.lineId=key;
+      row.dataset.runKey=line.run_key||'';
       for(const control of row.querySelectorAll('input,select'))restore(control,line[control.name]);
       scope.querySelector(`[data-bom-rows="${kind}"] tbody`).append(row);
     }
@@ -134,6 +135,7 @@ export async function mountCatalogueEditor(editor,box,view,generation) {
       const kind=displayed.purpose==='packaging'?'packaging':'inventory';
       const row=scope.querySelector(`template[data-row-template="${kind}"]`).content.firstElementChild.cloneNode(true);row.dataset.lineId=key;
       row.dataset.operation=line.op;
+      row.dataset.runKey=displayed.run_key||'';
       for(const control of row.querySelectorAll('input,select'))restore(control,displayed[control.name]);
       scope.querySelector(`table[data-bom-rows="${kind}"] tbody`).append(row);
     }
@@ -186,8 +188,45 @@ export async function mountCatalogueEditor(editor,box,view,generation) {
         confirmAll.onclick=()=>{if(!confirm('Use only collection costing/defaults? The legacy local profile is retained, but will no longer apply to this explicit Inherit All mode.'))return;editor.value={...editor.value,mode:'inherit'};editor.changed();};inherited.append(confirmAll);
       }
       const wrap=make('div');wrap.className='table-responsive';const table=make('table');table.className='table bom-lines';
-      const head=table.createTHead().insertRow();for(const name of ['Requirement','Quantity','Unit','Source','Material cost'])head.append(make('th',name));
-      const body=table.createTBody();for(const row of result?.rows||[]){const tr=body.insertRow();for(const [i,text]of [row.name||'Inventory #'+row.item_id,row.quantity,row.unit,row.excluded?'Excluded':row.origin||'Inherited',row.problem||(row.cost==null?'Unknown':'£'+row.cost)].entries()){const cell=tr.insertCell();cell.textContent=text;cell.dataset.column=head.cells[i].textContent;}}
+      const items = new Map(editor.items.map(item => [item.id,item]));
+      const hasRuns = result?.rows?.some(row => !row.excluded && (row.run_key || items.get(row.item_id)?.runs?.length));
+      if (hasRuns) {
+        const help = make('p', 'Select the batch used for each component. A selected run includes its materials, allowance and electricity per piece. Quantity is the number used in one product.' +
+          (writable ? ' Save Metadata to keep your choices.' : ' Choose Inherit Plus to change a batch on this product.'));
+        help.className='field-helper';
+        inherited.append(help);
+      }
+      const head=table.createTHead().insertRow();
+      for(const name of ['Requirement','Quantity','Unit','Source','Material cost'])head.append(make('th',name));
+      if (hasRuns) head.append(make('th','Production run'));
+      const body=table.createTBody();
+      let lineIndex=0;
+      for(const row of result?.rows||[]){
+        const tr=body.insertRow();
+        const estimate=row.excluded?null:result.profitability?.lines?.[lineIndex++];
+        const cells=[row.name||'Inventory #'+row.item_id,row.quantity,row.unit,row.excluded?'Excluded':row.origin||'Inherited',row.problem||(row.cost==null?'Unknown':'£'+row.cost)];
+        for(const [i,text] of cells.entries()){
+          const cell=tr.insertCell();
+          cell.textContent=text;
+          cell.dataset.column=head.cells[i].textContent;
+        }
+        if (!hasRuns) continue;
+        const cell=tr.insertCell(), item=items.get(row.item_id);
+        cell.dataset.column='Production run';
+        cell.className='run-choice';
+        if (row.excluded || (!row.run_key && !item?.runs?.length)) {cell.textContent='—';continue;}
+        const picker=window.TLCProduction.runPicker(item,row.run_key);
+        picker.disabled=!writable;
+        picker.onchange=()=>{
+          const key=row.line_id, change={...(local.lines?.[key] || {op:'modify'})};
+          const original=change.op==='add'?'':baseLines.get(key)?.run_key||'';
+          if (picker.value===original) delete change.run_key;
+          else change.run_key=picker.value;
+          editor.change(null,key,Object.keys(change).length>1?change:null);
+        };
+        cell.append(picker);
+        if(estimate?.run_each)cell.append(make('strong',estimate.run_each+' each including electricity'));
+      }
       wrap.append(table);inherited.append(wrap);
       if(product&&selected!=='replace'&&editor.shared?.costing){
         const heading=make('h4','Inherited collection processing — read-only');inherited.append(heading);
@@ -222,6 +261,7 @@ export async function mountCatalogueEditor(editor,box,view,generation) {
         for(const kind of ['inventory','packaging'])for(const row of scope.querySelectorAll(`[data-bom-rows="${kind}"] tbody tr:not([data-inherited])`)){
           row.dataset.lineId ||= id();const v=values(row), line={item_id:Number(v.item_id),quantity:v.quantity,unit:v.unit};
           if(kind==='packaging')line.purpose='packaging';
+          if (row.dataset.runKey || row.dataset.operation==='modify' && baseLines.get(row.dataset.lineId)?.run_key) line.run_key=row.dataset.runKey||'';
           if(v.print_material)line.print_material=v.print_material;
           if(row.dataset.operation==='modify'){
             const base=baseLines.get(row.dataset.lineId);line.print_material=v.print_material||'';

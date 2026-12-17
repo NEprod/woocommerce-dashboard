@@ -295,3 +295,83 @@ def test_folder_setup_navigation(workshop):
     assert 'id="production-files"' in page and 'name="mac_root"' in page
     assert 'shortcuts://run-shortcut?' in page and 'text=choose-folder' in page
     assert 'Download Mac Shortcut' in page
+
+
+def test_starter_compares_all_materials_and_power_up_to_five(workshop):
+    from app.inventory.manufacturing import comparisons
+    from app.inventory.models import CostingSettings
+    from test_inventory import printer_settings
+    client = client_for(workshop)
+    ids = [str(item(client, 'material', code, code, unit='g', pack_qty='1000', pack_price='20'))
+           for code in ('First', 'Second')]
+    machine = printer_settings(client)['machine']
+
+    def option(pieces, second):
+        return dict(machine=machine, duration='60', pieces=pieces,
+                    amounts=dict(zip(ids, ['50', second])), units=dict.fromkeys(ids, 'g'))
+
+    part = row_id(client.post('/production/item/new/manufactured', data=dict(
+        name='Starter', code='START', yield_qty='1', active='yes', material_id=ids,
+        material_qty=['40', '82.5'], material_unit=['g', 'g'], recipe_quantity_basis='batch',
+        manufacturing_form='1', machine=machine, method='3D Printing', allowance='0', duration='60',
+        alternatives=json.dumps([option(5, '47.5'), option(20, '1')]))))
+    with workshop.app_context():
+        db.session.add(CostingSettings(id=1, document=json.dumps(dict(tariff='0.25'))))
+        db.session.commit()
+        component = db.session.get(Item, part)
+        single, five, twenty = comparisons(component)
+        assert single['total'] == '2.50' and five['total'] == '2.00'
+        assert (five['materials_each'], five['electricity_each'], five['total_each']) == ('£0.39', '£0.01', '£0.40')
+        assert five['recommended'] and not twenty.get('recommended')
+        five_run = component.manufacturing['runs'][1]
+        five_run['amounts'][ids[1]] = '72.5'
+        assert list(comparisons(component))[1]['recommended']  # Same outlay, more pieces.
+        five_run['duration'] = '61'
+        assert list(comparisons(component))[0]['recommended']  # Compare before rounding.
+
+
+def test_batch_selection_saved_reordered_and_unavailable(core):
+    from app.inventory.models import CostingSettings
+    from app.inventory.product_bom import contract
+    from app.inventory.profitability import finished_product_estimate
+    from app.models import Product
+    from test_metadata_editor_core import save
+    app, client, _, _, ids, *_ = core
+    part, machine = create_run(client)
+    path = 'Simple Collection/Blue Token'
+    shared = dict(lines=dict(body=dict(op='add', item_id=part, quantity='2', unit='piece')))
+    assert save(core, path, kind='shared', data={'production':shared}).status_code == 200
+    local = dict(mode='add', lines=dict(body=dict(op='modify', run_key=f'{part}:{machine}:5')))
+    assert save(core, path, data={'production':local}).status_code == 200
+    with app.app_context():
+        db.session.add(CostingSettings(id=1, document=json.dumps(dict(tariff='0.25'))))
+        db.session.commit()
+        product = db.session.get(Product, ids[path])
+        row = db.session.get(Item, part)
+        result = finished_product_estimate(product, product.sku)
+        assert result['material_component'] == '0.32' and result['electricity'] == '0.04'
+        assert result['lines'][0]['run_each'] == '£0.18'
+        assert contract(product)[product.sku]['value'] == '0.36'
+        first, other = row.manufacturing['runs']
+        row.manufacturing = dict(row.manufacturing, runs=[other, first])
+        db.session.commit()
+        assert contract(product)[product.sku]['value'] == '0.36'
+        row.manufacturing = dict(row.manufacturing, runs=[first, dict(other, draft=True)])
+        db.session.commit()
+        blocked = contract(product)[product.sku]
+        assert blocked['value'] is None and 'unavailable' in blocked['problem']
+
+
+def test_selected_run_allowance_and_alternative_baseline(workshop):
+    client = client_for(workshop)
+    part, machine = create_run(client)
+    with workshop.app_context():
+        row = db.session.get(Item, part)
+        row.manufacturing = dict(row.manufacturing, allowance='10')
+        config = dict(tariff='0.25', fee_percent='0', fee_fixed='0')
+        line = dict(item_id=part, quantity='1', unit='piece', run_key=f'{part}:{machine}:5')
+        result = estimate(dict(lines=[line], other='1'), config)
+        assert result['lines'][0]['run_each'] == '£0.196'
+        assert result['cost'] == '1.20' and result['batches'][0]['spend'] == '1.27'
+        assert result['batches'][1]['spend'] == '5.98'
+        assert not estimate(dict(lines=[line], equipment=[dict(equipment_id=machine, minutes='60')]), config)['complete']

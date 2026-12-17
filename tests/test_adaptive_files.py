@@ -192,3 +192,21 @@ def test_approval_stale_after_machine_edit(fulfilment):
     assert 'production details changed' in page.text
     with app.app_context():
         assert ProductionBatch.query.count()==0
+
+
+def test_dashboard_upgrade_respects_repeat_demand_and_dismissal(fulfilment):
+    app, client, part = seed(fulfilment)
+    page = client.get('/')
+    assert 'Batch savings from recent sales' in page.text
+    assert '5 × 1 · £1.25' in page.text and '1 × 5 · £0.90' in page.text
+    assert '£0.35' in page.text and f'#component-{part}' in page.text
+    with app.app_context():
+        signature = adaptive.report()['rows'][0]['signature']
+        assert ProductionBatch.query.count() == 0
+    client.post('/production/adaptive', data=dict(signature=signature, action='dismiss'))
+    assert 'Batch savings from recent sales' not in client.get('/').text
+    client.post('/production/adaptive', data=dict(action='restore'))
+    with app.app_context():
+        ShopifyOrder.query.update({'test': True})
+        db.session.commit()
+    assert 'Batch savings from recent sales' not in client.get('/').text

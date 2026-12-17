@@ -24,6 +24,29 @@
 </section>
 {% endif %}
 
+{% if batch_upgrades %}
+<section class="workspace-panel" aria-labelledby="batch-upgrades">
+  <h2 id="batch-upgrades">Batch savings from recent sales</h2>
+  <div class="table-responsive" role="region" tabindex="0" aria-labelledby="batch-upgrades">
+    <table class="table batch-upgrade-table">
+      <thead><tr><th scope="col">Component</th><th scope="col">Last 30 days</th><th scope="col">Smaller runs</th><th scope="col">Suggested print</th><th scope="col">Saving</th><th scope="col">Action</th></tr></thead>
+      <tbody>
+      {% for row in batch_upgrades %}
+        {% set plan = row.plan %}{% set prior = plan.upgrade %}
+        <tr>
+          <th scope="row">{{ row.item.name }}</th>
+          <td data-column="Last 30 days">{{ row.totals[30] }} pieces · {{ row.orders }} orders</td>
+          <td data-column="Smaller runs">{{ prior.count }} × {{ prior.pieces }} · £{{ prior.cost }}</td>
+          <td data-column="Suggested print">{{ plan.count }} × {{ plan.run.pieces }} · £{{ plan.preview.cost }}<small class="d-block">{{ plan.run.label }}</small></td>
+          <td data-column="Saving"><strong>£{{ prior.saving }}</strong></td>
+          <td><a class="btn btn-outline-primary" href="{{ url_for('inventory.adaptive_stock', _anchor='component-' ~ row.item.id) }}" aria-label="Review batch for {{ row.item.name }}">Review batch</a></td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endif %}
 {% if orders_overview %}{% include 'orders/overview.html' %}{% endif %}
 {% if current_user.is_admin %}
 <section class="workspace-panel" aria-label="Local homepage hero plan"><div class="panel-heading"><h2>Homepage hero · local preview</h2><a class="btn btn-outline-primary" href="{{ url_for('hero.index') }}">Hero campaigns</a></div>

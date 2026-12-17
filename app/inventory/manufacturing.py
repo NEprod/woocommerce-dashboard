@@ -1,6 +1,6 @@
 """Opt-in workshop runs. Existing recipes remain the inventory authority."""
 import json
-from decimal import Decimal
+from decimal import Decimal, ROUND_HALF_UP
 
 from app import db
 from . import service as stock
@@ -84,12 +84,17 @@ def validate_machine(item, run):
     return machine
 
 
-def run_cost(item, run, config):
-    from .profitability import process_cost, decimal, DEFAULTS
+def _run_electricity(item, run, config):
+    from .profitability import process_cost
     machine = validate_machine(item, run)
     process = process_cost(dict(equipment_id=machine.id, minutes=run['duration']), config)
     if process['missing']:
         raise ValueError(' '.join(process['missing']))
+    return process['electricity']
+
+
+def run_materials(item, run):
+    """Base cost of every material in one complete run, before waste."""
     material = Decimal(0)
     for line in item.materials:
         key = str(line.material_id)
@@ -98,8 +103,28 @@ def run_cost(item, run, config):
             raise ValueError(f'{line.material.name} needs an active purchase price.')
         qty = stock.number(run['amounts'][key], 'Run usage', positive=True)
         material += rate * stock.converted(qty, run['units'][key], line.material.unit) / stock.SCALE
+    return material
+
+
+def _run_material_cost(item, run, config):
+    from .profitability import decimal, DEFAULTS
+    material = run_materials(item, run)
     rate = decimal(item.manufacturing['allowance'] or config.get('buffer', DEFAULTS['buffer']), 'Allowance')
-    return material * (1 + rate / 100) + process['electricity']
+    return material * (1 + rate / 100)
+
+
+def run_cost(item, run, config):
+    electricity = _run_electricity(item, run, config)
+    return _run_material_cost(item, run, config) + electricity
+
+
+def piece_price(amount, pieces):
+    """Show sub-penny differences without rounding the batch before division."""
+    from .profitability import material_money
+    value = amount / pieces
+    if 0 < value < Decimal('0.0001'):
+        return '<£0.0001'
+    return '£' + material_money(value.quantize(Decimal('0.0001'), rounding=ROUND_HALF_UP))
 
 
 def run_labels(item):
@@ -112,36 +137,69 @@ def comparisons(item):
     from .catalogue_bom import settings
     from .profitability import money
     config = settings()
-    for row in run_labels(item):
+    rows = list(run_labels(item))
+    candidates = []
+    for row in rows:
         if not row['draft']:
+            # A missing tariff must not hide a known material cost, or vice versa.
+            errors = []
             try:
-                total = run_cost(item, row, config)
-                row.update(total=money(total), unit=money(total / row['pieces']))
+                electricity = _run_electricity(item, row, config)
+                row['electricity_each'] = piece_price(electricity, row['pieces'])
             except ValueError as exc:
-                row.update(error=str(exc))
-        yield row
+                errors.append(str(exc))
+            try:
+                materials = _run_material_cost(item, row, config)
+                row['materials_each'] = piece_price(materials, row['pieces'])
+            except ValueError as exc:
+                errors.append(str(exc))
+            if errors:
+                row['error'] = ' '.join(errors)
+            else:
+                total = materials + electricity
+                row.update(total=money(total), unit=money(total / row['pieces']),
+                           total_each=piece_price(total, row['pieces']))
+                if row['pieces'] <= 5:
+                    candidates.append((total, row))
+    if candidates and len(rows) > 1:
+        # No assumed future sales: minimise whole-run outlay, then maximise output.
+        _, best = min(candidates, key=lambda pair: (pair[0], -pair[1]['pieces']))
+        best['recommended'] = True
+    yield from rows
+
+
+def bom_run_key(item, run):
+    """Machine and yield are unique within a component, independent of list order."""
+    return f"{item.id}:{run['machine']}:{run['pieces']}"
+
+
+def selected_run(item, key):
+    for run in (item.manufacturing or {}).get('runs', []):
+        if not run['draft'] and bom_run_key(item, run) == key:
+            validate_machine(item, run)
+            return run
+    raise ValueError(f'{item.name}: the selected production run is unavailable. Choose another batch.')
 
 
 def compare_products(components, config, baseline, price):
     """Compare whole runs from zero stock. Never write alternatives into pricing."""
     from .profitability import money, pricing
     options, targets = [], {1, 5, 10, 15, 20}
-    for item, count in components:
+    for item, count, included_cost in components:
         choices = []
-        for index, run in enumerate(item.manufacturing['runs']):
+        for run in item.manufacturing['runs']:
             if run['draft']:
                 continue
             try:
                 cost = run_cost(item, run, config)
             except ValueError:
-                if index == 0:
-                    return []
                 continue
             choices.append((cost, run, db.session.get(Equipment, run['machine'])))
             if run['pieces'] % count == 0:
                 targets.add(int(run['pieces'] / count))
-        first, run, _ = choices[0]
-        baseline -= first * count / run['pieces']
+        if not choices:
+            return []
+        baseline -= included_cost
         options.append((item.name, count, choices))
     results = []
     for size in sorted(targets):
@@ -151,7 +209,7 @@ def compare_products(components, config, baseline, price):
             need = size * count
             def whole_runs(option):
                 cost, run, _ = option
-                return cost * ((need + run['pieces'] - 1) // run['pieces'])
+                return cost * ((need + run['pieces'] - 1) // run['pieces']), -run['pieces']
             cost, run, device = min(choices, key=whole_runs)
             runs = int((need + run['pieces'] - 1) // run['pieces'])
             spend += cost * runs

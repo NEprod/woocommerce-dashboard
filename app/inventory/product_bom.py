@@ -12,7 +12,7 @@ LINE_ID = re.compile(r'[a-zA-Z0-9][a-zA-Z0-9_-]{0,47}\Z')
 MODES = {'unconfigured', 'calculated', 'manual'}
 BOM_MODES = {'inherit', 'add', 'replace'}
 LINE_FIELDS = {'item_id', 'quantity', 'unit'}
-ROW_FIELDS = LINE_FIELDS | {'purpose', 'print_material'}
+ROW_FIELDS = LINE_FIELDS | {'purpose', 'print_material', 'run_key'}
 CENT = Decimal('.01')
 
 
@@ -60,6 +60,9 @@ def _layer(layer, *, rule=False, costing=True):
             raise ValueError('Select an existing inventory item ID for each BOM requirement.')
         if 'unit' in row and (not isinstance(row['unit'], str) or row['unit'] not in stock.UNITS):
             raise ValueError('Choose a supported inventory unit.')
+        if 'run_key' in row and (not isinstance(row['run_key'], str) or
+                row['run_key'] and not re.fullmatch(r'[1-9][0-9]{0,12}:[1-9][0-9]{0,18}:[1-9][0-9]{0,6}', row['run_key'])):
+            raise ValueError('Choose a valid production run.')
         if 'quantity' in row:
             stock.number(row['quantity'], 'BOM quantity', positive=True)
         if 'purpose' in row and row['purpose'] not in ('material', 'packaging'):
@@ -141,6 +144,8 @@ class _Recipe:
         if (previous is not None) == (action == 'add'):
             self.conflict(key, LINE_FIELDS, f'{origin}: BOM line {key} conflicts with its inherited source.')
             return
+        if previous and 'item_id' in change and previous['item_id'] != change['item_id']:
+            previous = {k:v for k,v in previous.items() if k != 'run_key'}
         self.lines[key] = dict(previous or {}, **{k:v for k,v in change.items() if k != 'op'},
                                line_id=key, origin=origin, action=action, excluded=action == 'remove',
                                origins=list(dict.fromkeys([*((previous or {}).get('origins') or []), origin])))
@@ -318,6 +323,10 @@ def _cost(recipe, selected, rates):
                 else:
                     row.update(name=item.name, kind=item.kind)
                     try:
+                        if row.get('run_key'):
+                            from .manufacturing import selected_run, run_materials
+                            run = selected_run(item, row['run_key'])
+                            rate = run_materials(item, run) / run['pieces']
                         amount = stock.converted(stock.number(row['quantity'], 'BOM quantity', positive=True), row['unit'], item.unit)
                     except ValueError as exc:
                         row['problem'] = str(exc)
@@ -426,7 +435,8 @@ def contract(product, documents=None):
             try:
                 full = finished_product_estimate(product, sku, documents=documents, projection=projection)
                 value = full.get('cost') if full['complete'] else None
-                problems = full['missing']
+                if projection['state'] == 'complete' or not problems:
+                    problems = full['missing']
             except (ValueError, OSError) as exc:
                 value, problems = None, [str(exc)]
         result[sku] = {'mode': projection['mode'], 'value': value}
@@ -444,7 +454,10 @@ def editor_options(product, *, document=None):
     except ValueError:
         groups = {}  # keep the existing metadata editor available to repair invalid drivers
     rows = Item.query.filter(Item.active.is_(True)).order_by(Item.name, Item.id).all()
-    return {'items': [{'id': i.id, 'kind':i.kind, 'name': i.name, 'code': i.identity.code, 'supplier_sku': i.supplier_sku,
+    from .manufacturing import available_runs, bom_run_key
+    return {'items': [{'id': i.id, 'runs': [
+                       dict(key=bom_run_key(i, run), pieces=run['pieces'], machine=run['label'])
+                       for run in available_runs(i)] if i.kind == 'manufactured' else [], 'kind':i.kind, 'name': i.name, 'code': i.identity.code, 'supplier_sku': i.supplier_sku,
                        'unit': i.unit, 'units': [u for u, spec in stock.UNITS.items() if spec[0] == stock.UNITS[i.unit][0]]}
                       for i in rows],
             'option_groups': groups,
@@ -538,6 +551,9 @@ def check_changed_references(before, after, *, inherited=None, product=None, doc
             if not resolved or (line['op'] == 'add' and resolved['item_id'] != line['item_id']):
                 raise ValueError(f'BOM line {line_id} no longer has an inherited source. Reset it or add a separate line.')
             item = stock.item_for(resolved['item_id'])
+            if resolved.get('run_key'):
+                from .manufacturing import selected_run
+                selected_run(item, resolved['run_key'])
             stock.converted(stock.number(resolved['quantity'], 'BOM quantity', positive=True), resolved['unit'], item.unit)
             if resolved.get('purpose') == 'packaging' and item.kind != 'purchased':
                 raise ValueError('Packaging must reference a registered purchased component.')

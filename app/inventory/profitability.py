@@ -255,7 +255,18 @@ def estimate(document, settings=None, *, direct_materials=False, selling_fees=Tr
         if item.kind == 'material' and not direct_materials:
             raise ValueError('Product BOMs use manufactured or purchased components, not direct raw materials.')
         quantity = stock.converted(stock.number(line['quantity'], 'BOM quantity', positive=True), line['unit'], item.unit)
-        rate = stock.recipe_estimate(item) if item.kind == 'manufactured' else stock.rate(item)
+        selected = None
+        if line.get('run_key'):
+            from .manufacturing import selected_run, run_materials
+            try:
+                selected = selected_run(item, line['run_key'])
+                rate = run_materials(item, selected) / selected['pieces']
+            except ValueError as exc:
+                missing.append(str(exc))
+                rows.append(dict(name=item.name, cost=None))
+                continue
+        else:
+            rate = stock.rate(item)
         if item.kind == 'manufactured' and any(not r.material.active for r in item.materials):
             rate = None
         if rate is None:
@@ -274,9 +285,9 @@ def estimate(document, settings=None, *, direct_materials=False, selling_fees=Tr
             print_material += amount
         rate_used = buffer_rate
         runs = (item.manufacturing or {}).get('runs')
-        if runs and timing != 'manual':
+        if runs and (selected or timing != 'manual'):
             from .manufacturing import validate_machine
-            run = runs[0]
+            run = selected or runs[0]
             try:
                 validate_machine(item, run)
             except ValueError as error:
@@ -284,14 +295,18 @@ def estimate(document, settings=None, *, direct_materials=False, selling_fees=Tr
             rate_used = decimal(item.manufacturing['allowance'] or buffer_rate, 'Component allowance')
             adjustment += material_allowance(amount, rate_used - buffer_rate)
             count = Decimal(quantity) / stock.SCALE
-            components.setdefault(item.id, [item, Decimal(0)])[1] += count
+            component = components.setdefault(item.id, [item, Decimal(0), Decimal(0)])
+            component[1] += count
+            component[2] += amount + material_allowance(amount, rate_used)
             inherited.append(dict(equipment_id=run['machine'], minutes=run['duration'],
                                   timing_mode='batch', usable_units=run['pieces'], allocation='identical',
-                                  component=item.name, count=count))
+                                  component=item.name, component_id=item.id, count=count,
+                                  row_index=len(rows), materials=amount + material_allowance(amount, rate_used)))
         elif runs:
             provisional.append(f'{item.name} has a production configuration. Review component timing before enabling it.')
         allowance = material_allowance(amount, rate_used) if item.kind == 'manufactured' else Decimal(0)
-        rows.append(dict(name=item.name, cost=material_money(amount), source='Inventory / saved recipe',
+        source = f"Production run ×{selected['pieces']}" if selected else 'Inventory / saved recipe'
+        rows.append(dict(name=item.name, cost=material_money(amount), source=source,
                          allowance=material_money(allowance), allowance_exact=str(allowance),
                          allowance_rate=str(rate_used) if item.kind == 'manufactured' else None,
                          with_allowance=material_money(amount + allowance),
@@ -306,7 +321,7 @@ def estimate(document, settings=None, *, direct_materials=False, selling_fees=Tr
     if not isinstance(usage, list) or len(usage) > 40:
         raise ValueError('Use at most 40 equipment usage lines.')
     ink = Decimal(0)
-    if timing == 'inherit' and {r['equipment_id'] for r in inherited} & {r.get('equipment_id') for r in usage}:
+    if timing != 'both' and {r['equipment_id'] for r in inherited} & {r.get('equipment_id') for r in usage}:
         missing.append('A manual process uses the same machine as a component. Remove the overlap or explicitly keep both.')
     for line in usage + inherited:
         calculation = process_cost(line, config)
@@ -316,6 +331,10 @@ def estimate(document, settings=None, *, direct_materials=False, selling_fees=Tr
             calculation['attributable_minutes'] *= line['count']
             if calculation['electricity'] is not None:
                 calculation['electricity'] *= line['count']
+                from .manufacturing import piece_price
+                components[line['component_id']][2] += calculation['electricity']
+                rows[line['row_index']]['run_each'] = piece_price(
+                    line['materials'] + calculation['electricity'], line['count'])
         ink += calculation['ink']
         processes.append(dict(name=calculation['name'], total_minutes=str(calculation['total_minutes']),
             attributable_minutes=str(calculation['attributable_minutes']),

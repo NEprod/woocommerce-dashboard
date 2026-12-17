@@ -15,7 +15,7 @@ from .profitability import decimal, estimate, process_runtime
 COSTING_FIELDS = {'component_timing', 'equipment', 'labour_minutes', 'labour_rate', 'buffer',
                   'print_waste_rate', 'markup', 'other', 'fee_profile', 'price_rounding', 'etsy_price'}
 PROCESS_FIELDS = {'ink_rate', 'equipment_id', 'minutes', 'timing_mode', 'usable_units', 'allocation', 'share_percent'}
-INVENTORY_FIELDS = {'item_id', 'quantity', 'unit', 'purpose', 'print_material'}
+INVENTORY_FIELDS = {'run_key', 'item_id', 'quantity', 'unit', 'purpose', 'print_material'}
 
 
 def settings():

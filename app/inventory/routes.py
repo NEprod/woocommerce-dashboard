@@ -419,7 +419,7 @@ def hypothetical_preview():
             selected = db.session.get(Item, int(body['item_id']))
             if not selected or (body.get('purpose') != 'material' and selected.kind != 'purchased'):
                 raise ValueError('Select a purchased packaging component.')
-            result = estimate(dict(lines=[dict(item_id=selected.id, quantity=body.get('quantity'), unit=body.get('unit'), purpose='packaging' if body.get('purpose') != 'material' else 'material')]),
+            result = estimate(dict(lines=[dict(item_id=selected.id, run_key=body.get('run_key'), quantity=body.get('quantity'), unit=body.get('unit'), purpose='packaging' if body.get('purpose') != 'material' else 'material')]),
                               direct_materials=True, selling_fees=False)
             amount = result['lines'][0]['cost'] if result['lines'] else None
             return jsonify(normalized_unit=body.get('unit'), normalized_unit_cost=None, amount=amount, display_amount=amount, inventory=True)

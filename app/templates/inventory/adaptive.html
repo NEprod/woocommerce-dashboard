@@ -11,7 +11,7 @@
 <p>Paid, fulfilled or locally dispatched orders use the current verified BOM. Test, cancelled, refunded and redacted orders are excluded. Counts are pieces required across products.</p>
 <p>We require {{ prefs.minimum_orders }} orders across at least two days. The lower of the last 14 and 30 days’ daily rates sets up to {{ prefs.days }} days of cover, capped at {{ prefs.cap }} spare pieces. Stock, open requirements and planned batches are counted once. We compare whole runs by cost when all prices are available, otherwise by least surplus. Dismissal lasts for this session or until the suggestion changes.</p></details>
 {% for row in rows if row.signature not in dismissed %}
-<section class="workshop-panel">
+<section class="workshop-panel" id="component-{{ row.item.id }}">
 <h2><a href="{{ url_for('inventory.item',record_id=row.item.id) }}">{{ row.item.name }}</a> · {{ row.item.identity.code }}</h2>
 <p><strong>{{ row.totals[30] }} pieces across {{ row.orders }} orders in 30 days</strong> · {{ row.totals[7] }} in 7 days · {{ row.totals[14] }} in 14 days · {{ row.totals[90] }} in 90 days</p>
 {% if row.skus %}<p class="text-break">Contributing SKUs · {{ row.skus|join(', ') }}</p>{% endif %}

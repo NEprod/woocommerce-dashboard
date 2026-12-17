@@ -27,7 +27,13 @@
   {% if row.kind == 'manufactured' %}
     {% if runs %}
     <h3 id="run-comparison">{{ row.manufacturing.method }} · Batch comparison</h3>
-    <p class="field-helper">Material quantities are for the whole batch. Estimates include materials, allowance and electricity.</p>
+    <p class="field-helper">Materials include the waste allowance. Total per piece adds electricity. Quantities and minutes cover the whole batch.</p>
+    {% for best in runs if best.recommended %}
+      <p class="my-3"><strong>Recommended first batch · {{ best.pieces }} {{ 'piece' if best.pieces == 1 else 'pieces' }} on {{ best.label }}</strong>
+        — £{{ best.total }} for the batch, {{ best.total_each }} each.
+        <span class="d-block field-helper">Lowest total spend for a first run of up to 5 pieces. Equal costs favour more pieces.</span>
+      </p>
+    {% endfor %}
     {% set has_plate = runs|selectattr('plate')|list %}
     {% set has_files = runs|selectattr('reference')|list or runs|selectattr('sliced')|list %}
     {% for message, affected in runs|selectattr('error')|groupby('error') %}
@@ -38,7 +44,11 @@
     <div class="table-responsive" tabindex="0" role="region" aria-labelledby="run-comparison">
       <table class="table run-comparison" aria-labelledby="run-comparison">
         <thead><tr>
-          <th scope="col">Batch</th><th scope="col">Cost each</th><th scope="col">Batch cost</th>
+          <th scope="col">Batch</th>
+          <th scope="col">Total<br>per piece</th>
+          <th scope="col">Materials<br>per piece</th>
+          <th scope="col">Electricity<br>per piece</th>
+          <th scope="col">Batch cost</th>
           <th scope="col">Minutes</th><th scope="col" class="run-machine">Machine</th>
           {% if has_plate %}<th scope="col">Plate</th>{% endif %}
           {% for r in row.materials %}<th scope="col" class="run-material">{{ r.material.name }}</th>{% endfor %}
@@ -46,8 +56,10 @@
         <tbody>
         {% for run in runs %}
           <tr>
-            <th scope="row">{{ run.pieces }} {{ 'piece' if run.pieces == 1 else 'pieces' }}{% if loop.first %}<small class="d-block">Pricing</small>{% endif %}</th>
-            <td><strong>{{ 'Draft' if run.draft else ('Review required' if run.error else '£' ~ run.unit) }}</strong></td>
+            <th scope="row">{{ run.pieces }} {{ 'piece' if run.pieces == 1 else 'pieces' }}{% if loop.first %}<small class="d-block">Pricing</small>{% endif %}{% if run.recommended %}<small class="d-block text-success">Recommended</small>{% endif %}</th>
+            <td><strong>{{ 'Draft' if run.draft else ('Review required' if run.error else run.total_each) }}</strong></td>
+            <td>{{ run.materials_each|default('—') }}</td>
+            <td>{{ run.electricity_each|default('—') }}</td>
             <td>{{ '£' ~ run.total if run.total else '—' }}</td>
             <td>{{ run.duration }}</td><td class="run-machine">{{ run.label }}</td>
             {% if has_plate %}<td>{{ run.plate or '—' }}</td>{% endif %}
