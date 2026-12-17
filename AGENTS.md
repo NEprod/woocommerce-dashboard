@@ -78,6 +78,22 @@ corresponding template before adding styles.
   inside the panel. Check the first and last columns, fixed mobile navigation,
   keyboard access and document overflow at phone and wide desktop widths.
 
+## Local cleanup after every Docker Hub push
+
+- Use a dedicated temporary Buildx builder and a unique temporary directory
+  outside the project for release builds. Track the local images, verification
+  containers and temporary files created during the release.
+- After every push, verify the published tags and finish the release checks.
+  Before reporting completion, remove the release's temporary containers,
+  unused local image references (including verification pulls), dedicated
+  builder and its cache, and disposable build and test files. If a check fails,
+  retain any evidence needed to diagnose it and clean up the rest.
+- Confirm Docker targets the local machine. Never use a system-wide prune or
+  force removal. Preserve the project folder, persistent volumes, unrelated
+  builds and containers, Docker credentials, Docker Hub images and Unraid.
+- Check local disk usage before and after cleanup. Report space recovered
+  and any leftovers that could not be safely removed.
+
 ## Catalogue Intake
 
 On success, link to the next tool in `STAGES` with the resulting folder path.
