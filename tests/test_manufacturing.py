@@ -394,4 +394,8 @@ def test_selected_run_allowance_and_alternative_baseline(workshop):
         assert result['lines'][0]['run_each'] == '£0.196'
         assert result['cost'] == '1.20' and result['batches'][0]['spend'] == '1.27'
         assert result['batches'][1]['spend'] == '5.98'
+        preview = estimate(dict(lines=[line], other='1', selling_price=''), config, preview_recommended=True)
+        assert preview['selling_price'] is None
+        assert preview['batches'][1]['profit'] == preview['suggested_profit']
+        assert preview['batches'][1]['margin'] == preview['suggested_margin']
         assert not estimate(dict(lines=[line], equipment=[dict(equipment_id=machine, minutes='60')]), config)['complete']

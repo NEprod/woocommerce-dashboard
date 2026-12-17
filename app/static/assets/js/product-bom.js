@@ -439,10 +439,19 @@
         (result.warnings.length ? ' · ' + result.warnings.join(' ') : '');
       if (view.total && !isOption && result.profitability) {
         const p = result.profitability;
-        view.total.textContent += p.complete ?
-          ' · Finished-product cost £' + p.cost + ' · Fee-aware suggested price £' + p.fee_adjusted +
-          ' · Profit at chosen £' + p.selling_price + ': £' + p.profit + ' · Margin ' + p.margin + '%' :
-          ' · Finished-product costing incomplete: ' + p.missing.join(' ');
+        if (p.complete) {
+          const unpriced = p.selling_price == null;
+          const margin = unpriced ? p.suggested_margin : p.margin;
+          view.total.textContent += ' · Finished-product cost ' + quote(p.cost) +
+            (unpriced ? ' · Recommended Shopify price ' + quote(p.recommended_price) +
+              ' · Estimated profit ' + quote(p.suggested_profit) :
+              ' · Profit at ' + quote(p.selling_price) + ': ' + quote(p.profit)) +
+            (margin == null ? '' : ' · Margin ' + margin + '%') +
+            (unpriced ? '' : ' · Recommended Shopify price ' + quote(p.recommended_price)) +
+            (p.channels?.complete ? ' · Recommended Etsy price ' + quote(p.channels.etsy_suggested) : '');
+        } else {
+          view.total.textContent += ' · Finished-product costing incomplete: ' + p.missing.join(' ');
+        }
       }
       if (view.replacement) {
         const describe = (recipe) => (recipe?.rows || []).filter(r => !r.excluded)

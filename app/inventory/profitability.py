@@ -195,7 +195,7 @@ def process_cost(line, config):
                 missing=missing, provisional=provisional)
 
 
-def estimate(document, settings=None, *, direct_materials=False, selling_fees=True):
+def estimate(document, settings=None, *, direct_materials=False, selling_fees=True, preview_recommended=False):
     """Equipment times and hands-on minutes belong to ONE finished product.
 
     A fixed fee is charged once for this transaction. Manufactured component
@@ -366,7 +366,8 @@ def estimate(document, settings=None, *, direct_materials=False, selling_fees=Tr
     batches = []
     if components and not missing and selling_fees:
         from .manufacturing import compare_products
-        batches = compare_products(components.values(), dict(config, buffer=str(buffer_rate)), total, chosen)
+        comparison_price = Decimal(amounts['recommended_price']) if preview_recommended and chosen is None else chosen
+        batches = compare_products(components.values(), dict(config, buffer=str(buffer_rate)), total, comparison_price)
     return dict(batches=batches, ink=money(ink), complete=not missing, state='incomplete' if missing else 'provisional' if provisional else 'complete',
                 provisional=provisional, missing=missing, lines=rows, material_component=money(base),
                 subtotals={k:money(v) for k,v in subtotals.items()}, markup=format(markup,'f'),

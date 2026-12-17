@@ -816,27 +816,36 @@ def product_costing_preview(product_id):
         settings = db.session.get(CostingSettings, 1)
         config = json.loads(settings.document) if settings else {}
         from app.sale_pricing import catalogue as local_prices
-        price_by_sku = {v['sku']: v['price'] for v in local_prices(product)['variants']}
+        price_by_sku = {v['sku']: v for v in local_prices(product)['variants']}
         candidates = {product.sku: result['parent'], **result.get('variants', {})}
         for sku, projection in candidates.items():
             if projection.get('state') != 'complete':
                 continue
             profile = db.session.get(ProductCostingProfile, (product.id, sku))
-            assumptions = json.loads(profile.document) if profile else dict(selling_price=str(price_by_sku.get(sku) or product.regular_price or '0'))
+            # A zero regular price is an undecided catalogue price in this preview.
+            # Preserve active sales and explicit prices in saved what-if profiles.
+            entry = price_by_sku.get(sku)
+            price = product.regular_price if sku == product.sku else None
+            if entry:
+                price = None if entry['regular'] == '0.00' else entry['price']
             from app.inventory.catalogue_bom import document as costing_document
             assumptions = costing_document(projection, shared.get('production', {}), override.get('production', {}),
-                                           sku if sku != product.sku else None, legacy=assumptions,
-                                           price=str(price_by_sku.get(sku) if price_by_sku.get(sku) is not None else product.regular_price or ''))
+                                           sku if sku != product.sku else None, legacy=json.loads(profile.document) if profile else None,
+                                           price=str(price or ''))
             projection['costing_inputs'] = assumptions
             try:
-                projection['profitability'] = estimate(assumptions, config, direct_materials=True)
+                projection['profitability'] = estimate(assumptions, config, direct_materials=True,
+                                                       preview_recommended=True)
                 json_layers = [shared.get('production', {}), override.get('production', {}),
                                shared.get('production', {}).get('variants', {}).get(sku, {}),
                                override.get('production', {}).get('variants', {}).get(sku, {})]
                 comparison_name = ('Saved what-if selling price' if profile and not any('costing' in layer for layer in json_layers)
                                    and override.get('production', {}).get('mode') != 'inherit' else 'Existing catalogue selling price')
                 projection['legacy_costing'] = comparison_name == 'Saved what-if selling price'
-                projection['profitability_html'] = render_template('inventory/_profitability.html', result=projection['profitability'], comparison_name=comparison_name)
+                if not projection['legacy_costing'] and entry and entry['state'] == 'active':
+                    comparison_name = 'Active catalogue sale price'
+                projection['profitability_html'] = render_template(
+                    'inventory/_profitability.html', result=projection['profitability'], comparison_name=comparison_name)
             except ValueError as exc:
                 projection['profitability'] = dict(complete=False, missing=[str(exc)])
         return jsonify(result)

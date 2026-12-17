@@ -294,3 +294,37 @@ def test_explicit_inherit_all_ignores_but_preserves_legacy_local_profile(core):
     assert not explicit['legacy_costing'] and explicit['profitability']['selling_price']!='50.00'
     assert explicit['profitability']['labour']=='0.00'
     with app.app_context():assert db.session.get(ProductCostingProfile,(pid,sku)).document==legacy
+
+
+@pytest.mark.parametrize('price,sale', [(None, None), ('0.00', None), ('4.99', None), ('4.99', '3.49')])
+def test_editor_channel_recommendations_for_undecided_price(core, monkeypatch, price, sale):
+    app, client, root, _, parents, *_ = core
+    pid = parents['Simple Collection/Blue Token']
+    seed(app, client)
+    part = item(client, 'purchased', 'COST58', 'Part', pack_qty='1', pack_price='0.58')
+    monkeypatch.setattr('app.taxonomy_assignments.product_document', lambda product: {'price': price, 'sale_price': sale})
+    with app.app_context():
+        db.session.get(Product, pid).regular_price = price
+        db.session.commit()
+    draft = dict(mode='replace', lines={'part': add(part)}, costing={'markup': '100'})
+    response = client.post(f'/api/products/{pid}/production-costing', json=dict(kind='override', production=draft))
+    preview = response.json['parent']
+    result, html = preview['profitability'], preview['profitability_html']
+    shopify, etsy = result['channels']['rows']
+    if price == '4.99':
+        actual = sale or price
+        assert shopify['price'] == actual
+        assert ('Active catalogue sale price' if sale else 'Existing catalogue selling price') in html
+        assert f'Based on current Shopify price £{actual}' in html
+        assert etsy['price'] == ('4.49' if sale else '5.99')
+        assert 'Suggested-price comparison · Shopify £1.49' in html
+    else:
+        assert result['selling_price'] is None and result['profit'] is None
+        assert shopify['price'] == '1.49' and shopify['profit'] == '0.63'
+        assert etsy['price'] == '2.49' and etsy['profit'] == '1.16'
+        assert 'Based on recommended Shopify price £1.49' in html
+        assert 'Recommended Shopify price' in html and 'Recommended Etsy price' in html
+        assert 'Estimated loss per item' not in html and 'Your selling price' not in html
+        assert 'Packaging not included' in html
+    with app.app_context():
+        assert db.session.get(Product, pid).regular_price == (Decimal(price) if price else None)
