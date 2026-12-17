@@ -161,8 +161,23 @@ def comparisons(item):
                            total_each=piece_price(total, row['pieces']))
                 candidates.append((total, row))
     if candidates and len(rows) > 1:
-        # No assumed future sales: minimise whole-run outlay, then maximise output.
-        _, best = min(candidates, key=lambda pair: (pair[0], -pair[1]['pieces']))
+        base_cost, base = min(candidates, key=lambda pair: (pair[0], -pair[1]['pieces']))
+        # Compare once against the cheapest batch. Never compound the extra spend.
+        upgrades = [
+            (cost, run) for cost, run in candidates
+            if run['pieces'] > base['pieces']
+            and cost <= base_cost * Decimal('1.5')
+            and 2 * cost * base['pieces'] <= base_cost * run['pieces']
+        ]
+        best = base
+        # If the cheapest price already gets extra pieces, take that free upgrade.
+        free_upgrade = any(cost == base_cost and run['pieces'] < base['pieces']
+                           for cost, run in candidates)
+        if upgrades and not free_upgrade:
+            cost, best = min(upgrades, key=lambda pair: (pair[1]['pieces'], pair[0]))
+            best['extra_cost'] = piece_price(cost - base_cost, 1)
+            best['extra_pieces'] = best['pieces'] - base['pieces']
+            best['base_each'] = base['total_each']
         best['recommended'] = True
     yield from rows
 

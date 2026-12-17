@@ -331,7 +331,23 @@ def test_starter_compares_all_materials_and_power_without_a_size_cap(workshop):
         five_run['amounts'][ids[1]] = '72.5'
         assert list(comparisons(component))[1]['recommended']  # Same outlay, more pieces.
         five_run['duration'] = '61'
-        assert list(comparisons(component))[0]['recommended']  # Compare before rounding.
+        assert list(comparisons(component))[1]['recommended']  # Small extra spend.
+        single_run, five_run, large_run = component.manufacturing['runs']
+        single_run['amounts'][ids[1]] = '57.5'
+        five_run.update(duration='60')
+        five_run['amounts'][ids[1]] = '92.5'
+        large_run['amounts'][ids[1]] = '97.5'
+        one, five, twenty = comparisons(component)
+        assert one['total'] == '2.00' and five['total'] == '2.90'
+        assert five['recommended'] and not twenty.get('recommended')
+        assert (five['extra_pieces'], five['extra_cost'], five['total_each']) == (4, '£0.90', '£0.58')
+        large_run['amounts'][ids[1]] = '100'
+        five_run['amounts'][ids[1]] = '97.5'
+        assert list(comparisons(component))[1]['recommended']  # Exactly 50% extra.
+        five_run['duration'] = '61'
+        assert list(comparisons(component))[0]['recommended']  # Over budget before rounding.
+        five_run.update(duration='60', pieces=2)
+        assert list(comparisons(component))[0]['recommended']  # Too little unit saving.
 
 
 def test_batch_selection_saved_reordered_and_unavailable(core):

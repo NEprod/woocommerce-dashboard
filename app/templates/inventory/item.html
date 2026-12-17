@@ -31,7 +31,12 @@
     {% for best in runs if best.recommended %}
       <p class="my-3"><strong>Recommended first batch · {{ best.pieces }} {{ 'piece' if best.pieces == 1 else 'pieces' }} on {{ best.label }}</strong>
         — £{{ best.total }} for the batch, {{ best.total_each }} each.
-        <span class="d-block field-helper">Lowest whole-batch cost across priced runs, including materials, waste and electricity. Equal costs favour more pieces.</span>
+        <span class="d-block field-helper">{% if best.extra_pieces %}
+          {{ best.extra_cost }} extra buys {{ best.extra_pieces }} more pieces and brings the cost per piece down from {{ best.base_each }} to {{ best.total_each }}.
+        {% else %}
+          Lowest total batch cost. Equal costs favour more pieces.
+        {% endif %}
+        The smallest larger run qualifies if it costs at most 50% more than the cheapest batch and at least halves the cost per piece.</span>
       </p>
     {% endfor %}
     {% set has_plate = runs|selectattr('plate')|list %}
