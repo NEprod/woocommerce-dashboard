@@ -107,13 +107,19 @@ def plates(value):
                     continue
                 materials = []
                 profiles = project.get('filament_settings_id', [])
+                vendors = project.get('filament_vendor', [])
+                if not isinstance(profiles, list) or not isinstance(vendors, list):
+                    raise ValueError('Invalid filament profile or brand list.')
                 for f in plate.findall('filament'):
                     slot = int(f.get('id'))
                     grams = stock.number(f.get('used_g'),'Filament weight')
                     if not grams:
                         continue
                     profile = profiles[slot-1] if 0 < slot <= len(profiles) else f.get('type','')
-                    materials.append(dict(slot=slot, type=f.get('type','')[:60], profile=str(profile)[:150], color=f.get('color','')[:10],
+                    vendor = vendors[slot-1] if 0 < slot <= len(vendors) else ''
+                    if not isinstance(vendor, str) or not isinstance(profile, str):
+                        raise ValueError('Invalid filament profile or brand.')
+                    materials.append(dict(slot=slot, vendor=vendor[:100], type=f.get('type','')[:60], profile=str(profile)[:150], color=f.get('color','')[:10],
                                           grams=stock.quantity_text(grams)))
                 if not 1<=len(materials)<=30:
                     raise ValueError('Check the filament quantities in Bambu Studio.')

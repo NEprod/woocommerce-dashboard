@@ -233,3 +233,13 @@ class WorkshopHistory(db.Model):
     recorded = db.Column(db.DateTime, nullable=False)
     details = db.Column(db.JSON, nullable=False)
     request_key = db.Column(db.String(32), nullable=False, unique=True)
+
+
+class MaterialPreset(db.Model):
+    __tablename__ = 'inventory_material_preset'
+    id = db.Column(db.Integer, primary_key=True)
+    name = db.Column(db.String(160), nullable=False)
+    normalized = db.Column(db.String(500), nullable=False, unique=True)
+    version = db.Column(db.Integer, nullable=False, default=1)
+    active = db.Column(db.Boolean, nullable=False, default=True)
+    defaults = db.Column(db.JSON, nullable=False)

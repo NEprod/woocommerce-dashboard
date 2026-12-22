@@ -11,7 +11,7 @@ from app import db
 from app.database import ensure_database
 from app import deployment_guard as guard
 from app.development_migration import run
-from app.inventory.models import Identity, Item, Location, Movement, Transaction
+from app.inventory.models import Identity, Item, Location, Movement, Transaction, MaterialPreset
 from app.models import (Collection, Product, Variation, ShopifyProductIdentity,
                         ShopifyPublishJob, ScheduledTask, ScheduledTaskRun, ShopifyOrder)
 from app.promotions import domain, publish
@@ -223,6 +223,8 @@ def backup(tmp_path):
         task.enabled = True
         task.active_run_id = "a" * 32
         db.session.add_all([collection, product, variant,
+            MaterialPreset(name="Paper standard", normalized="paper standard",
+                           defaults=dict(unit="piece",profile_type="paper",profile_gsm="180")),
             Identity(id=7, code="TESTITEM7", kind="item"),
             Identity(id=8, code="TESTLOC8", kind="location"),
             Item(id=7, name="Test Paper", kind="material", category="Paper", unit="piece"),
@@ -277,6 +279,7 @@ def test_offline_copy_preserves_ledger_and_detaches_all_remote_state(backup, tmp
     assert (destination / "catalogue" / REL / "photo.png").read_bytes() == b"synthetic image bytes"
     assert PRIVATE.encode() not in (destination / "instance/site.db").read_bytes()
     with closing(sqlite3.connect(destination / "instance/site.db")) as con:
+        assert json.loads(con.execute("SELECT defaults FROM inventory_material_preset").fetchone()[0])["profile_gsm"] == "180"
         assert con.execute("SELECT id,code FROM inventory_identity WHERE id=7").fetchone() == (7,"TESTITEM7")
         assert con.execute("SELECT id,item_id,location_id,qty,cost FROM inventory_movement").fetchone() == (22,7,8,3000000,100)
         assert con.execute("SELECT id,sku FROM variation").fetchone() == (13,"EX-1-A")

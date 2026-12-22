@@ -39,8 +39,11 @@
 {% endif %}
 <section class="workshop-panel"><h2>Price changes and trials</h2>
 {% for entry in page.items %}{% set d=entry.details %}
-<article class="mb-3"><h3 class="ui-section-title">{{ entry.recorded.strftime('%d %b %Y · %H:%M UTC') }} · {{ 'Pack change' if entry.kind=='purchase' else 'File versions' if entry.kind=='files' else d.preset }}</h3>
-{% if entry.kind=='files' %}
+<article class="mb-3"><h3 class="ui-section-title">{{ entry.recorded.strftime('%d %b %Y · %H:%M UTC') }} · {{ 'Pack change' if entry.kind=='purchase' else 'Preset update' if entry.kind=='preset' else 'File versions' if entry.kind=='files' else d.preset }}</h3>
+{% if entry.kind=='preset' %}
+<p>{{ d.name }} · Revision {{ d.revision }}</p>
+<ul>{% for change in d.changes.values() %}<li>{{ change.label }} · {{ change.old or 'Unset' }} → {{ change.new }}</li>{% endfor %}</ul>
+{% elif entry.kind=='files' %}
 <a href="{{ url_for('inventory.batch_files',batch_id=d.batch) }}">{{ d.code }}</a>
 {% for role, file in d.files.items() %}<p class="text-break">{{ role }} · {{ file.path }} · {{ file.size }} bytes · SHA-256 <code>{{ file.sha256 }}</code></p>{% endfor %}
 {% elif entry.kind=='purchase' %}

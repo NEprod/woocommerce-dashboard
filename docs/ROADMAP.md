@@ -27,7 +27,7 @@ Started 21 December 2026 from manufacturing-bom-v2 at 0f51c70. This register rec
 |---|---|---|
 | 2 | In progress | Performance, reliability, scanner and publishing limits. Audit UTC timestamps and legacy SQLAlchemy lookups with regression tests before replacing them. |
 | 3 | In progress | UI consistency, navigation, mobile and hero completion |
-| 4 | In progress | Workshop library, materials, component entry, profiles and costing |
+| 4 | In progress | Workshop library, materials, component entry, profiles and costing. [Material presets and sliced 3MF matching](OPTION_B.md#material-presets-and-sliced-3mf-matching) are local pending release review. |
 | 5 | In progress | Production files, fulfilment, technical files and actual profitability |
 
 The private audit and delivery backlog are a dated snapshot. Use this register for current status. The older notes below include past deployment targets and superseded assumptions.

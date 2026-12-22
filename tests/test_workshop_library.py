@@ -87,12 +87,14 @@ def test_plate_suggestions_never_guess_between_conflicting_records(workshop):
     item(c, 'material', 'CONFLICT', 'Different', description='PETG #888888', **attrs)
     with workshop.app_context():
         p = plate('#122334')
+        p['materials'][0]['profile'] = 'Private PLA Basic'
         info = suggestions([p])
         assert 'Private' not in str(info)
         assert p['materials'][0]['match']['id'] == str(one)
     item(c, 'material', 'SECOND', 'Two', **attrs)
     with workshop.app_context():
         p = plate('#122334')
+        p['materials'][0]['profile'] = 'Private PLA Basic'
         suggestions([p])
         match = p['materials'][0]['match']
         assert match['status'] == 'ambiguous' and not match['id']

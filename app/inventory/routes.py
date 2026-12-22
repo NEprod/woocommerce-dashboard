@@ -14,8 +14,8 @@ from sqlalchemy.exc import IntegrityError, OperationalError
 from werkzeug.exceptions import RequestEntityTooLarge
 
 from app import db
-from . import service as stock, manufacturing, production_files, adaptive, library
-from .models import BomScenario, CostingSettings, Equipment, Identity, Item, Location, ProductCostingProfile, ProductionBatch, Transaction
+from . import service as stock, manufacturing, production_files, adaptive, library, presets
+from .models import MaterialPreset, BomScenario, CostingSettings, Equipment, Identity, Item, Location, ProductCostingProfile, ProductionBatch, Transaction
 
 inventory = Blueprint("inventory", __name__, url_prefix="/production")
 MOVE_NAMES = {"opening":"Opening stock", "receipt":"Purchase receipt", "production_consumption":"Material used",
@@ -785,8 +785,22 @@ def edit_item(record_id, kind):
     recipe_originals = {str(r.material_id): {'material': str(r.material_id), 'piece': stock.recipe_piece_text(r.qty, row.yield_qty),
         'total': stock.quantity_text(r.qty), 'unit': r.unit, 'good': row.yield_qty}
         for r in row.materials} if row and kind == 'manufactured' else {}
+    duplicate = None
+    if kind == 'material' and not row and 'duplicate' in request.args:
+        duplicate = _record(Item, request.args.get('duplicate', type=int) or 0)
+        if duplicate.kind != 'material' or not duplicate.active:
+            abort(404)
+        if request.method == 'GET':
+            if duplicate.profile:
+                values.update(presets.extract(duplicate, duplicate.profile['type']))
+            else:
+                for key in ('unit','category','supplier','filament_type','pack_unit'):
+                    values[key] = getattr(duplicate, key) or ''
+                for key in presets.NUMBERS:
+                    values[key] = stock.quantity_text(getattr(duplicate, key))
     from .images import HEIF_SUPPORTED
-    return render_template("inventory/edit_item.html", row=row, options=library.choices(),
+    return render_template("inventory/edit_item.html", duplicate=duplicate,
+                           material_presets=presets.available() if kind == 'material' else (), row=row, options=library.choices(),
                            types=library.MATERIALS if kind == 'material' else library.COMPONENTS, source=source, kind=kind, values=values, error=error, heif_supported=HEIF_SUPPORTED,
                            machines=manufacturing.equipment_choices() if kind=='manufactured' else [], materials=raw_materials, requirements=packed or [("", "", "")], recipe_originals=recipe_originals,
                            locations=_location_choices(),
@@ -1316,3 +1330,115 @@ def batch_files(batch_id):
             files = {}
     return render_template('inventory/batch_files.html', row=row, paths=paths, files=files,
                            previous=previous, token=token, error=error), 400 if error else 200
+
+
+@inventory.get('/library/presets')
+def material_presets():
+    return render_template('inventory/presets.html',
+        entries=MaterialPreset.query.order_by(MaterialPreset.normalized).all(),
+        materials=Item.query.filter_by(kind='material', active=True).order_by(Item.name).all())
+
+
+@inventory.route('/library/presets/new', methods=['GET', 'POST'], defaults={'preset_id': None})
+@inventory.route('/library/presets/<int:preset_id>', methods=['GET', 'POST'])
+def preset_editor(preset_id):
+    preset = _record(MaterialPreset, preset_id) if preset_id else None
+    source = None
+    if not preset and request.args.get('source'):
+        source = _record(Item, request.args.get('source', type=int) or 0)
+        if source.kind != 'material':
+            abort(404)
+    code = (preset.defaults['profile_type'] if preset else
+            request.form.get('profile_type') or (source and (source.profile or {}).get('type'))
+            or request.args.get('type', ''))
+    if code and code not in library.MATERIALS:
+        abort(400)
+    error = ''
+    values = {}
+    if request.method == 'POST' and not preset and request.form.get('action') == 'draft':
+        if not code:
+            abort(400)
+        values = {key: request.form.get(key, '') for key in presets.labels(code)}
+        values['unit'] = request.form.get('unit', '')
+        values['name'] = ' '.join(filter(None, (values.get('profile_brand'),
+            values.get('profile_range') or values.get('filament_type'))))
+    elif request.method == 'POST':
+        values = request.form.to_dict()
+        try:
+            stock.writer_lock()
+            if preset:
+                db.session.refresh(preset)
+                stock._check_version(preset, values)
+            action = values.get('action', 'save')
+            if action in ('archive', 'restore') and preset:
+                preset.active = action == 'restore'
+            elif action == 'save':
+                name = stock.clean(values.get('name'), 'Preset name', 160, required=True)
+                defaults = presets.validate(values, code)
+                if not preset:
+                    preset = MaterialPreset()
+                    db.session.add(preset)
+                preset.name, preset.normalized, preset.defaults = name, library.normalize(name), defaults
+            else:
+                raise ValueError('Choose a preset action.')
+            if preset_id:
+                preset.version += 1
+            db.session.commit()
+            flash('Material presets updated. Existing materials are unchanged.', 'success')
+            return redirect(url_for('inventory.material_presets'), code=303)
+        except (ValueError, IntegrityError, OperationalError) as exc:
+            db.session.rollback()
+            if not preset_id:
+                preset = None
+            error = (str(exc) if isinstance(exc, ValueError) else
+                     'Check for a duplicate preset name, including archived presets, and retry.')
+    elif preset:
+        values = dict(preset.defaults, name=preset.name, version=preset.version)
+    elif source and code:
+        values = presets.extract(source, code)
+        values['name'] = ' '.join(filter(None, (values.get('profile_brand'),
+            values.get('profile_range') or values.get('filament_type')))) or source.name
+    elif code:
+        values['unit'] = 'sheet' if code in ('wood','acrylic','sheet') else 'g' if code=='filament' else 'piece'
+    return render_template('inventory/preset_editor.html', preset=preset, source=source, values=values,
+        code=code, fields=presets.labels(code) if code else {}, options=library.choices(),
+        error=error), 400 if error else 200
+
+
+@inventory.route('/library/presets/<int:preset_id>/review', methods=['GET', 'POST'])
+def preset_review(preset_id):
+    preset = _record(MaterialPreset, preset_id)
+    if not preset.active:
+        abort(404)
+    rows, token, error = [], '', ''
+    selected = request.form.getlist('material')
+    pricing = request.form.get('pricing') == 'yes'
+    if request.method == 'POST':
+        try:
+            applying = request.form.get('action') == 'apply'
+            if applying:
+                stock.writer_lock()
+                db.session.refresh(preset)
+            items, rows = presets.changes(preset, selected, pricing)
+            signature = presets.signature(preset, rows, pricing)
+            signer = presets.review_token()
+            if applying:
+                if signer.loads(request.form.get('review', ''), max_age=600) != signature:
+                    raise ValueError('The preset or selection changed. Review the differences again.')
+                presets.apply(preset, items, rows)
+                db.session.commit()
+                flash('Reviewed settings applied. Stock quantities and recipes are unchanged.', 'success')
+                return redirect(url_for('inventory.material_presets'), code=303)
+            token = signer.dumps(signature)
+        except (ValueError, BadData, OperationalError, IntegrityError) as exc:
+            db.session.rollback()
+            rows = []
+            error = str(exc) if isinstance(exc, ValueError) else 'Unable to apply this review. Start a fresh comparison.'
+    return render_template('inventory/preset_review.html', preset=preset, selected=selected,
+        materials=presets.candidates(preset) if not token else [], pricing=pricing, rows=rows,
+        token=token, error=error), 400 if error else 200
+
+
+@inventory.get('/library/presets/options')
+def preset_options():
+    return jsonify(presets=[dict(id=p.id, name=p.name, defaults=p.defaults) for p in presets.available()])

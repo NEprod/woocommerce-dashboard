@@ -33,9 +33,31 @@ def identity(fields, colours):
                 conflict=len(types)>1 or len(codes)>1 or len(ranges)>1)
 
 
+def brand_key(value):
+    value = re.sub(r'[\s_-]+', '', value.casefold())
+    if value in ('bambu', 'bambulab', 'bbl'):
+        return 'bambulab'
+    return '' if value in ('generic', 'unknown', 'default', 'n/a') else value
+
+
+def profile_brand(profile):
+    head = profile.split('@', 1)[0]
+    polymer = POLYMER.search(head.upper())
+    return brand_key(head[:polymer.start()]) if polymer else ''
+
+
+def range_key(profile):
+    """Compare full attributes for user-defined ranges without exposing notes."""
+    text = profile.upper().split('@', 1)[0].strip()
+    polymer = POLYMER.search(text)
+    if polymer:
+        text = text[polymer.end():]
+    return re.sub(r'[\s_-]+', ' ', text).strip().removesuffix(' COPY').replace('HIGH FLOW', 'HF')
+
+
 def suggestions(plates):
     """Expose matching facts only. Never send notes, supplier data or stock to the browser."""
-    inventory = {}
+    inventory, brands, ranges = {}, {}, {}
     groups = defaultdict(list)
     substitutes = defaultdict(list)
     materials = Item.query.with_entities(Item.id, Item.description, Item.profile, Item.filament_type).filter(
@@ -52,7 +74,12 @@ def suggestions(plates):
             info = identity((primary_notes,), (primary_notes,))
         iid = str(item_id)
         inventory[iid] = info
-        info['aliases'] = sorted(set(ALTERNATIVE.findall(notes.upper())))
+        aliases = set(ALTERNATIVE.findall(notes.upper()))
+        if profile:
+            ranges[iid] = range_key(profile.get('range', ''))
+            brands[iid] = brand_key(profile.get('brand', ''))
+            aliases.update(HEX.findall(profile.get('aliases', '').upper()))
+        info['aliases'] = sorted(aliases)
         if info['polymer'] and not info['conflict']:
             if info['hex']:
                 groups[info['polymer'],info['hex']].append(iid)
@@ -66,12 +93,35 @@ def suggestions(plates):
             key = source['polymer'], source['hex']
             primary = [] if source['conflict'] else groups[key]
             alternatives = [] if source['conflict'] else substitutes[key]
-            exact = [i for i in primary if source['series'] and inventory[i]['series']==source['series']]
-            best = exact or primary or alternatives
-            if len(best)==1:
-                status = 'exact' if exact else 'suggested' if primary else 'alternative'
+            vendor = brand_key(slot.get('vendor', ''))
+            inferred = profile_brand(slot['profile'])
+            brand = vendor or inferred
+            source_range = range_key(slot['profile'])
+            if vendor and inferred and vendor != inferred:
+                source['conflict'] = True
+            candidates = list(dict.fromkeys(primary + alternatives))
+            blocked = []
+            ranked = {}
+            for iid in candidates:
+                series = inventory[iid]['series']
+                name = brands.get(iid, '')
+                saved_range = ranges.get(iid, '')
+                same_range = bool(saved_range and source_range == saved_range)
+                range_conflict = bool(source['series'] and series and series != source['series'])
+                if (source['conflict'] or (brand and name and name != brand)
+                        or (iid in ranges and range_conflict)):
+                    blocked.append(iid)
+                    continue
+                rank = (iid in primary, bool(brand and name == brand), same_range,
+                        bool(source['series'] and series == source['series']))
+                ranked.setdefault(rank, []).append(iid)
+            rank = max(ranked, default=None)
+            best = ranked.get(rank, [])
+            if len(best) == 1:
+                status = ('alternative' if not rank[0] else 'exact' if rank[2] or rank[3] else 'suggested')
             else:
                 status = 'ambiguous' if best else 'missing'
             slot['match'] = dict(id=best[0] if len(best)==1 else '', status=status,
-                                 candidates=primary + alternatives)
+                                 candidates=candidates, blocked=blocked,
+                                 brand_match=bool(rank and rank[1] and len(best)==1))
     return inventory

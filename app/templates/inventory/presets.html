@@ -1,0 +1,30 @@
+{% extends 'inventory/base.html' %}
+{% from 'inventory/_fields.html' import heading, csrf %}
+{% set title='Material presets' %}
+{% block workshop %}
+{{ heading(title,'Reuse shared settings across colours. Editing a preset leaves existing materials unchanged.') }}
+<div class="workshop-actions">
+<a class="btn btn-primary" href="{{ url_for('inventory.preset_editor') }}">New preset</a>
+<a class="btn btn-outline-primary" href="{{ url_for('inventory.edit_item',kind='material') }}">Add material</a>
+<a class="btn btn-outline-primary" href="{{ url_for('inventory.library_settings') }}">Brands &amp; workshop settings</a>
+</div>
+{% if materials %}
+<form class="workshop-panel workshop-form" method="get" action="{{ url_for('inventory.preset_editor') }}">
+<h2>Start from an existing material</h2>
+<label>Saved material<select name="source" required class="form-select"><option value="">Choose a material</option>
+{% for item in materials %}<option value="{{ item.id }}">{{ item.name }} · {{ item.identity.code }}</option>{% endfor %}</select></label>
+<div class="workshop-actions"><button class="btn btn-outline-primary">Copy settings into a preset</button></div>
+</form>{% endif %}
+<h2 class="ui-section-title">Saved presets</h2>
+{% for preset in entries %}
+<section class="workshop-panel">
+<h3 class="ui-section-title text-break">{{ preset.name }}{% if not preset.active %} · Archived{% endif %}</h3>
+<p>{{ library.MATERIALS[preset.defaults.profile_type] }} · {{ preset.defaults.unit }} · Revision {{ preset.version }}</p>
+<form class="workshop-actions" action="{{ url_for('inventory.preset_editor',preset_id=preset.id) }}" method="post">{{ csrf() }}
+<input type="hidden" name="version" value="{{ preset.version }}">
+<a class="btn btn-outline-primary" href="{{ url_for('inventory.preset_editor',preset_id=preset.id) }}">Edit preset</a>
+{% if preset.active %}<a class="btn btn-outline-primary" href="{{ url_for('inventory.preset_review',preset_id=preset.id) }}">Review material updates</a>{% endif %}
+<button class="btn btn-outline-secondary" name="action" value="{{ 'archive' if preset.active else 'restore' }}">{{ 'Archive' if preset.active else 'Restore' }}</button></form>
+</section>
+{% else %}<p>No saved presets yet. Create one or copy a material above.</p>{% endfor %}
+{% endblock %}

@@ -1,4 +1,8 @@
 <div class="workshop-actions">
+{% if row.kind=='material' %}
+<a class="btn btn-outline-primary" href="{{ url_for('inventory.preset_editor',source=row.id) }}">Save as preset</a>
+{% if row.active %}<a class="btn btn-outline-primary" href="{{ url_for('inventory.edit_item',kind='material',duplicate=row.id) }}">Duplicate for another colour</a>{% endif %}
+{% endif %}
 {% if row.kind=='manufactured' %}<a class="btn btn-outline-primary" href="{{ url_for('inventory.compare_runs',record_id=row.id) }}">Compare run quantities</a>{% endif %}<a class="btn btn-outline-primary" href="{{ url_for('inventory.workshop_history',record_id=row.id) }}">Price history &amp; machine trials</a></div>
 {% if row.profile %}
 <section class="workshop-panel"><h2>{{ library.TYPES[row.profile.type] }}</h2>

@@ -24,7 +24,7 @@ COMPONENTS = {
 TYPES = MATERIALS | COMPONENTS
 LABELS = {
     'brand': 'Brand', 'range': 'Product range', 'finish': 'Finish',
-    'hex': 'Colour HEX', 'colour': 'Colour name', 'diameter': 'Diameter (mm)',
+    'hex': 'Colour HEX', 'aliases': 'Alternative HEX codes (comma separated)', 'colour': 'Colour name', 'diameter': 'Diameter (mm)',
     'tare': 'Empty spool (g)', 'nozzle': 'Nozzle (°C)', 'bed': 'Bed (°C)',
     'dry_temp': 'Drying (°C)', 'dry_hours': 'Drying time (hours)',
     'species': 'Wood species', 'board': 'Board construction', 'acrylic': 'Acrylic type',
@@ -45,7 +45,7 @@ STARTERS = {
 NUMBERS = {'diameter', 'tare', 'nozzle', 'bed', 'dry_temp', 'dry_hours', 'gsm',
            'width', 'length', 'depth', 'weight'}
 EXTRA = {
-    'filament': ('diameter', 'tare', 'nozzle', 'bed', 'dry_temp', 'dry_hours'),
+    'filament': ('aliases', 'diameter', 'tare', 'nozzle', 'bed', 'dry_temp', 'dry_hours'),
     'wood': ('species', 'board', 'grade'), 'acrylic': ('acrylic',),
     'paper': ('gsm', 'size'), 'sheet': ('grade',), 'resin': ('grade',),
     'consumable': ('size',), 'other': ('size',),
@@ -88,13 +88,21 @@ def profile_from(kind, data, old):
     result = {'type': code}
     for key in fields(code):
         label = LABELS[key]
-        value = clean(data.get('profile_' + key, (old or {}).get(key)), label, 100)
+        value = clean(data.get('profile_' + key, (old or {}).get(key)), label, 180 if key == 'aliases' else 100)
         if not value:
             continue
         if key == 'hex':
             if not re.fullmatch('#?[0-9a-fA-F]{6}', value):
                 raise ValueError('Enter six hexadecimal digits for the colour, for example #315542.')
             value = '#' + value.lstrip('#').upper()
+        if key == 'aliases':
+            codes = list(dict.fromkeys(re.split(r'[,;\s]+', value.upper())))
+            if len(codes) > 16 or any(not re.fullmatch('#?[0-9A-F]{6}', c) for c in codes):
+                raise ValueError('Use up to 16 alternative six-digit HEX colours separated by commas.')
+            codes = list(dict.fromkeys('#' + c.lstrip('#') for c in codes))
+            if result.get('hex') in codes:
+                raise ValueError('Remove the primary colour from alternative HEX codes.')
+            value = ', '.join(codes)
         if key in NUMBERS:
             if not re.fullmatch(r'[0-9]{1,6}(?:\.[0-9]{1,4})?', value):
                 raise ValueError(f'{label} requires a non-negative number with up to four decimal places.')

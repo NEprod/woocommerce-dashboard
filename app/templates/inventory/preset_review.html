@@ -1,0 +1,35 @@
+{% extends 'inventory/base.html' %}
+{% from 'inventory/_fields.html' import heading, csrf, error as show_error %}
+{% set title='Review material updates' %}
+{% block workshop %}
+{{ heading(title,preset.name ~ ' · Revision ' ~ preset.version) }}
+<a class="btn btn-outline-primary" href="{{ url_for('inventory.material_presets') }}">All material presets</a>
+{{ show_error(error) }}
+<p>Only active materials of the same type and stock unit are eligible. Check each brand and range. Names, barcodes, colours, stock and recipes stay unchanged.</p>
+<form class="workshop-form" method="post">{{ csrf() }}
+{% if token %}
+<input type="hidden" name="review" value="{{ token }}">
+{% if pricing %}<input type="hidden" name="pricing" value="yes">
+<p class="alert alert-warning">Changing pack settings can change future BOM costs. Recorded receipts remain unchanged.</p>{% endif %}
+{% for row in rows %}
+<input type="hidden" name="material" value="{{ row.id }}">
+<section class="table-panel"><header class="table-panel-header"><h2>{{ row.name }} · {{ row.barcode }}</h2></header>
+{% if row.delta %}<div class="table-responsive" role="region" aria-label="Changes for {{ row.name }}" tabindex="0">
+<table class="table"><thead><tr><th>Setting</th><th>Current</th><th>Proposed</th></tr></thead>
+<tbody>{% for change in row.delta.values() %}<tr><th scope="row">{{ change.label }}</th><td>{{ change.old or 'Unset' }}</td><td>{{ change.new }}</td></tr>{% endfor %}</tbody></table></div>
+{% else %}<p>No changes</p>{% endif %}</section>
+{% endfor %}
+<div class="workshop-actions"><button name="action" value="apply" class="btn btn-primary">Apply reviewed changes</button>
+<a class="btn btn-outline-secondary" href="{{ request.path }}">Start again</a></div>
+{% else %}
+<fieldset class="workshop-panel"><legend>Choose materials</legend>
+{% for item in materials %}
+<label class="workshop-check text-break"><input type="checkbox" name="material" value="{{ item.id }}" {% if item.id|string in selected %}checked{% endif %}>
+{{ item.name }} · {{ item.identity.code }} · {{ item.profile.brand or 'Brand unset' }} · {{ item.profile.range or 'Range unset' }}</label>
+{% else %}<p>No compatible materials. Assign the type manually on the material first.</p>{% endfor %}
+{% if materials %}
+{% if preset.defaults.pack_qty %}<label class="workshop-check"><input type="checkbox" name="pricing" value="yes" {% if pricing %}checked{% endif %}> Include pack quantities, units and prices</label>{% endif %}
+<div class="workshop-actions"><button name="action" value="review" class="btn btn-primary">Compare settings</button></div>
+{% endif %}</fieldset>
+{% endif %}</form>
+{% endblock %}

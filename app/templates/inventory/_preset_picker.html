@@ -1,0 +1,18 @@
+{% if duplicate %}<p class="alert alert-info">New colour from {{ duplicate.name }}. Enter the new colour and scan a fresh barcode or leave the barcode blank to generate one. No stock or history is copied.</p>{% endif %}
+<div data-material-presets data-new="{{ 'no' if row else 'yes' }}">
+<div class="workshop-fields">
+<label>Material preset<select class="form-select" data-preset-choice>
+<option value="">Choose a preset</option>
+{% for preset in material_presets %}<option value="{{ preset.id }}" data-defaults="{{ preset.defaults|tojson|forceescape }}" {% if row and row.unit != preset.defaults.unit %}disabled{% endif %}>{{ preset.name }} · {{ preset.defaults.unit }}{% if row and row.unit != preset.defaults.unit %} (different stock unit){% endif %}</option>{% endfor %}
+</select></label></div>
+<div class="workshop-actions">
+<button type="button" class="btn btn-outline-primary" data-fill-preset disabled>Apply preset</button>
+<button type="button" class="btn btn-outline-primary" data-draft-preset data-url="{{ url_for('inventory.preset_editor') }}" hidden>Save current settings as preset</button>
+<button type="button" class="btn btn-outline-secondary" data-refresh-presets data-url="{{ url_for('inventory.preset_options') }}" hidden>Refresh presets</button>
+<a href="{{ url_for('inventory.material_presets') }}" target="_blank" rel="noopener">Manage presets (new tab)</a>
+{% if row %}<a href="{{ url_for('inventory.preset_editor',source=row.id) }}" target="_blank" rel="noopener">Copy last saved settings</a>
+{% if row.active %}<a href="{{ url_for('inventory.edit_item',kind='material',duplicate=row.id) }}">Duplicate for another colour</a>{% endif %}{% endif %}
+</div>
+<p class="field-helper">Defaults can be edited before saving. Save current settings opens a new tab with your unsaved shared fields. Refresh presets here to load changes without losing your work.</p>
+<p role="status" data-preset-feedback></p>
+</div>

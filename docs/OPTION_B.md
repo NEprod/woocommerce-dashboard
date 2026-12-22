@@ -61,3 +61,28 @@ Review the local workflows and outstanding decisions first. For a future release
 - Network-disabled Docker checks passed fresh setup, upgrade from 0033 to 0035, restart, backup restoration and repeat upgrade on both architectures. The fictional inventory, recipe, planned batch and movements survived. No existing item was classified.
 - Previous Git revision `c40ff04dcb3d069e65bb5db0552cdca63f1cf2ab` and previous Docker index `sha256:0b8adc1c36fa85c4a676286762f17854dfb678df5f0b753532662d5ab8cc32e6`. Take a verified pre-upgrade backup before deployment. Restoring an older image alone does not reverse schema changes. Preserve any subsequent operational changes separately before considering a restore.
 - Temporary builder, cache, verification containers and local image references removed. Original Docker image inventory verified unchanged. No system-wide prune.
+
+## Material presets and sliced 3MF matching
+
+Local follow-up to the first workshop release. Migration 0036 creates an empty preset table. It leaves existing materials and units alone. Back up operational data before a future deployment. Downgrade refuses to discard populated presets.
+
+### Make the first preset
+
+1. Open a material such as PETG Basic Black and choose **Save as preset**. For an unclassified material, choose a preset type first. This leaves its saved classification alone.
+2. If the settings are still being entered, use **Save current settings as preset** on the edit form. The new tab includes shared settings only. Saving a preset does not save the open material.
+3. Check the name, brand, range, finish and technical fields. Filament includes polymer, diameter, tare, spool weight, nozzle, bed and drying settings. Sheet materials can include dimensions. Check or remove optional purchase defaults before saving.
+4. In Settings → Material presets, create or edit additional presets. Archive a preset to remove it from the picker. Restore it to reuse it.
+
+### Add another colour
+
+On a new material choose the preset and **Apply preset**. If the preset was just added in another tab, use **Refresh presets** first. Alternatively use **Duplicate for another colour** from a saved material. Enter the colour name and HEX, then scan a new barcode or leave it blank for a generated code. A new name is suggested from the range or polymer and colour. Manual names are preserved. Colour aliases, supplier SKU, URL, photos, stock and history are never copied. Blank defaults skip fields. Check any retained values when switching presets.
+
+### Review existing materials
+
+Editing a preset alone does not propagate changes. Choose **Review material updates**, select up to 100 active materials with the same type and unit and compare the fields. Check brand and range yourself. Pack changes are opt-in and can affect future cost estimates. A signed comparison expires after ten minutes and changes invalidate it. Confirmation records permanent workshop history. The update does not post stock, change a barcode, edit a recipe or publish anything.
+
+### Import a plate
+
+Use **Read sliced 3MF** for a sliced Bambu file. The importer checks polymer and primary HEX, recognises the brand from the slot vendor or profile, and uses the range to distinguish candidates. Bambu, Bambu Lab and BBL are treated as the same brand. Add up to 16 alternative HEX codes on the individual filament. Those matches are labelled for review. Historical notes remain supported. A remembered selection cannot override a different current match. Check ambiguous, missing or conflicting entries manually. Choosing **Apply plate to this run** updates the open form only.
+
+Local validation on 22 December covered 478 Python checks across workshop, migration, UI, order, BOM, costing and dashboard suites plus 401 JavaScript checks. Both the existing workshop and new preset workflows passed in Chrome at 1440 and 390 pixels with fictional data, including copying unsaved defaults, applying a signed review, importing a test plate and ignoring a stale browser preference. No production files, physical machines or live store were used. A whole-repository Python release sweep and image publication remain separate.

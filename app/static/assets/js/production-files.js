@@ -68,7 +68,7 @@ export function reviewPlate(host, path, preferred, apply) {
       details.append(element('p',p.printer+' · '+Math.floor(p.seconds/3600)+'h '+Math.floor(p.seconds%3600/60)+'m '+p.seconds%60+'s'+(p.weight?' · '+p.weight+' g':'')));
       details.append(element('p','Check the machine, finished quantity and allowance. Applying replaces this run’s material totals, plate and duration. Use zero additional allowance if waste is included.'));
       const choices=p.materials.map(f=>{
-        const label=element('label','Slot '+f.slot+' · '+f.profile+' · '+f.color+' · '+f.grams+' g','text-break');
+        const label=element('label','Slot '+f.slot+' · '+(f.vendor?f.vendor+' · ':'')+f.profile+' · '+f.color+' · '+f.grams+' g','text-break');
         const input=element('select','','form-select');
         input.add(new Option('Match to inventory',''));
         const candidates=document.createElement('optgroup');
@@ -82,16 +82,16 @@ export function reviewPlate(host, path, preferred, apply) {
         }
         if(candidates.children.length)input.append(candidates);
         if(others.children.length)input.append(others);
-        const key=JSON.stringify(['tlc-filament',f.profile,f.color]);
+        const key=JSON.stringify(['tlc-filament',f.vendor||'',f.profile,f.color]);
         const source=f.identity;
-        const compatible=record=>record && !source.conflict && !record.conflict &&
+        const compatible=(record,id)=>record && !f.match.blocked.includes(id) && !source.conflict && !record.conflict &&
           (!record.polymer || !source.polymer || record.polymer===source.polymer) &&
           (!record.hex || !source.hex || record.hex===source.hex || record.aliases.includes(source.hex));
         let status=f.match.status;
         input.value=f.match.id;
         try {
           const old=JSON.parse(localStorage.getItem(key));
-          if(old && compatible(data.filaments[old.id]) &&
+          if(old && old.id===f.match.id && compatible(data.filaments[old.id],old.id) &&
              Array.from(input.options).some(o=>o.value===old.id&&o.text===old.name)){
             input.value=old.id;
             status='remembered';
@@ -102,8 +102,8 @@ export function reviewPlate(host, path, preferred, apply) {
         const display=()=>{
           const selected=data.filaments[input.value];
           let state=status;
-          if(!input.value)state=status==='ambiguous'?'ambiguous':'missing';
-          else if(!compatible(selected))state='conflict';
+          if(!input.value)state=status==='ambiguous'?'ambiguous':(source.conflict||f.match.blocked.length)?'mismatch':'missing';
+          else if(!compatible(selected,input.value))state='conflict';
           else if(input.value!==initial)state='manual';
           const texts={
             exact:'Exact match · material, range and HEX',
@@ -113,10 +113,11 @@ export function reviewPlate(host, path, preferred, apply) {
             ambiguous:'Multiple matches · choose manually',
             missing:'Manual selection required',
             manual:'Manually selected',
-            conflict:'Check selection · material or HEX differs'
+            mismatch:'Check brand, range and colour · choose manually',
+            conflict:'Check selection · material, brand, range or HEX differs'
           };
           badge.className='status-badge '+(['exact','remembered','manual'].includes(state)?'status-healthy':'status-issues');
-          badge.textContent=texts[state];
+          badge.textContent=texts[state]+(input.value===f.match.id && f.match.brand_match?' · Brand matched':'');
         };
         input.onchange=display;
         display();

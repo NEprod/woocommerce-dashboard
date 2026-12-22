@@ -3,6 +3,7 @@
 {% set title = 'Brands & workshop settings' %}
 {% block workshop %}
 {{ heading(title, 'Save choices for material and component forms. Archiving a choice keeps it on existing records.') }}
+<div class="workshop-actions"><a class="btn btn-primary" href="{{ url_for('inventory.material_presets') }}">Material presets</a></div>
 {{ show_error(error) }}
 <form method="post" class="workshop-form">{{ csrf() }}
 <fieldset class="workshop-panel"><legend>Add a choice</legend>
