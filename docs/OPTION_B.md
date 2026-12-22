@@ -64,7 +64,7 @@ Review the local workflows and outstanding decisions first. For a future release
 
 ## Material presets and sliced 3MF matching
 
-Local follow-up to the first workshop release. Migration 0036 creates an empty preset table. It leaves existing materials and units alone. Back up operational data before a future deployment. Downgrade refuses to discard populated presets.
+Published follow-up to the first workshop release. Migration 0036 creates an empty preset table. It leaves existing materials and units alone. Back up operational data before a future deployment. Downgrade refuses to discard populated presets.
 
 ### Make the first preset
 
@@ -85,4 +85,11 @@ Editing a preset alone does not propagate changes. Choose **Review material upda
 
 Use **Read sliced 3MF** for a sliced Bambu file. The importer checks polymer and primary HEX, recognises the brand from the slot vendor or profile, and uses the range to distinguish candidates. Bambu, Bambu Lab and BBL are treated as the same brand. Add up to 16 alternative HEX codes on the individual filament. Those matches are labelled for review. Historical notes remain supported. A remembered selection cannot override a different current match. Check ambiguous, missing or conflicting entries manually. Choosing **Apply plate to this run** updates the open form only.
 
-Local validation on 22 December covered 478 Python checks across workshop, migration, UI, order, BOM, costing and dashboard suites plus 401 JavaScript checks. Both the existing workshop and new preset workflows passed in Chrome at 1440 and 390 pixels with fictional data, including copying unsaved defaults, applying a signed review, importing a test plate and ignoring a stale browser preference. No production files, physical machines or live store were used. A whole-repository Python release sweep and image publication remain separate.
+Local validation on 22 December covered 478 Python checks across workshop, migration, UI, order, BOM, costing and dashboard suites plus 401 JavaScript checks. Both the existing workshop and new preset workflows passed in Chrome at 1440 and 390 pixels with fictional data, including copying unsaved defaults, applying a signed review, importing a test plate and ignoring a stale browser preference. No production files, physical machines or live store were used. See the release record below for subsequent verification.
+
+
+### Preset release verified · 22 December 2026
+
+GitHub main and develop resolved to `46491cef891d6d5a9fb68ebb525f576aebe4e084`. Docker Hub develop and latest shared index `sha256:9c3e575af248ead3ce81e051d864bdee249127d5c5f01ec1f3c30e7f72a408ad`. Both platforms booted from each tag's verified digest. Previous release d98c9a1 remains the pre-upgrade reference.
+
+The standard Python run passed 4,207 checks with 15 skips and no failures. The skips covered 11 retired writes, one optional external reference and three opt-in scaling cases. A separate mocked comparison passed at 15, 100 and 500 products. The unrelated 1,000-product benchmark was stopped at the operator's request. All 401 JavaScript checks and the desktop and phone fixtures passed. Isolated AMD64 and ARM64 checks verified fresh setup, restart, migration from 0035 to 0036, restore and repeat upgrade. All prior inventory rows were unchanged. Docker cleanup restored the initial local image inventory. No live migration or Unraid deployment.

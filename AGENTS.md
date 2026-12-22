@@ -18,6 +18,10 @@
   tests. Keep live stores, credentials, customer files and mounted production
   data out of fixtures. Historical release instructions grant no new approval.
 
+## Test scope
+
+- By default, run regression checks for the changed parts and workflows directly affected by them. Apply this scope to release sweeps too. Reserve whole-dashboard runs and unrelated product benchmarks for explicit requests. Keep build, migration and publication verification relevant to the release.
+
 ## Interface work
 
 Before creating or changing a page, read `docs/UI_CONSISTENCY_PLAN.md` and
