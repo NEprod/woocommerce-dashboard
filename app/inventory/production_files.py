@@ -191,3 +191,63 @@ def project_details(value):
     if 'minutes' not in values:
         lines.append('Time unavailable. Enter Preview minutes manually or save TLC Minutes=12.5 in File → Show Notes using your estimate.')
     return dict(title='LightBurn', lines=lines, minutes=values.get('minutes'), pieces=values.get('pieces'))
+
+
+def windows_root(value):
+    """Accept drive and UNC paths for display only. Never access the network."""
+    from pathlib import PureWindowsPath
+    import ntpath
+    import re
+    if not value:
+        return ''
+    path = PureWindowsPath(value)
+    if (len(value) > 512 or not path.is_absolute()
+            or not re.fullmatch(r'(?:[a-zA-Z]:|\\\\[a-zA-Z0-9][a-zA-Z0-9.-]*\\[^\\]+)', path.drive)
+            or any(ntpath.isreserved(part) or part in ('.', '..')
+                   for part in value.replace('/', '\\').split('\\') if part and part != path.drive)
+            or ':' in value[2:]):
+        raise ValueError('Enter a full Windows drive or shared folder path.')
+    return str(path)
+
+
+def windows_path(value):
+    from pathlib import PureWindowsPath
+    if not hasattr(g, 'production_windows'):
+        g.production_windows = settings().get('planning', {}).get('windows_root', '')
+    if not value or not g.production_windows:
+        return None
+    try:
+        file = checked(value)
+        return windows_root(str(PureWindowsPath(g.production_windows) / file.relative_to(root())))
+    except (ValueError, OSError):
+        return None
+
+
+def batch_files(batch):
+    run = batch.run_snapshot or {}
+    return {role: run[key] for key, role in [('reference', 'Project'), ('sliced', 'Sliced')]
+            if run.get(key)}
+
+
+def fingerprint(value):
+    """Bound work per explicit check. Refuse files that change while being read."""
+    import hashlib
+    import stat
+    path = checked(value)
+    limit = 256 * 1024 * 1024
+    digest = hashlib.sha256()
+    size = 0
+    with os.fdopen(os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK), 'rb') as stream:
+        before = os.fstat(stream.fileno())
+        if not stat.S_ISREG(before.st_mode) or before.st_size > limit:
+            raise ValueError('Choose a regular file up to 256 MiB for a revision check.')
+        while chunk := stream.read(1024 * 1024):
+            size += len(chunk)
+            if size > limit:
+                raise ValueError('File grew during the check. Review it again.')
+            digest.update(chunk)
+        after = checked(value).stat()
+        if (not size or size != before.st_size or not os.path.samestat(before, after)
+                or before.st_mtime_ns != after.st_mtime_ns or size != after.st_size):
+            raise ValueError('File empty or changed during the check. Review it again.')
+    return dict(path=value, size=size, sha256=digest.hexdigest())

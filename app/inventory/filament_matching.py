@@ -38,11 +38,18 @@ def suggestions(plates):
     inventory = {}
     groups = defaultdict(list)
     substitutes = defaultdict(list)
-    materials = Item.query.with_entities(Item.id, Item.description).filter(
+    materials = Item.query.with_entities(Item.id, Item.description, Item.profile, Item.filament_type).filter(
         Item.kind=='material', Item.active.is_(True), Item.unit.in_(['g','kg']))
-    for item_id, notes in materials:
+    for item_id, notes, profile, polymer in materials:
+        if profile and profile['type'] != 'filament':
+            continue
         primary_notes = ALTERNATIVE.sub('', notes)
-        info = identity((primary_notes,), (primary_notes,))
+        if profile:
+            # Conflicting notes or structured data must never pick a spool.
+            material = f"{polymer} {profile.get('range', '')}"
+            info = identity((primary_notes, material), (primary_notes, profile.get('hex', '')))
+        else:
+            info = identity((primary_notes,), (primary_notes,))
         iid = str(item_id)
         inventory[iid] = info
         info['aliases'] = sorted(set(ALTERNATIVE.findall(notes.upper())))

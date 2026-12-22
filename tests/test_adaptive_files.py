@@ -81,8 +81,10 @@ def test_pause_and_cap(fulfilment):
         item.manufacturing=dict(item.manufacturing,seasonal=True)
         db.session.commit()
         assert adaptive.report()['rows'][0]['plan'] is None
-    form=dict(action='planning',version=1,days=14,minimum_orders=3,cap=2,start='2020-01-01',end='2099-12-31')
+    form=dict(action='planning',version=1,windows_root='Z:/Production',days=14,minimum_orders=3,cap=2,start='2020-01-01',end='2099-12-31')
     assert client.post('/production/costing/settings',data=form).status_code==303
+    page = client.get('/production/costing/settings').text
+    assert 'name="windows_root"' in page and r'value="Z:\Production"' in page
     with app.app_context():
         assert adaptive.report()['rows'][0]['plan']['output']==2
         assert json.loads(db.session.get(CostingSettings,1).document)['tariff']=='0.25'
@@ -113,8 +115,10 @@ def test_folder_metadata_and_mapping(workshop,tmp_path):
     assert data['minutes']=='153.800000' and data['materials'][0]['slot']==5
     assert data['materials'][0]['grams']=='8.54'
     with workshop.test_request_context():
-        db.session.add(CostingSettings(id=1,document=json.dumps(dict(planning=dict(mac_root='/Volumes/TLC')))))
+        db.session.add(CostingSettings(id=1,document=json.dumps(dict(planning=dict(mac_root='/Volumes/TLC', windows_root=r'Z:\TLC')))))
         db.session.commit()
+        assert production_files.windows_path(relative) == r'Z:\TLC\Santa & Co\x1.gcode.3mf'
+        assert not production_files.windows_path('escape/A.ai')
         link=production_files.mac_link(relative)
         assert parse_qs(urlsplit(link['url']).query)['text']==['/Volumes/TLC/'+relative]
         assert not production_files.mac_link('/production-files/escape/A.ai')
@@ -210,3 +214,13 @@ def test_dashboard_upgrade_respects_repeat_demand_and_dismissal(fulfilment):
         ShopifyOrder.query.update({'test': True})
         db.session.commit()
     assert 'Batch savings from recent sales' not in client.get('/').text
+
+
+def test_windows_mapping_is_display_only():
+    unc = r'\\Workshop\Production Files\Print'
+    assert production_files.windows_root(unc) == unc
+    assert production_files.windows_root('Z:/Print') == r'Z:\Print'
+    for invalid in ['../file', r'Z:relative', r'\\?\C:\escape', r'\\user@host\secret',
+                    r'Z:\..\escape', r'Z:\CON', r'Z:\file:stream', 'https://example.invalid']:
+        with pytest.raises(ValueError):
+            production_files.windows_root(invalid)

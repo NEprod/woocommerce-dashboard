@@ -1,0 +1,24 @@
+{% extends 'inventory/base.html' %}
+{% from 'inventory/_fields.html' import heading, csrf, error as show_error %}
+{% set title='Check production files' %}
+{% block workshop %}
+{{ heading(title, row.component.name ~ ' · ' ~ row.code) }}
+<a class="btn btn-outline-primary" href="{{ url_for('inventory.batch_detail',batch_id=row.id) }}">Back to batch</a>
+{{ show_error(error) }}
+<section class="workshop-panel">
+<h2>Batch file versions</h2>
+<p>Check the contents of each linked file up to 256 MiB. Only paths, sizes and fingerprints are recorded. This check does not start a machine or block production.</p>
+{% if previous %}<p>Last recorded {{ previous.recorded.strftime('%d %b %Y · %H:%M UTC') }}</p>{% else %}<p>No versions recorded for this batch yet.</p>{% endif %}
+{% if previous and files and token %}<p class="alert alert-warning">Files have changed. Review the differences before recording a new version.</p>{% endif %}
+{% for role, path in paths.items() %}
+<h3 class="ui-section-title">{{ role }}</h3>
+<p class="text-break">{{ path }}</p>
+{% set old=previous.details.files.get(role) if previous else none %}
+{% if old %}<p class="text-break">Recorded · {{ old.size }} bytes · SHA-256 <code>{{ old.sha256 }}</code></p>{% endif %}
+{% if files %}<p class="text-break"><strong>{{ ('Unchanged' if files[role]==old else 'Changed') if old else 'First check' }}</strong> · {{ files[role].size }} bytes · SHA-256 <code>{{ files[role].sha256 }}</code></p>{% endif %}
+{% endfor %}
+<form method="post" class="action-row">{{ csrf() }}
+<button class="btn btn-outline-primary" name="action" value="check">Check files</button>
+{% if token %}<input type="hidden" name="review" value="{{ token }}"><button class="btn btn-primary" name="action" value="save">Record reviewed versions</button>{% endif %}
+</form></section>
+{% endblock %}

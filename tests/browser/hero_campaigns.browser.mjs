@@ -39,7 +39,10 @@ try {
     await page.screenshot({path:`/tmp/tlc-hero-${width}-editor.png`,fullPage:true});
     await page.getByRole('button',{name:'Save campaign locally',exact:true}).click();
     assert.ok((await page.locator('body').innerText()).includes('Campaign saved locally'));
-    assert.ok((await page.locator('tbody').innerText()).includes(`Browser launch ${width}`));
+    assert.ok(await page.locator('[aria-label="Local display periods"] tbody tr').count());
+    assert.ok(await page.locator('[aria-label="Artwork receipts"] tbody tr').count());
+    const library = page.locator('section').filter({has:page.getByRole('heading',{name:'Campaign library & schedule'})});
+    assert.ok((await library.locator('tbody').innerText()).includes(`Browser launch ${width}`));
     if(width===390) assert.equal(await page.locator('.mobile-bottom-nav').evaluate(e=>getComputedStyle(e).position),'fixed');
     assert.deepEqual(errors,[]);
     await page.close();

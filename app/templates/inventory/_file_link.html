@@ -1,2 +1,4 @@
 {% set linked = mac_link(file) %}
 {% if linked %}<a href="{{ linked.url }}">Open on Mac</a><br><span class="text-break">{{ linked.path }}</span>{% else %}{{ file }} <small>Check the mount and Mac path for direct opening.</small>{% endif %}
+{% set windows = windows_path(file) %}
+{% if windows %}<br>Windows <code class="text-break user-select-all">{{ windows }}</code>{% endif %}

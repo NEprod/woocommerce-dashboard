@@ -1,0 +1,1 @@
+{% if row.run_snapshot and (row.run_snapshot.reference or row.run_snapshot.sliced) %}<a class="btn btn-outline-primary" href="{{ url_for('inventory.batch_files',batch_id=row.id) }}">Check production files</a>{% endif %}

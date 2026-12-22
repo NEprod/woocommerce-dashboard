@@ -1,0 +1,23 @@
+{% extends 'inventory/base.html' %}
+{% from 'inventory/_fields.html' import heading %}
+{% set title='Compare production runs' %}
+{% block workshop %}
+{{ heading(title, row.name ~ ' · ' ~ row.identity.code) }}
+<p>Compare complete runs for 1, 5 or 10 pieces. Costs include configured material allowance and electricity. The cost per requested piece assumes no credit for spare parts. No stock is reserved.</p>
+<form method="get" class="workshop-actions">
+<label>Extra target quantity<input type="number" class="form-control" min="1" max="999999" step="1" name="target" value="{{ target }}"></label>
+<button class="btn btn-primary">Compare</button>
+<a class="btn btn-outline-primary" href="{{ url_for('inventory.item',record_id=row.id) }}">Back to component</a></form>
+{% for group in options|groupby('target') %}
+<section class="table-panel"><header class="table-panel-header"><h2>{{ group.grouper }} requested</h2></header>
+<div class="table-responsive" role="region" tabindex="0" aria-label="Runs for {{ group.grouper }} requested">
+<table class="table"><thead><tr>{% for name in ['Machine / plate','Runs','Output','Spare','Minutes','Planned materials','Whole cost','Per requested piece'] %}<th scope="col">{{ name }}</th>{% endfor %}</tr></thead><tbody>
+{% for option in group.list %}
+<tr><th scope="row">{{ option.machine }}{% if option.plate %} · Plate {{ option.plate }}{% endif %}</th>
+<td>{{ option.count }}</td><td>{{ option.produced }}</td><td>{{ option.surplus }}</td><td>{{ option.minutes }}</td>
+<td>{% for name,amount,unit in option.materials %}<div>{{ name }} · {{ amount }} {{ unit }}</div>{% endfor %}</td>
+{% if option.warning %}<td colspan="2">{{ option.warning }}</td>{% else %}<td>£{{ option.cost }}</td><td>{{ option.per_target }}</td>{% endif %}</tr>
+{% endfor %}
+</tbody></table></div></section>
+{% else %}<p class="alert alert-warning">No complete runs with active equipment are available.</p>{% endfor %}
+{% endblock %}

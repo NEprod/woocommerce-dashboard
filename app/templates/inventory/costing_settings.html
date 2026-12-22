@@ -4,6 +4,7 @@
 {% block javascripts %}{{ super() }}<script type="module" src="{{ url_for('static',filename='assets/js/costing-settings.js') }}"></script>{% endblock %}
 {% block workshop %}
 {{ heading('Production & Costing Settings','Local planning assumptions. Historical production costs and stock are unchanged.') }}{{ show_error(error) }}
+<div class="workshop-actions">{% include 'inventory/_library_link.html' %}</div>
 <section class="workshop-panel" id="production-files">
 <h2 class="mb-3">Production files</h2>
 <form method="post" class="workshop-form">{{ csrf() }}<input type="hidden" name="action" value="planning"><input type="hidden" name="version" value="{{ version }}">
@@ -19,6 +20,7 @@
   <input id="mac-root" class="form-control" name="mac_root" aria-describedby="mac-folder-help" value="{{ planning.mac_root }}" placeholder="/Volumes/TLC/03_Print_Designs" maxlength="512">
   <p id="mac-folder-help" class="field-helper mt-2">Mount the same folder read-only at <code>/production-files</code> in Unraid. This path is shared across the dashboard.</p>
 </div>
+{% include 'inventory/_windows_folder.html' %}
 <details class="ui-guidance"><summary>Set up Open on Mac</summary>
   <p>Open the download and select Add Shortcut. If prompted, allow running scripts in Shortcuts → Settings → Advanced. Keep the shortcut name unchanged.</p>
   <p>Choose a folder on each Mac. The shortcut asks before opening a supported file inside that folder in its default app. To change folders, run the shortcut again from Shortcuts.</p>

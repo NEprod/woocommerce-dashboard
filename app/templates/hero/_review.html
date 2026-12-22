@@ -1,0 +1,23 @@
+<section class="workspace-panel">
+  <h2>Next 24 hours</h2>
+  <p>Local schedule from the preview time. Times use London’s clock. Shopify and the theme are unchanged.</p>
+  {% if gaps %}<p class="alert alert-warning">The schedule has uncovered time. Review the fallback and campaign dates.</p>{% endif %}
+  <details {% if gaps %}open{% endif %}><summary>Review {{ timeline|length }} display periods</summary>
+    <div class="table-responsive" tabindex="0" role="region" aria-label="Local display periods">
+      <table class="table"><thead><tr><th scope="col">From</th><th scope="col">Until</th><th scope="col">Campaign</th><th scope="col">Reason</th></tr></thead><tbody>
+        {% for period in timeline %}<tr><td>{{ period.start.strftime('%d %b %H:%M %Z') }}</td><td>{{ period.end.strftime('%d %b %H:%M %Z') }}</td>
+          <td>{{ period.selected.name if period.selected else 'None' }}</td><td>{{ period.reason }}</td></tr>{% endfor %}
+      </tbody></table>
+    </div>
+  </details>
+  <h3 class="ui-section-title">Artwork and fallback checks</h3>
+  {% for warning in review_warnings %}<p class="alert alert-warning">{{ warning }}</p>{% endfor %}
+  {% if artwork_review %}
+  <p>Saved receipts only. Refresh preparation to check the remote files before relying on a previously prepared image.</p>
+  <div class="table-responsive" tabindex="0" role="region" aria-label="Artwork receipts">
+    <table class="table"><thead><tr><th scope="col">Enabled campaign</th><th scope="col">Desktop</th><th scope="col">Mobile</th></tr></thead><tbody>
+      {% for entry in artwork_review %}<tr><th scope="row"><a href="{{ url_for('hero.edit',campaign_id=entry.campaign.id) }}">{{ entry.campaign.name }}</a></th><td>{{ entry.roles.desktop }}</td><td>{{ entry.roles.mobile }}</td></tr>{% endfor %}
+    </tbody></table>
+  </div>
+  {% endif %}
+</section>

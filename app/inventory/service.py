@@ -179,6 +179,17 @@ def balance(item_id, location_id=None):
     return db.session.scalar(query)
 
 
+def page_balances(item_ids):
+    """Same signed ledger as balance(), including zero for items without movements."""
+    totals = dict.fromkeys(item_ids, 0)
+    if totals:
+        totals.update(db.session.execute(
+            select(Movement.item_id, func.sum(Movement.qty))
+            .where(Movement.item_id.in_(list(totals))).group_by(Movement.item_id)
+        ).all())
+    return totals
+
+
 def item_balances(item_id):
     amount=func.sum(Movement.qty)
     return db.session.execute(select(Location,amount).join(Movement,Movement.location_id==Location.id)
@@ -362,10 +373,16 @@ def save_item(kind, data, *, row=None, requirements=(), image=None, remove_image
             pack_unit=data.get("pack_unit") or unit
             converted(pack,pack_unit,unit)
             values.update(pack_qty=pack,pack_unit=pack_unit,pack_price=price)
+    if 'profile_type' in data:
+        from .library import profile_from
+        values['profile'] = profile_from(kind, data, row.profile if row else None)
     if row is None:
         row=Item(identity=_new_identity(data.get("code"),"item"),kind=kind)
         db.session.add(row)
     else:
+        if kind != 'manufactured':
+            from .workshop_history import price_change
+            price_change(row, values)
         row.version+=1
     for k,v in values.items():
         setattr(row,k,v)
@@ -607,14 +624,20 @@ def batch_available(batch_id):
         Movement.batch_id == batch_id))
 
 
+def at_or_below_minimum(item, available):
+    return item.tracks_minimum and available <= item.minimum
+
+
 def production_recommendation(component):
     available = balance(component.id)
     planned = db.session.scalar(select(func.coalesce(func.sum(ProductionBatch.planned_good), 0)).where(
         ProductionBatch.component_id == component.id, ProductionBatch.status == 'planned'))
-    gap = max(0, (component.reorder or component.minimum) - available - planned * SCALE) if component.tracks_minimum else 0
+    low = at_or_below_minimum(component, available)
+    target = component.reorder if component.reorder is not None else component.minimum
+    gap = max(0, target - available - planned * SCALE) if low else 0
     from .manufacturing import recommend
     suggestion = recommend(component, gap)
-    return dict(available=available, planned=planned, below_minimum=component.tracks_minimum and available < component.minimum,
+    return dict(available=available, planned=planned, below_minimum=low,
                 gap=gap, suggestion=suggestion, recommended=suggestion['count'] if suggestion else None)
 
 

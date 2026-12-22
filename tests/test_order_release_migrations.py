@@ -80,7 +80,22 @@ def verify(source, directory):
     result=ensure_database(f'sqlite:///{upgraded}')
     assert result.revision==migration_head() and result.backup_path
     after=snapshot(upgraded)
-    assert all(([(r[:len(rows[0])]) for r in after[t]] if t=='settings' and rows else after[t])==rows for t,rows in before.items() if t not in {'alembic_version','scheduled_task'})
+    for table, rows in before.items():
+        if table in {'alembic_version', 'scheduled_task'}:
+            continue
+        if table == 'inventory_item':
+            # 0034 appends exactly one nullable profile. Compare every old
+            # value and require SQL NULL even for rows with filament notes.
+            assert after[table] == [row + (None,) for row in rows]
+        elif table == 'settings' and rows:
+            assert [row[:len(rows[0])] for row in after[table]] == rows
+        else:
+            assert after[table] == rows, table
+    assert after['inventory_choice'] == after['inventory_workshop_history'] == []
+    with sqlite3.connect(historical) as source_copy, sqlite3.connect(upgraded) as upgraded_copy:
+        old_names = [r[1] for r in source_copy.execute('PRAGMA table_info(inventory_item)')]
+        new_names = [r[1] for r in upgraded_copy.execute('PRAGMA table_info(inventory_item)')]
+        assert new_names == old_names + ['profile']
     with sqlite3.connect(upgraded) as c:
         columns=[r[1] for r in c.execute('PRAGMA table_info(scheduled_task)')]
         for old,new in zip(before['scheduled_task'],after['scheduled_task']):

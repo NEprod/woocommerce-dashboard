@@ -1,0 +1,12 @@
+<div class="workshop-actions">
+{% if row.kind=='manufactured' %}<a class="btn btn-outline-primary" href="{{ url_for('inventory.compare_runs',record_id=row.id) }}">Compare run quantities</a>{% endif %}<a class="btn btn-outline-primary" href="{{ url_for('inventory.workshop_history',record_id=row.id) }}">Price history &amp; machine trials</a></div>
+{% if row.profile %}
+<section class="workshop-panel"><h2>{{ library.TYPES[row.profile.type] }}</h2>
+<dl class="detail-definition-grid">
+{% for key in library.fields(row.profile.type) if row.profile.get(key) %}
+<div><dt>{{ library.LABELS[key] }}</dt><dd>{% if key=='hex' %}<span class="workshop-swatch" style="background-color: {{ row.profile.hex }}" aria-hidden="true"></span> {% endif %}{{ row.profile[key] }}</dd></div>
+{% endfor %}
+</dl>
+{% set comparison=library.comparable_price(row) %}
+{% if comparison %}<p class="field-helper">Current pack · {{ comparison }}</p>{% endif %}</section>
+{% endif %}

@@ -1,0 +1,26 @@
+{% extends 'inventory/base.html' %}
+{% from 'inventory/_fields.html' import heading, csrf, error as show_error %}
+{% set title = 'Brands & workshop settings' %}
+{% block workshop %}
+{{ heading(title, 'Save choices for material and component forms. Archiving a choice keeps it on existing records.') }}
+{{ show_error(error) }}
+<form method="post" class="workshop-form">{{ csrf() }}
+<fieldset class="workshop-panel"><legend>Add a choice</legend>
+<div class="workshop-fields">
+<label>List<select class="form-select" name="field">{% for key, label in library.CHOICES.items() %}<option value="{{ key }}" {% if request.form.field == key %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+<label>Name<input class="form-control" name="label" maxlength="100" value="{{ request.form.get('label', '') }}" required></label>
+</div>
+<div class="workshop-actions"><button class="btn btn-primary" name="action" value="add">Save choice</button>
+<a class="btn btn-outline-primary" href="{{ url_for('inventory.workshop_library') }}">Browse workshop library</a></div>
+</fieldset></form>
+{% for field,label in library.CHOICES.items() %}
+{% set rows = entries|selectattr('field','equalto',field)|list %}
+{% if rows %}<section class="workshop-panel"><h2>{{ label }}</h2>
+{% for choice in rows %}
+<form method="post" class="workshop-actions">{{ csrf() }}<input type="hidden" name="choice" value="{{ choice.id }}">
+<span>{{ choice.label }}{% if not choice.active %} · Archived{% endif %}</span>
+<button class="btn btn-outline-primary" name="action" value="{{ 'archive' if choice.active else 'restore' }}">{{ 'Archive' if choice.active else 'Restore' }}<span class="visually-hidden"> {{ choice.label }}</span></button>
+</form>{% endfor %}</section>{% endif %}
+{% else %}<p>No saved choices yet.</p>{% endfor %}
+{% if not entries %}<p>Add your first brand or supplier above. You can also enter a one-off value directly on an item.</p>{% endif %}
+{% endblock %}

@@ -1,0 +1,59 @@
+{% extends 'inventory/base.html' %}
+{% from 'inventory/_fields.html' import heading, csrf, error as show_error %}
+{% set title='Workshop history' %}
+{% block workshop %}
+{{ heading(title, row.name ~ ' · ' ~ row.identity.code) }}
+<a class="btn btn-outline-primary" href="{{ url_for('inventory.item',record_id=row.id) }}">Back to item</a>
+{{ show_error(error) }}
+{% if methods %}
+<section class="workshop-panel"><h2>Machine trials</h2>
+<p>Record settings you have tested. A trial never starts a machine, changes a recipe or adjusts stock. Retests add a permanent entry.</p>
+{% if not machines %}<p class="alert alert-warning">No compatible active machine. Check <a href="{{ url_for('inventory.costing_settings') }}">Production &amp; Costing</a>.</p>{% endif %}
+{% for method, fields in methods.items() %}
+{% set compatible=compatible_by_method[method] %}
+{% if compatible %}
+<details {% if error and request.form.method == method %}open{% endif %}><summary>Record {{ method }} trial</summary>
+<form class="workshop-form" method="post">
+{{ csrf() }}
+<input type="hidden" name="request_key" value="{{ request_key }}">
+<input type="hidden" name="version" value="{{ row.version }}">
+<input type="hidden" name="method" value="{{ method }}">
+{% for machine in compatible %}<input type="hidden" name="machine_version_{{ machine.id }}" value="{{ machine.version }}">{% endfor %}
+{% set entered=request.form if error and request.form.method == method else {} %}
+<div class="workshop-fields">
+<label>Equipment<select class="form-select" name="machine" required><option value="">Choose machine</option>{% for machine in compatible %}<option value="{{ machine.id }}" {% if entered.get('machine')==machine.id|string %}selected{% endif %}>{{ machine.label }}</option>{% endfor %}</select></label>
+<label>Profile name<input class="form-control" name="preset" maxlength="100" required value="{{ entered.get('preset','') }}"></label>
+{% for field, label in fields.items() %}<label>{{ label }}<input class="form-control" name="{{ field }}" inputmode="decimal" required value="{{ entered.get(field,'') }}"></label>{% endfor %}
+{% if method != '3D Printing' %}
+{% for key,label,options in [('speed_unit','Speed unit',['mm/s','mm/min']),('air','Air assist',['On','Off'])] %}
+<label>{{ label }}<select class="form-select" name="{{ key }}" required><option value="">Choose</option>{% for value in options %}<option {% if entered.get(key)==value %}selected{% endif %}>{{ value }}</option>{% endfor %}</select></label>
+{% endfor %}{% endif %}
+<label>Result<select class="form-select" name="outcome" required><option value="">Choose result</option>{% for key,label in [('passed','Passed'),('failed','Failed'),('retest','Needs retest')] %}<option value="{{ key }}" {% if entered.get('outcome')==key %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+</div>
+<label>Trial notes<textarea class="form-control" name="notes" maxlength="1000">{{ entered.get('notes','') }}</textarea></label>
+<button class="btn btn-primary">Record trial</button>
+</form></details>
+{% endif %}
+{% endfor %}
+</section>
+{% endif %}
+<section class="workshop-panel"><h2>Price changes and trials</h2>
+{% for entry in page.items %}{% set d=entry.details %}
+<article class="mb-3"><h3 class="ui-section-title">{{ entry.recorded.strftime('%d %b %Y · %H:%M UTC') }} · {{ 'Pack change' if entry.kind=='purchase' else 'File versions' if entry.kind=='files' else d.preset }}</h3>
+{% if entry.kind=='files' %}
+<a href="{{ url_for('inventory.batch_files',batch_id=d.batch) }}">{{ d.code }}</a>
+{% for role, file in d.files.items() %}<p class="text-break">{{ role }} · {{ file.path }} · {{ file.size }} bytes · SHA-256 <code>{{ file.sha256 }}</code></p>{% endfor %}
+{% elif entry.kind=='purchase' %}
+{% for label, pack in [('Before',d.before),('After',d.after)] %}
+<p>{{ label }} · {{ pack.supplier or 'No supplier' }} {{ pack.supplier_sku or '' }} · {{ qty(pack.pack_qty) or 'No pack' }} {{ pack.pack_unit or '' }} · {{ pounds(pack.pack_price) }}</p>
+{% endfor %}
+{% else %}
+<p><strong>{{ {'passed':'Passed','failed':'Failed','retest':'Needs retest'}[d.outcome] }}</strong> · {{ d.method }} · {{ d.machine }} (revision {{ d.machine_version }})</p>
+<p>{{ d.material }} (revision {{ d.item_version }}) · {{ [d.profile.brand,d.profile.range,d.profile.species,d.profile.board,d.filament,d.colour,d.profile.hex]|select|join(' · ') }}{% if d.thickness %} · {{ d.thickness }} mm{% endif %}</p>
+<dl class="detail-definition-grid">{% for key,value in d.measurements.items() %}<div><dt>{{ key }}</dt><dd>{{ value }}</dd></div>{% endfor %}</dl>
+{% if d.notes %}<p class="text-break">{{ d.notes }}</p>{% endif %}
+{% endif %}</article>
+{% else %}<p>No recorded workshop history.</p>{% endfor %}
+</section>
+{% from 'inventory/_fields.html' import pagination %}{{ pagination(page,dict(record_id=row.id)) }}
+{% endblock %}

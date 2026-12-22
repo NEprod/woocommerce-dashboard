@@ -1,0 +1,18 @@
+<details class="operator-help workshop-panel" data-library-picker data-url="{{ url_for('inventory.library_find') }}" data-materials="{{ 'yes' if kind=='manufactured' else 'no' }}">
+<summary>Find or add {{ 'a material' if kind=='manufactured' else 'materials and components' }} without leaving this form</summary>
+<p>Open a new item in a separate tab. After saving, return and search by its barcode. Choosing a result adds it to the available choices without changing any selected rows.</p>
+<div class="workshop-actions">
+<a class="btn btn-outline-primary" target="_blank" rel="noopener" href="{{ url_for('inventory.edit_item',kind='material') }}">Add material in new tab</a>
+{% if kind!='manufactured' %}
+<a class="btn btn-outline-primary" target="_blank" rel="noopener" href="{{ url_for('inventory.edit_item',kind='purchased') }}">Add purchased part in new tab</a>
+<a class="btn btn-outline-primary" target="_blank" rel="noopener" href="{{ url_for('inventory.edit_item',kind='manufactured') }}">Add made part in new tab</a>
+{% endif %}
+</div>
+<div class="workshop-actions">
+<label>Name, barcode, brand or HEX<input class="form-control" type="search" maxlength="120" data-lookup-workshop></label>
+<button type="button" class="btn btn-outline-primary" data-find-workshop>Find stock</button>
+</div>
+<p role="status" data-lookup-result></p>
+<div class="workshop-actions" data-lookup-choices></div>
+</details>
+<script type="module" src="{{ url_for('static',filename='assets/js/workshop-picker.js') }}"></script>

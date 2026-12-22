@@ -143,6 +143,8 @@ def test_migration_upgrade_preserves_existing_records_and_immutability(workshop)
                 ['inventory_identity','inventory_item','inventory_transaction','inventory_movement']]
     before=records()
     command.upgrade(_alembic_config(url),'head')
+    # 0034 appends a nullable profile. Every prior column must remain identical.
+    before[1] = [values + (None,) for values in before[1]]
     assert records()==before
     with sqlite3.connect(path) as conn:
         for sql in ["UPDATE inventory_identity SET code='UNAUTHORISED' WHERE id=?",

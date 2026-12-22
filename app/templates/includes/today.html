@@ -1,0 +1,22 @@
+{% if current_user.is_admin %}
+{% set incidents=dashboard.attention_links|selectattr('key','in',['failures','recovery'])|selectattr('count')|list %}
+{% if incidents or hero_overview_error or (orders_overview and (orders_overview.unfulfilled or orders_overview.sync.error or orders_overview.sync.error_category)) or (stock_overview and (stock_overview.out or stock_overview.manufacture or stock_overview.order)) %}
+<section class="workspace-panel" aria-labelledby="today-title">
+<h2 class="ui-section-title" id="today-title">Today’s work</h2>
+<div class="action-row">
+{% for issue in incidents %}<a class="btn btn-outline-primary" href="{{ issue.destination }}">{{ issue.label }} ({{ issue.count }})</a>{% endfor %}
+{% if orders_overview %}
+{% if orders_overview.sync.error or orders_overview.sync.error_category %}<a class="btn btn-outline-primary" href="{{ url_for('orders.index') }}">Review order sync</a>{% endif %}
+{% if orders_overview.unfulfilled %}<a class="btn btn-outline-primary" href="{{ url_for('orders.index') }}">Unfulfilled paid orders ({{ orders_overview.unfulfilled }})</a>{% endif %}
+{% endif %}
+{% if stock_overview %}
+{% for key,label in [('out','Out of stock'),('manufacture','Make'),('order','Buy')] if stock_overview[key] %}
+<a class="btn btn-outline-primary" href="{{ url_for('fulfilment.replenishment',filter=key) }}">{{ label }} ({{ stock_overview[key] }})</a>
+{% endfor %}
+{% endif %}
+{% if hero_overview_error %}<a class="btn btn-outline-primary" href="{{ url_for('hero.index') }}">Review homepage hero</a>{% endif %}
+</div>
+<p class="field-helper">Current work from saved records. Groups can overlap.</p>
+</section>
+{% endif %}
+{% endif %}

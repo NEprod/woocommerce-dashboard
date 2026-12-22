@@ -14,7 +14,7 @@ from .catalogue_bom import settings
 from .models import Item
 from .profitability import money
 
-DEFAULTS = dict(days=14, minimum_orders=3, cap=20, start='', end='', mac_root='')
+DEFAULTS = dict(days=14, minimum_orders=3, cap=20, start='', end='', mac_root='', windows_root='')
 WINDOWS = (7, 14, 30, 90)
 
 
@@ -34,7 +34,9 @@ def validate(form):
     if form.get('mac_root','').strip() and (not mac.startswith('/') or '..' in PurePosixPath(mac).parts
             or len(mac)>512 or any(ord(c)<32 for c in mac)):
         raise ValueError('Enter the full Mac folder path, for example /Volumes/TLC/03_Print_Designs.')
-    return dict(result, start=start, end=end, mac_root=mac)
+    from .production_files import windows_root
+    return dict(result, start=start, end=end, mac_root=mac,
+                windows_root=windows_root(form.get('windows_root', '').strip()))
 
 
 def history(now, items):

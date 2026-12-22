@@ -11,6 +11,7 @@
   {% if source %}<input type="hidden" name="source_version" value="{{ values.source_version }}">
   {% if source.image %}<label class="workshop-check"><input type="checkbox" name="copy_image" value="yes" {% if values.copy_image %}checked{% endif %}> Copy original image unless replaced</label>{% endif %}{% endif %}
   {% if row %}<input type="hidden" name="version" value="{{ values.version }}">{% endif %}
+  {% include 'inventory/_profile.html' %}
   <fieldset class="workshop-panel"><legend>Identity and storage</legend>
     <div class="workshop-fields">
       {{ field('Name','name',values,required=true,limit=160) }}
@@ -58,6 +59,7 @@
   </fieldset>
   {% endif %}
   {% if kind == 'manufactured' %}
+  {% include 'inventory/_library_picker.html' %}
   {% include 'inventory/_manufacturing.html' %}
   {% endif %}
   <div class="workshop-actions"><button class="btn btn-primary">Save {{ kinds[kind]|lower }}</button><a class="btn btn-outline-primary" href="{{ url_for('inventory.items',group='materials' if kind == 'material' else 'components') }}">Cancel</a></div>

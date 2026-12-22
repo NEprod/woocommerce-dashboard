@@ -52,6 +52,11 @@ if(form) {
   if(cost) {
     let timer,generation=0;
     async function calculate(){
+      if (!value('pack_qty').trim() && !value('pack_price').trim()) {
+        cost.textContent='Enter purchase quantity and price to preview the cost per stock unit.';
+        cost.title='';
+        return;
+      }
       const current=++generation;cost.textContent='Calculating purchase unit cost…';
       const body={pack_qty:value('pack_qty'),pack_unit:value('pack_unit'),pack_price:value('pack_price'),unit:value('unit')||form.dataset.stockUnit};
       try {
@@ -64,4 +69,53 @@ if(form) {
     for(const name of ['pack_qty','pack_unit','pack_price','unit'])form.elements.namedItem(name)?.addEventListener('input',()=>{++generation;clearTimeout(timer);timer=setTimeout(calculate,200);});
     calculate();
   }
+}
+
+// Profile selections control presentation only. Stock remains in the saved unit.
+if (form?.querySelector('[data-profile]')) {
+  const panel=form.querySelector('[data-profile]');
+  const type=panel.querySelector('[name=profile_type]');
+  const note=panel.querySelector('[data-profile-note]');
+  const originalNote=note.textContent;
+  const display=form.querySelector('[data-material-display]');
+  const picker=panel.querySelector('[data-pick-colour]');
+  const hex=panel.querySelector('[name=profile_hex]');
+  const unit=form.elements.namedItem('unit');
+  let unitChosen=false;
+  unit?.addEventListener('change',()=>{unitChosen=true;});
+  for (const name of ['supplier','category','filament_type','filament_colour']) {
+    form.elements.namedItem(name)?.setAttribute('list','library-'+(name==='filament_colour'?'colour':name));
+  }
+  function refresh(changed=false) {
+    const code=type.value;
+    const sheet=['wood','acrylic','sheet'].includes(code);
+    const confirm=panel.querySelector('[data-confirm-profile]');
+    if(confirm) {
+      confirm.hidden=code===type.dataset.original;
+      if(changed)confirm.querySelector('input').checked=false;
+    }
+    for(const field of panel.querySelectorAll('[data-for-types]')) {
+      field.hidden=!field.dataset.forTypes.split(' ').includes(code);
+      field.querySelector('input').disabled=field.hidden;
+    }
+    panel.querySelector('[data-swatch]').hidden=!code;
+    note.textContent=!code?originalNote:sheet?'Use sheet stock for length, width and thickness in millimetres.':
+      code==='filament'?'Record filament type, colour and spool weight in Material specifications. Temperatures are reference values only.':
+      'Choose saved suggestions or enter your own values.';
+    if(display) {
+      if(changed && unit && !unitChosen && !form.elements.pack_qty.value && !form.elements.pack_price.value &&
+         !form.elements.pack_unit.value && (sheet || code==='filament')) {
+        unit.value=sheet?'sheet':'g';
+        unit.dispatchEvent(new Event('input',{bubbles:true}));
+      }
+      display.value=sheet?'sheet':code==='filament'?'filament':'auto';
+      display.dispatchEvent(new Event('change'));
+    }
+  }
+  picker.addEventListener('input',()=>{hex.value=picker.value.toUpperCase();});
+  hex.addEventListener('input',()=>{
+    if(/^#?[a-f0-9]{6}$/i.test(hex.value))picker.value='#'+hex.value.replace('#','');
+  });
+  type.addEventListener('change',()=>refresh(true));
+  refresh();
 }

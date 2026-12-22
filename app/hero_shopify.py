@@ -338,3 +338,39 @@ def refresh(*,adapter=None,config=None):
         pending=[(name,a) for name,a in state['assets'].items() if a['status'] in ('creating','uncertain','processing')]
         if len(pending)>10: raise heroes.CampaignError('More than ten pending files require administrator review.')
         for name,asset in pending: refresh_asset(adapter,config,asset,name)
+
+
+def local_review(campaigns, state, configured):
+    """Local receipts are evidence of preparation only, never storefront activation."""
+    problems = []
+    store = state.get('store')
+    matched = bool(store and configured and configured.get('domain')
+                   and store.get('domain') == configured['domain']
+                   and configured.get('shop_id') and configured['shop_id'] == store.get('id'))
+    if not matched:
+        problems.append('The configured shop and saved preparation receipts could not be matched.')
+    missing = [name for key, name, _ in FIELDS if not state['definitions'].get(key)]
+    if missing:
+        problems.append('Missing definition receipts for ' + ', '.join(missing) + '.')
+    if not any(c['enabled'] and c['kind'] == 'fallback' for c in campaigns):
+        problems.append('No enabled fallback. A gap can leave the homepage without a banner.')
+    rows = []
+    for campaign in campaigns:
+        if not campaign['enabled']:
+            continue
+        roles = {}
+        for role in ('desktop', 'mobile'):
+            if role == 'mobile' and not campaign.get(role):
+                roles[role] = 'Uses desktop'
+                continue
+            asset = current_asset(campaign, role, state)
+            if not asset:
+                roles[role] = 'No matching receipt'
+            elif asset['status'] == 'ready' and asset.get('id'):
+                roles[role] = 'Prepared' if matched else 'Shop unverified'
+            elif asset['status'] == 'ready':
+                roles[role] = 'Missing file ID'
+            else:
+                roles[role] = asset['status'].capitalize()
+        rows.append(dict(campaign=campaign, roles=roles))
+    return rows, problems

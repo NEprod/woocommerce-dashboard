@@ -10,6 +10,7 @@
   </div>
   <p class="dashboard-generated">Updated {{ dashboard.generated_at.strftime('%d %b %Y, %H:%M') }} UTC</p>
 </header>
+{% include 'includes/today.html' %}
 {% if dashboard.source_health_pending %}<p class="panel-note">{{ dashboard.source_health_pending }} products await saved source-health projection. Image-issue counts remain incomplete until that finishes. Local catalogue availability and Shopify verification are separate.</p>{% endif %}
 {% if stock_overview %}
 <section class="dashboard-stock" aria-labelledby="stock-summary-title">

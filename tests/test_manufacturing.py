@@ -13,7 +13,7 @@ from test_setup_flow import setup_app
 from test_metadata_editor_core import core
 
 
-def create_run(client):
+def create_run(client, reference=''):
     pla = item(client, 'material', 'PLA', 'Black', unit='g', pack_qty='1000', pack_price='20')
     with client.application.app_context():
         machine = Equipment(name='Printer', category='3D Printing, Other', make_model='P1S',
@@ -24,7 +24,7 @@ def create_run(client):
     alternate = dict(machine=mid, duration='120', pieces=5, amounts={str(pla):'40'}, units={str(pla):'g'})
     response = client.post('/production/item/new/manufactured',data=dict(name='Angel set',code='SET',
         yield_qty='1',active='yes',material_id=pla,material_qty='10',material_unit='g',
-        manufacturing_form='1',machine=mid,method='3D Printing',allowance='0',duration='60',
+        manufacturing_form='1',reference=reference,machine=mid,method='3D Printing',allowance='0',duration='60',
         alternatives=json.dumps([alternate])))
     return row_id(response), mid
 

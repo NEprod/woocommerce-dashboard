@@ -1,0 +1,54 @@
+# Option B · local implementation register
+
+Base revision c40ff04. This work is for review in a disposable environment. There is no deployment approval for this branch. No existing material has been classified automatically. Certification, safety documentation and evidence exports are outside this work.
+
+## Phase 2 · Reliability and performance
+
+| Milestone | Local status | Evidence and limits |
+|---|---|---|
+| List performance | Implemented | One and twelve fictional materials each took eight SQL statements. Previously the same lists took eight and thirty. Signed ledger totals are tested against individual balances. Images stay on their own endpoint. |
+| Replenishment | Implemented for ordinary stock | One and twelve sample items took seven statements each, previously six and sixty-one. Reservations, demand after picks, planned output and incoming purchases are separate. Receipts are grouped in sets of up to 500 IDs. A reversed purchase receipt restores incoming quantity. Complex manufacturing recommendations may still require more reads. |
+| Low stock | Confirmed | Warn at or below the minimum. Cards and batch planning show physical stock. Replenishment uses available stock after reservations and accounts for demand and incoming plans. Aim for the saved target, falling back to the minimum. Whole packs or runs may exceed the target. |
+| Scanner and publishing | Regression scope only | Preserve current recovery, approval, retry and publishing limits. Production-sized scan and publication timings, UTC and legacy ORM cleanup remain open. |
+
+## Phase 4 · Workshop library and production
+
+| Milestone | Local status | How to review |
+|---|---|---|
+| 4.1–4.2 · Types and settings | Implemented | Main Settings → Brands & workshop settings. Administrators can add, archive and restore suggestions. Archiving keeps existing item text. Suggestions accept custom values. |
+| 4.3–4.7 · Material forms | Implemented | Production → Workshop library. Try a filament with brand, range, polymer, HEX, colour, spool weight, diameter and temperatures. Try wood with species, board, grade and sheet dimensions. Acrylic, sheet, paper, resin and consumable profiles are also available. |
+| Colour and cost comparison | Implemented | Search by colour, brand or range. Compare configured mass prices per kg and sheets per m². The display uses purchase pack rates. A colour never identifies a unique stock item. Duplicate and conflicting filament matches require review. |
+| 4.10–4.12, 4.16 · Components and recipes | Implemented for component and standalone BOM forms | Types cover bought and made parts with distinct barcodes. Add a missing item in a new tab, return to the unsaved form, choose Find stock, then select the item deliberately. No automatic recipe save, purchase, receipt or publication. Other catalogue editors keep their existing entry flows. |
+| Machine trials | Implemented | Item → Price history & machine trials. Record a compatible printer or laser, settings, units and result. Retests append a new entry. A trial never starts a machine or applies settings to a job. |
+| Purchasing history | Implemented for changes | Subsequent edits to pack or supplier settings preserve before and after values. Historical prices are not reconstructed. Existing receipt values remain separate. |
+| Stock identity and batches | Pooled stock retained | Number the production run. Use the receipt reason or reference for an optional supplier lot. Spools and sheets of the same stock item share a balance. No individual spool tracking or supplier-lot-to-print trace is claimed. |
+| 4.21 · Compatibility | Implemented locally | 0034 adds nullable profiles and choices. 0035 adds append-only workshop history. The offline development copy includes both. Populated downgrades are protected. A rescan cannot restore this data. |
+| 4.22 · Acceptance | Local checks only | Desktop and phone browser fixtures cover brands, type-dependent fields, HEX search, dimensions, keyboard entry of a machine trial, component entry and the standalone BOM picker. Physical equipment, barcode hardware and print output remain unverified. |
+
+Existing items appear under Unclassified until an operator selects a type. Changing an assigned type requires confirmation. Stock units, quantities and BOMs retain their existing rules. Saved suggestions are shared, while each item retains its own values.
+
+## Phase 3 · Navigation and Hero
+
+- The admin dashboard groups current order, stock, recovery and incident links under Today’s work. Groups can overlap. Historical totals are excluded from these shortcuts.
+- Hero → Schedule simulator provides the next 24 elapsed hours in London time, including uncovered periods and fallback. Tests cover both UK clock changes. Local preparation checks distinguish shop mismatch, missing definitions and artwork receipts. A receipt cannot prove current remote availability.
+- No active metafield write, theme change, calendar rewrite or automatic publication. Manual storefront pilot, rollback rehearsal against a review store and whole-product navigation acceptance remain open.
+
+## Phase 5 · Files, fulfilment and costs
+
+- Production & Costing accepts an optional Windows drive or shared folder for copying a checked path. Mac links remain available. The dashboard never connects to the Windows share.
+- On a batch with linked files, choose Check production files. Review size and SHA-256 and explicitly record versions. The save repeats the check and rejects changed bytes or stale review. Each file must be nonempty and at most 256 MiB. The check is optional, retains no file contents and cannot restore an earlier file.
+- Compare run quantities on a manufactured component for one, five, ten or a custom target. The comparison uses whole runs, including excess output. A completed batch compares frozen planned usage with the receipt and shows recorded material cost per accepted piece when possible. No accepted pieces means no per-piece result.
+- Order Fulfilment → Order profit worksheet shows picks net of controlled returns. Enter confirmed GBP revenue and costs, including explicit zeros. The result is temporary. It is not a historical report. A pick alone is insufficient evidence of actual cost. Automatic reconciliation of fees, labour, overhead and refunds, historical profit reporting and additional dispatch integrations remain open.
+- Existing picking, proof, barcode and dispatch controls remain in place. No new stock postings, machine commands, external messages or store updates are triggered by these reviews.
+
+## Before release
+
+Review the local workflows and outstanding decisions first. For a future release, verify an operational backup and isolated restore before migration. Keep catalogue data, operational SQLite and linked files together for recovery. No production migration, live test, branch push, image publication or Unraid update is included in this checkpoint.
+
+## Local verification · 22 December 2026
+
+- The first five-part Python run passed 4,189 cases, skipped 15 and reported two failures. The Windows field was separated from historical controls and covered by its own rendered check. The earlier migration assertion now requires every original column and value plus exactly one null profile on each inventory row. New choice and history tables must be empty. The original UI snapshots were preserved.
+- Reruns covered 411 affected cases, 54 migration cases, four reconciliation scales and 304 cases after the threshold decision. Counting each test identity once using its latest result gives **4,199 passed, 12 skipped, zero outstanding failures**. These are overlapping runs across local revisions. Eleven retired discount mutation checks and one optional external reference check were skipped. The suite still emits warnings.
+- All 401 JavaScript checks passed. Chrome at 1440 and 390 pixels covered 39 Production views per width, workshop forms, local Hero schedules and uploads, order lookup with a simulated camera, partial picks, the worksheet, navigation and overflow. No live shop, physical printer, scanner or network share was tested.
+- With 1,000 synthetic products, the existing reference reuse path made 4,375 mocked requests compared with 20,125 without reuse. Classifications matched across 15, 100, 500 and 1,000 products. These results do not measure live Shopify costs.
+- Boundary example verified with disposable stock. At 200 g available, a 200 g minimum and an 800 g target, the suggestion is 600 g. Planning that amount retains the warning but suppresses another suggestion. Planning alone leaves the ledger unchanged.

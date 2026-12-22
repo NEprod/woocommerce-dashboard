@@ -16,8 +16,8 @@ from app.deployment_guard import DEV_DOMAIN, DEV_SHOP, DeploymentError, Identity
 
 
 # Deliberately pin the schema this transfer was reviewed against, not "latest".
-REVISION = "0033_manufacturing"
-KEEP = set("""category collection customisation_template inventory_identity inventory_item
+REVISION = "0035_workshop_history"
+KEEP = set("""category collection customisation_template inventory_identity inventory_item inventory_choice inventory_workshop_history
 inventory_manufacturing inventory_product_costing_profile inventory_equipment inventory_bom_scenario
 inventory_production_batch inventory_location inventory_movement inventory_recipe_material inventory_transaction
 packaging_package product product_asset product_attribute product_categories

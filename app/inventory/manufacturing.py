@@ -10,7 +10,7 @@ FLAGS = ('adaptive', 'maintain', 'seasonal')
 
 
 def equipment_choices():
-    return [dict(id=e.id, label=e.label, methods=e.methods)
+    return [dict(id=e.id, label=e.label, methods=e.methods, version=e.version)
             for e in Equipment.query.filter_by(active=True).order_by(Equipment.name)]
 
 
@@ -292,3 +292,61 @@ def preview(item, key, count):
         cost, unit_cost, warning = None, None, str(error)
     return dict(run=run, materials=materials, cost=cost, unit_cost=unit_cost, warning=warning, count=count,
                 pieces=run['pieces'] * count, minutes=format(Decimal(run['duration']) * count, 'f'))
+
+
+def quantity_options(item, quantities=(1, 5, 10)):
+    """Compare whole physical runs. Never quote fractional plates or schedule production."""
+    from .catalogue_bom import settings
+    from .profitability import money
+    config = settings()
+    rows = []
+    for run in available_runs(item):
+        try:
+            total = run_cost(item, run, config)
+            warning = ''
+        except ValueError as exc:
+            total = None
+            warning = str(exc)
+        for target in quantities:
+            count = (target + run['pieces'] - 1) // run['pieces']
+            produced = count * run['pieces']
+            amounts = [(line.material.name, stock.quantity_text(count * stock.number(
+                run['amounts'][str(line.material_id)], 'Run usage', positive=True)),
+                run['units'][str(line.material_id)]) for line in item.materials]
+            rows.append(dict(target=target, count=count, produced=produced, surplus=produced-target,
+                machine=run['label'], plate=run.get('plate'), minutes=Decimal(run['duration']) * count,
+                materials=amounts, warning=warning, cost=money(total * count) if total is not None else None,
+                per_target=piece_price(total * count, target) if total is not None else None))
+    return sorted(rows, key=lambda row: (row['target'], row['surplus'], row['count'], row['minutes']))
+
+
+def batch_review(batch):
+    """Use the frozen recipe and its original receipt even if the current recipe changed."""
+    from .models import Item, Transaction
+    if not batch.receipt_id:
+        return None
+    receipt = db.session.get(Transaction, batch.receipt_id)
+    if not receipt or not receipt.details or not batch.planned_recipe:
+        return None
+    recorded = json.loads(receipt.details)
+    actual = recorded.get('actual_materials')
+    planned = json.loads(batch.planned_recipe)
+    if not isinstance(actual, dict) or not {'good_pieces', 'failed_pieces'} <= recorded.keys():
+        return None
+    if any(str(line['material_id']) not in actual for line in planned):
+        return None
+    materials = {item.id: item for item in Item.query.filter(
+        Item.id.in_([line['material_id'] for line in planned]))}
+    costs = {move.item_id: move.cost for move in receipt.moves if move.kind == 'production_consumption'}
+    lines = []
+    for line in planned:
+        mid = line['material_id']
+        amount, location = actual[str(mid)]
+        difference = Decimal(amount) - Decimal(line['quantity'])
+        lines.append(dict(material=materials[mid], planned=line['quantity'], amount=amount,
+                          unit=line['unit'], difference=format(difference, '+f'),
+                          cost=costs.get(mid, 0 if not Decimal(amount) else None)))
+    good = recorded['good_pieces']
+    each = piece_price(Decimal(receipt.cost) / stock.SCALE, good) if good and receipt.cost is not None else None
+    return dict(lines=lines, total=receipt.cost, each=each, runtime=recorded.get('runtime'),
+                good=good, failed=recorded['failed_pieces'])

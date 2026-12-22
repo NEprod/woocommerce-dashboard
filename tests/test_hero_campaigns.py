@@ -154,3 +154,34 @@ def test_corrupt_storage_and_image_symlinks_fail_closed(hero_app, tmp_path):
     assert client.get('/hero-campaigns').status_code == 409
     assert client.get('/hero-campaigns/images/'+digest+'.webp').status_code == 404
     assert external.read_bytes() == b'private'
+
+
+@pytest.mark.parametrize('when', ['2027-03-28T00:50', '2027-10-31T00:50'])
+def test_next_day_preview_uses_elapsed_time_and_unchanged_source(when):
+    from copy import deepcopy
+    data = dict(interval=30, campaigns=[campaign(start_md='01-01', end_md='12-31'),
+                                      campaign(name='Second', start_md='01-01', end_md='12-31')])
+    original = deepcopy(data)
+    periods = service.rotation_preview(data, at(when))
+    assert periods[-1]['end'].timestamp() - periods[0]['start'].timestamp() == 86400
+    assert all(first['end'].timestamp() == second['start'].timestamp()
+               and first['selected'] != second['selected'] for first, second in zip(periods, periods[1:]))
+    assert data == original
+
+
+def test_preview_separates_gaps_and_fallback():
+    data = dict(interval=30, campaigns=[campaign(start_md='05-01', end_md='05-02')])
+    start = at('2027-05-02T18:00')
+    assert [p['reason'] for p in service.rotation_preview(data, start)] == ['Scheduled','Gap']
+    data['campaigns'].append(campaign(kind='fallback', name='Normal'))
+    assert [p['reason'] for p in service.rotation_preview(data, start)] == ['Scheduled','Fallback']
+
+
+def test_local_receipt_requires_matching_shop(monkeypatch):
+    from app import hero_shopify
+    monkeypatch.setattr(hero_shopify, 'current_asset', lambda *_: dict(status='ready', id='file'))
+    state = dict(store=dict(id='one', domain='test.invalid'), definitions={})
+    for shop, expected in [('one', 'Prepared'), ('two', 'Shop unverified'), (None, 'Shop unverified')]:
+        rows, warnings = hero_shopify.local_review([campaign()], state, dict(domain='test.invalid', shop_id=shop))
+        assert rows[0]['roles']['desktop'] == expected
+        assert any('configured shop' in w for w in warnings) == (shop != 'one')

@@ -66,8 +66,16 @@ def index():
             error = 'Choose an unambiguous Europe/London time between 2000 and 2100, outside the clock-change gap/repeated hour.'
             at = None
     view = heroes.schedule(data, at)
+    timeline = heroes.rotation_preview(data, view['at'])
+    try:
+        artwork_review, review_warnings = hero_shopify.local_review(
+            data['campaigns'], hero_shopify.load(), hero_shopify.shopify_settings())
+    except (heroes.CampaignError, CommerceConfigError, OSError):
+        artwork_review, review_warnings = [], ['Preparation receipts could not be checked. Review Shopify preparation.']
     config,_=occasions.load()
-    return render_template('hero/index.html', data=data, revision=revision, view=view, error=error,
+    return render_template('hero/index.html', data=data, timeline=timeline,
+                           gaps=any(not r['selected'] for r in timeline), artwork_review=artwork_review,
+                           review_warnings=review_warnings, revision=revision, view=view, error=error,
                            notices=occasions.notices(data['campaigns'],config), presets=occasions.LIBRARY), 422 if error else 200
 
 

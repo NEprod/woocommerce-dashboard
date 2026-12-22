@@ -21,12 +21,14 @@ Started 21 December 2026 from manufacturing-bom-v2 at 0f51c70. This register rec
 
 ## Next phases
 
+[Option B milestone register](OPTION_B.md) · Local work in progress. Certification excluded.
+
 | Phase | Status | Scope |
 |---|---|---|
-| 2 | Pending | Performance, reliability, scanner and publishing limits. Audit UTC timestamps and legacy SQLAlchemy lookups with regression tests before replacing them. |
-| 3 | Pending | UI consistency, navigation, mobile and hero completion |
-| 4 | Pending | Workshop library, materials, component entry, profiles and costing |
-| 5 | Pending | Production files, fulfilment, technical files and actual profitability |
+| 2 | In progress | Performance, reliability, scanner and publishing limits. Audit UTC timestamps and legacy SQLAlchemy lookups with regression tests before replacing them. |
+| 3 | In progress | UI consistency, navigation, mobile and hero completion |
+| 4 | In progress | Workshop library, materials, component entry, profiles and costing |
+| 5 | In progress | Production files, fulfilment, technical files and actual profitability |
 
 The private audit and delivery backlog are a dated snapshot. Use this register for current status. The older notes below include past deployment targets and superseded assumptions.
 

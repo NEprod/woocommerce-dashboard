@@ -231,3 +231,26 @@ def schedule(data, at=None):
         boundaries.append(datetime.fromtimestamp((slot + 1) * seconds, LONDON))
     return dict(at=at, entries=entries, eligible=eligible, selected=selected,
                 next_change=min(boundaries) if boundaries else None, interval=data['interval'])
+
+
+def rotation_preview(data, at):
+    """Walk actual eligibility boundaries and UTC rotation slots for the next 24 hours."""
+    until = at.astimezone(timezone.utc) + timedelta(days=1)
+    cursor = at.astimezone(timezone.utc)
+    rows = []
+    while cursor < until:
+        view = schedule(data, cursor)
+        selected = view['selected']
+        change = view['next_change']
+        end = min(change.astimezone(timezone.utc), until) if change else until
+        if end <= cursor:
+            raise CampaignError('The next rotation time could not be resolved.')
+        reason = ('Gap' if not selected else 'Fallback' if selected['kind'] == 'fallback'
+                  else 'Rotation' if len(view['eligible']) > 1 else 'Scheduled')
+        if rows and rows[-1]['selected'] == selected and rows[-1]['reason'] == reason:
+            rows[-1]['end'] = end.astimezone(LONDON)
+        else:
+            rows.append(dict(start=cursor.astimezone(LONDON), end=end.astimezone(LONDON),
+                             selected=selected, reason=reason))
+        cursor = end
+    return rows

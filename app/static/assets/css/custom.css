@@ -1901,3 +1901,10 @@ a.metric-card:hover, a.products-stat-card:hover, a.dashboard-stat-card:hover { b
 @media screen and (max-width: 767px) {
   .batch-upgrade-table tbody tr { padding-inline: var(--space-6); }
 }
+
+@media screen {
+  .workshop-swatch { display:inline-block; width:1.25rem; height:1.25rem; border:var(--border-default); border-radius:50%; vertical-align:middle; }
+  .workshop [data-profile] [hidden] { display:none; }
+  .workshop [data-pick-colour] { display:block; min-height:44px; min-width:5rem; }
+  .workshop [data-profile] .workshop-actions { align-items:end; }
+}

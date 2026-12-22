@@ -7,6 +7,7 @@
 </section>
 <nav class="page-actions" aria-label="Application settings">
   {% if current_user.is_admin %}
+    {% include 'inventory/_library_link.html' %}
     <a class="btn btn-primary" href="{{ url_for('inventory.costing_settings', _anchor='production-files') }}">Mac production folder</a>
     <a class="btn btn-outline-primary" href="{{ url_for('inventory.costing_settings') }}">Production &amp; Costing</a>
     <a class="btn btn-outline-primary" href="{{ url_for('commerce.settings') }}">Shopify connections</a>

@@ -94,6 +94,7 @@
     </section>
     {% endif %}
     <fieldset class="workshop-panel"><legend>Record details</legend>
+      {% if kind == 'receive' %}<p class="field-helper">You can record a supplier lot or delivery reference here. Stock stays pooled. Production batches are numbered separately.</p>{% endif %}
       {{ field('Reason (required)' if kind in ['reversal','opening'] else ('Reason (required if there is a difference)' if kind == 'count' else 'Reason or reference (optional)'),'reason',values,required=kind in ['reversal','opening'],limit=400) }}
     </fieldset>
     <div class="workshop-actions"><button class="btn btn-primary" {% if kind in ['receive','move'] %}data-review-verified-stock{% endif %}>Review {{ 'receipt' if kind == 'receive' else 'count' if kind == 'count' else 'transaction' }}</button></div>

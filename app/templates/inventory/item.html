@@ -3,6 +3,7 @@
 {% set title = row.name %}
 {% block workshop %}
 {{ heading(row.name, kinds[row.kind] + ' · ' + row.identity.code + (' · Archived' if not row.active else '')) }}
+{% include 'inventory/_profile_summary.html' %}
 {% if row.needs_recreating %}{% include 'inventory/_legacy_notice.html' %}{% endif %}
 <div class="workshop-actions" role="group" aria-label="Item actions">
   {% if not row.needs_recreating %}<a class="btn btn-primary" href="{{ url_for('inventory.edit_item',record_id=row.id) }}">Edit item</a>{% endif %}

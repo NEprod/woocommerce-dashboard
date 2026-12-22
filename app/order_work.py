@@ -602,22 +602,61 @@ def stock_health():
     """Ledger physical balance, separate reservations/demand, and separately labelled plans."""
     from app.inventory.manufacturing import recommend
     rows=[];counts=dict(total=0,healthy=0,low=0,out=0,manufacture=0,order=0)
-    for item in Item.query.filter_by(active=True).order_by(Item.name).all():
-        on_hand=stock.balance(item.id);committed=reserved(item.id);avail=max(0,on_hand-committed)
-        demands=WorkRequirement.query.join(OrderWorkLine).filter(WorkRequirement.item_id==item.id,WorkRequirement.active.is_(True),
-            OrderWorkLine.state.notin_(['cancelled','dispatched','hold','needs_configuration'])).all()
-        from app.orders_workspace import order_allowed
-        demands=[r for r in demands if order_allowed(db.session.get(ShopifyOrder,db.session.get(OrderWorkLine,r.line_id).order_id))]
-        outstanding=sum(remaining(r) for r in demands)
-        uncovered=max(0,outstanding-on_hand)
-        planned=ProductionBatch.query.filter_by(component_id=item.id,status='planned').all()
-        incoming=sum(b.planned_good*stock.SCALE for b in planned)
-        reorders=WorkPlan.query.filter(WorkPlan.item_id==item.id,WorkPlan.kind=='purchase',WorkPlan.state!='cancelled').all()
-        incoming+=sum(purchase_incoming(p) for p in reorders)
+    from collections import Counter
+    from app.orders_workspace import include_test_orders
+
+    items = Item.query.filter_by(active=True).order_by(Item.name).all()
+    if not items:
+        return dict(rows=rows, counts=counts)
+    # Keep each ledger independent. Joining picks directly to movements would
+    # multiply quantities when a requirement spans multiple locations.
+    balances = dict(db.session.execute(select(Movement.item_id, func.sum(Movement.qty))
+                    .group_by(Movement.item_id)).all())
+    reservations = dict(db.session.execute(select(WorkRequirement.item_id, func.sum(WorkRequirement.reserved))
+                        .group_by(WorkRequirement.item_id)).all())
+    picked_totals = select(WorkPick.requirement_id, func.sum(WorkPick.quantity).label('taken')).group_by(
+        WorkPick.requirement_id).subquery()
+    demands = (select(WorkRequirement.item_id, WorkRequirement.quantity, picked_totals.c.taken)
+               .join(OrderWorkLine, WorkRequirement.line_id == OrderWorkLine.line_id)
+               .join(ShopifyOrder, OrderWorkLine.order_id == ShopifyOrder.id)
+               .outerjoin(picked_totals, picked_totals.c.requirement_id == WorkRequirement.id)
+               .where(WorkRequirement.active.is_(True),
+                      OrderWorkLine.state.notin_(['cancelled','dispatched','hold','needs_configuration'])))
+    if not include_test_orders():
+        demands = demands.where(ShopifyOrder.test.is_(False))
+    outstanding_by_item = Counter()
+    for iid, quantity, taken in db.session.execute(demands):
+        outstanding_by_item[iid] += max(0, quantity - (taken or 0))
+    inbound = Counter()
+    for iid, pieces in db.session.execute(select(ProductionBatch.component_id, func.sum(ProductionBatch.planned_good))
+            .where(ProductionBatch.status == 'planned').group_by(ProductionBatch.component_id)):
+        inbound[iid] += pieces * stock.SCALE
+    purchases = WorkPlan.query.join(Item, WorkPlan.item_id == Item.id).filter(
+            Item.active.is_(True), WorkPlan.kind == 'purchase', WorkPlan.state != 'cancelled').all()
+    links = [(plan, json.loads(plan.document).get('receipts', [])) for plan in purchases]
+    identities = sorted({identity for _, ids in links for identity in ids})
+    receipts = {}
+    for start in range(0, len(identities), 500):
+        totals = (select(Movement.transaction_id, Movement.item_id, func.sum(Movement.qty))
+                  .where(Movement.transaction_id.in_(identities[start:start + 500]), Movement.qty > 0,
+                         ~select(Transaction.id).where(Transaction.reverses_id == Movement.transaction_id).exists())
+                  .group_by(Movement.transaction_id, Movement.item_id))
+        receipts.update({(tid, iid): qty for tid, iid, qty in db.session.execute(totals)})
+    for plan, ids in links:
+        received = sum(receipts.get((tid, plan.item_id), 0) for tid in ids)
+        inbound[plan.item_id] += max(0, plan.quantity - received)
+    for item in items:
+        on_hand = balances.get(item.id, 0)
+        committed = reservations.get(item.id, 0)
+        avail = max(0, on_hand - committed)
+        outstanding = outstanding_by_item[item.id]
+        uncovered = max(0, outstanding - on_hand)
+        incoming = inbound[item.id]
         target=item.reorder if item.reorder is not None else item.minimum
         if not item.tracks_minimum: target=0
-        need=max(0,target+outstanding-on_hand-incoming) if avail<item.minimum or uncovered else 0
-        health='out' if avail==0 else 'low' if avail<item.minimum else 'healthy'
+        low = stock.at_or_below_minimum(item, avail)
+        need = max(0, target + outstanding - on_hand - incoming) if low or uncovered else 0
+        health='out' if avail==0 else 'low' if low else 'healthy'
         action='manufacture' if item.kind=='manufactured' else 'order'
         counts['total']+=1;counts[health]+=1
         if need:counts[action]+=1

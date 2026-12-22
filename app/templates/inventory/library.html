@@ -1,0 +1,44 @@
+{% extends 'inventory/base.html' %}
+{% from 'inventory/_fields.html' import heading, pagination %}
+{% set title = 'Workshop library' %}
+{% block workshop %}
+{{ heading(title, 'Find active materials and components by type, brand, colour or barcode. Stock is shown in each item’s own unit.') }}
+<div class="workshop-actions">
+<a href="{{ url_for('inventory.edit_item',kind='material') }}" class="btn btn-primary">Add material</a>
+<a href="{{ url_for('inventory.edit_item',kind='purchased') }}" class="btn btn-outline-primary">Add purchased component</a>
+<a href="{{ url_for('inventory.edit_item',kind='manufactured') }}" class="btn btn-outline-primary">Add manufactured component</a>
+<a href="{{ url_for('inventory.library_settings') }}" class="btn btn-outline-primary">Brands &amp; workshop settings</a>
+</div>
+<form method="get" class="workshop-panel">
+<div class="workshop-fields">
+<label>Search<input class="form-control" type="search" name="q" maxlength="120" value="{{ query }}"></label>
+<label>Type<select class="form-select" name="type"><option value="">All types</option><option value="unclassified" {% if selected=='unclassified' %}selected{% endif %}>Unclassified</option>
+{% for code, label in library.TYPES.items() %}<option value="{{ code }}" {% if selected==code %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+{% for key in ['brand','range','hex'] %}
+<label>{{ library.LABELS[key] }}<input name="{{ key }}" class="form-control" list="filter-{{ key }}" maxlength="100" value="{{ request.args.get(key,'') }}"></label>
+<datalist id="filter-{{ key }}">{% for choice in options.get(key,[]) %}<option value="{{ choice }}"></option>{% endfor %}</datalist>
+{% endfor %}</div>
+<div class="workshop-actions"><button class="btn btn-primary">Find items</button><a href="{{ url_for('inventory.workshop_library') }}" class="btn btn-outline-primary">Reset filters</a></div>
+</form>
+<div class="workshop-list">
+{% for row in page.items %}
+{% set profile=row.profile or {} %}
+<article class="workshop-list-row">
+<div><h2><a href="{{ url_for('inventory.item',record_id=row.id) }}">{{ row.name }}</a></h2>
+<small>{{ row.identity.code }} · {{ library.TYPES.get(profile.type, 'Unclassified') }}</small></div>
+<div>
+{% if profile.hex %}<span class="workshop-swatch" style="background-color: {{ profile.hex }}" aria-hidden="true"></span>{% endif %}
+{{ [profile.brand, profile.range, row.filament_type, profile.species, profile.board, profile.acrylic, profile.finish, row.filament_colour or profile.colour, profile.hex]|select|join(' · ') }}
+{% if row.sheet_length %}<div>{{ qty(row.sheet_length) }} × {{ qty(row.sheet_width) }} × {{ qty(row.sheet_thickness) }} mm</div>{% endif %}
+</div>
+<div><strong>{{ qty(balances[row.id]) }} {{ row.unit }}</strong>
+{% set comparison=library.comparable_price(row) %}
+{% if comparison %}<p class="field-helper">Current pack · {{ comparison }}</p>{% endif %}</div>
+<div class="workshop-actions">
+{% if not row.needs_recreating %}<a class="btn btn-outline-primary" href="{{ url_for('inventory.edit_item',record_id=row.id) }}">Edit<span class="visually-hidden"> {{ row.name }}</span></a>{% endif %}
+</div>
+</article>
+{% else %}<p class="workshop-panel">No active items match these filters.</p>{% endfor %}
+</div>
+{{ pagination(page,dict(q=query,type=selected,brand=request.args.get('brand',''),range=request.args.get('range',''),hex=request.args.get('hex',''))) }}
+{% endblock %}

@@ -116,13 +116,20 @@ def test_purchasing_plan_links_existing_receipt_without_new_stock(fulfilment):
     other=item(client,'material','LOW-PLA','Low PLA',unit='g',pack_qty='1000',pack_unit='g',pack_price='13.99',minimum='500',target='1000')
     with app.app_context():
         plan=work.plan_replenishment(other,uuid4().hex,actor='test-admin');db.session.commit();pid=plan.id
-        assert work.purchase_incoming(plan)>0
+        expected = work.purchase_incoming(plan)
+        assert expected > 0
     transact(client,'receive',other,qty='1000',destination=str(tub),cost='13.99')
     with app.app_context():
         receipt=Transaction.query.filter_by(item_id=other,kind='receive').one()
         before=Transaction.query.count();key=uuid4().hex
         for _ in range(2):work.reconcile_purchase(pid,receipt.id,key,actor='test-admin',reason='Matched delivery');db.session.commit()
         assert Transaction.query.count()==before and work.purchase_incoming(db.session.get(work.WorkPlan,pid))==0
+        assert next(r for r in work.stock_health()['rows'] if r['item'].id == other)['incoming'] == 0
+        receipt_id = receipt.id
+    transact(client, 'reversal', original=receipt_id, reason='Wrong delivery')
+    with app.app_context():
+        assert work.purchase_incoming(db.session.get(work.WorkPlan, pid)) == expected
+        assert next(r for r in work.stock_health()['rows'] if r['item'].id == other)['incoming'] == expected
 
 
 def test_batch_shortage_plan_receive_resume_pick_and_compensating_return(fulfilment):
@@ -253,3 +260,36 @@ def test_variant_workflow_overrides_collection_policy_without_copying_bom(fulfil
         raw['lineItems']['nodes']=[purchased];import_order(raw)
         row=db.session.get(OrderWorkLine,ShopifyOrder.query.filter_by(remote_id=raw['id']).one().lines[0].id)
         assert row.state=='ready' and not row.proof_required and json.loads(row.policy_json)['type']=='laser'
+
+
+def test_unsaved_margin_accounts_for_returns_and_missing_amounts(fulfilment):
+    from app.inventory.order_margin import FIELDS
+    core, oid, lid, iid, tub = fulfilment
+    app, client = core[:2]
+    url = f'/production/orders/{oid}/margin'
+    with app.app_context():
+        act(lid, 'start_picking')
+        requirement = work.requirements(lid)[0]
+        act(lid, 'pick', requirement_id=str(requirement.id), code='SANTA-BODY', quantity='1', location_id=str(tub))
+        pick_id = WorkPick.query.one().id
+        health = next(r for r in work.stock_health()['rows'] if r['item'].id == iid)
+        assert health['demand'] == work.remaining(requirement) == stock.SCALE
+        assert health['available'] == work.available(iid)
+        assert health['reserved'] == work.reserved(iid)
+        before = Transaction.query.count(), WorkEvent.query.count()
+    assert 'Santa Body' in client.get(url).text
+    assert client.post(url, data={'revenue': '20'}).status_code == 400
+    values = dict.fromkeys(FIELDS, '0')
+    values.update(revenue='20', materials='1.25', labour='4.75')
+    assert 'Profit £14.00 · Margin 70.00%' in client.post(url, data=values).text
+    assert 'zero revenue' in client.post(url, data=dict(values, revenue='0')).text
+    assert 'Profit £14.00' not in client.get(url).text
+    with app.app_context():
+        assert before == (Transaction.query.count(), WorkEvent.query.count())
+        act(lid, 'return_pick', pick_id=pick_id)
+        health = next(r for r in work.stock_health()['rows'] if r['item'].id == iid)
+        assert db.session.get(OrderWorkLine, lid).state == 'hold'
+        assert health['demand'] == health['reserved'] == 0
+        assert work.picked(work.requirements(lid)[0]) == 0
+        assert health['available'] == work.available(iid)
+    assert 'No net picks recorded' in client.get(url).text

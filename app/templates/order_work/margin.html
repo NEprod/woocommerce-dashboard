@@ -1,0 +1,28 @@
+{% extends 'inventory/base.html' %}
+{% from 'inventory/_fields.html' import heading, csrf, error as show_error %}
+{% set title='Order profit worksheet' %}
+{% block workshop %}
+{{ heading(title, order.name) }}
+<a class="btn btn-outline-primary" href="{{ url_for('fulfilment.detail',order_id=order.id) }}">Back to fulfilment</a>
+<section class="workshop-panel">
+<h2>Recorded picks after returns</h2>
+<ul>{% for pick in picks %}<li><a href="{{ url_for('inventory.item',record_id=pick.id) }}">{{ pick.name }}</a> · {{ qty(pick.amount) }} {{ pick.unit }}</li>
+{% else %}<li>No net picks recorded.</li>{% endfor %}</ul>
+<p>Picks can be incomplete. Use your receipts and time records. Count each cost once, including costs already included in a component.</p>
+</section>
+{% if order.currency != 'GBP' %}<p class="alert alert-warning">This worksheet supports GBP only. The saved order is in {{ order.currency }}.</p>
+{% else %}
+{{ show_error(error) }}
+{% if result %}
+<section class="workshop-panel" role="status"><h2>Result from entered amounts</h2>
+<p>Total costs £{{ result.cost }} · Profit £{{ result.profit }} · Margin {{ (result.margin|string ~ '%') if result.margin is not none else 'unavailable with zero revenue' }}</p></section>
+{% endif %}
+<form class="workshop-form" method="post" autocomplete="off">{{ csrf() }}
+<fieldset class="workshop-panel"><legend>Actual amounts in pounds</legend>
+<p>Saved order total £{{ order.total }} for reference. Enter confirmed amounts, including zero where applicable. This calculation is temporary and does not update any records.</p>
+<div class="workshop-fields">
+{% for key,label in fields.items() %}<label>{{ label }}<input class="form-control" inputmode="decimal" maxlength="13" name="{{ key }}" value="{{ request.form.get(key,'') }}" required></label>{% endfor %}
+</div><div class="workshop-actions"><button class="btn btn-primary">Calculate order profit</button></div>
+</fieldset></form>
+{% endif %}
+{% endblock %}

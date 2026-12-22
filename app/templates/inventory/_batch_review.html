@@ -1,0 +1,11 @@
+{% if review %}
+<section class="table-panel"><header class="table-panel-header"><h2>Planned and recorded usage</h2></header>
+<div class="workspace-card-body">
+<p>{{ review.good }} accepted · {{ review.failed }} failed · Materials {{ pounds(review.total) }}{% if review.each is not none %} · {{ review.each }} per accepted piece{% endif %}</p>
+<p class="field-helper">Material charges use the pack rates recorded at completion. Labour, energy and fees are excluded.</p>
+</div>
+<div class="table-responsive" tabindex="0" role="region" aria-label="Material usage">
+<table class="table"><thead><tr><th scope="col">Material</th><th scope="col">Planned</th><th scope="col">Used</th><th scope="col">Difference</th><th scope="col">Recorded cost</th></tr></thead><tbody>
+{% for line in review.lines %}<tr><th scope="row">{{ line.material.name }}</th><td>{{ line.planned }} {{ line.unit }}</td><td>{{ line.amount }} {{ line.unit }}</td><td>{{ line.difference }} {{ line.unit }}</td><td>{{ pounds(line.cost) }}</td></tr>{% endfor %}
+</tbody></table></div></section>
+{% endif %}

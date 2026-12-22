@@ -1,0 +1,33 @@
+{% set current = values.get('profile_type','') %}
+<fieldset class="workshop-panel" data-profile>
+  <legend>{{ 'Material' if kind == 'material' else 'Component' }} type</legend>
+  <div class="workshop-fields">
+    <label>Type<select name="profile_type" class="form-select" data-original="{{ row.profile.type if row and row.profile else '' }}">
+      <option value="">Unclassified</option>
+      {% for code,label in types.items() %}<option value="{{ code }}" {% if current==code %}selected{% endif %}>{{ label }}</option>{% endfor %}
+    </select></label>
+  </div>
+  {% if row and row.profile %}
+  <label class="workshop-check alert alert-warning" data-confirm-profile><input type="checkbox" name="confirm_profile" value="yes"> Changing type removes details specific to {{ types[row.profile.type] }}. I confirm the change. Stock and purchasing records stay unchanged.</label>
+  {% endif %}
+  <p class="field-helper" data-profile-note>Choose a type to record workshop details. Existing items stay unclassified until you choose.</p>
+  <div class="workshop-fields">
+  {% for key,label in library.LABELS.items() %}
+    {% set applicable = [] %}
+    {% for code in types %}{% if key in library.fields(code) %}{% set _ = applicable.append(code) %}{% endif %}{% endfor %}
+    {% if applicable %}
+    <label data-for-types="{{ applicable|join(' ') }}">{{ label }}
+      <input class="form-control" name="profile_{{ key }}" value="{{ values.get('profile_' ~ key, '') }}" maxlength="{{ 7 if key=='hex' else 100 }}"
+       {% if key in library.NUMBERS %}inputmode="decimal"{% endif %}
+       {% if key in options %}list="library-{{ key }}"{% endif %}
+       {% if key=='hex' %}placeholder="#315542" pattern="#?[A-Fa-f0-9]{6}"{% endif %}>
+    </label>
+    {% endif %}
+  {% endfor %}
+  </div>
+  <div class="workshop-actions">
+    <label data-swatch>Pick colour<input type="color" data-pick-colour value="{{ values.get('profile_hex') or '#FFFFFF' }}"></label>
+    <a href="{{ url_for('inventory.library_settings') }}" target="_blank" rel="noopener">Manage brands &amp; choices (new tab)</a>
+  </div>
+  {% for key,entries in options.items() %}<datalist id="library-{{ key }}">{% for name in entries %}<option value="{{ name }}"></option>{% endfor %}</datalist>{% endfor %}
+</fieldset>

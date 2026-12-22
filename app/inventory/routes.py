@@ -14,7 +14,7 @@ from sqlalchemy.exc import IntegrityError, OperationalError
 from werkzeug.exceptions import RequestEntityTooLarge
 
 from app import db
-from . import service as stock, manufacturing, production_files, adaptive
+from . import service as stock, manufacturing, production_files, adaptive, library
 from .models import BomScenario, CostingSettings, Equipment, Identity, Item, Location, ProductCostingProfile, ProductionBatch, Transaction
 
 inventory = Blueprint("inventory", __name__, url_prefix="/production")
@@ -50,7 +50,7 @@ def upload_too_large(error):
 
 @inventory.context_processor
 def view_helpers():
-    return dict(mac_link=production_files.mac_link, kinds=stock.KINDS, steps=stock.STEPS, units=stock.UNITS, move_names=MOVE_NAMES,
+    return dict(library=library, mac_link=production_files.mac_link, windows_path=production_files.windows_path, kinds=stock.KINDS, steps=stock.STEPS, units=stock.UNITS, move_names=MOVE_NAMES,
                 qty=stock.quantity_text, pounds=stock.money_text, breadcrumbs=location_path,
                 unassigned_id=stock.UNASSIGNED_ID)
 
@@ -548,7 +548,7 @@ def batch_detail(batch_id):
     row = _record(ProductionBatch, batch_id)
     siblings = db.session.scalars(select(ProductionBatch).where(
         ProductionBatch.allocation_id == row.allocation_id).order_by(ProductionBatch.allocation_ordinal)).all()
-    return render_template("inventory/batch.html", row=row, siblings=siblings,
+    return render_template("inventory/batch.html", row=row, siblings=siblings, review=manufacturing.batch_review(row),
                            available=stock.batch_available(row.id), total=stock.balance(row.component_id))
 
 
@@ -632,8 +632,7 @@ def items(group):
     state = request.args.get("state", "active")
     kind = request.args.get("kind", "")
     if search:
-        statement = statement.where(or_(*(col.icontains(search, autoescape=True) for col in
-                                         (Item.name, Item.category, Identity.code, Item.supplier_sku))))
+        statement = _search_inventory(statement, search)
     if state in {"active", "archived"}:
         statement = statement.where(Item.active.is_(state == "active"))
     if group in {"components", "catalogue"} and kind in {"purchased", "manufactured", "material"}:
@@ -643,8 +642,21 @@ def items(group):
         configured = Item.configuration.has(Manufacturing.manufacturing['method'].as_string().isnot(None))
         statement = statement.where(Item.kind=='manufactured', configured if request.args['runs']=='yes' else ~configured)
     page = _page(statement.order_by(Item.name, Item.id))
+    totals = stock.page_balances(row.id for row in page.items)
+    if totals and group != 'catalogue':
+        # Cards need only a presence indicator. The image route serves the bytes.
+        from types import SimpleNamespace
+        pictured = set(db.session.scalars(select(Item.id).where(
+            Item.id.in_(list(totals)), Item.image.is_not(None))))
+        page.items = [SimpleNamespace(
+            id=row.id, name=row.name, identity=row.identity, kind=row.kind,
+            category=row.category, active=row.active, minimum=row.minimum,
+            tracks_minimum=row.tracks_minimum, manufacturing=row.manufacturing,
+            needs_recreating=row.needs_recreating, unit=row.unit,
+            image=True if row.id in pictured else None,
+        ) for row in page.items]
     return render_template("inventory/items.html", group=group, page=page, search=search, state=state, kind=kind,
-                           balances={row.id: stock.balance(row.id) for row in page.items})
+                           balances=totals)
 
 
 @inventory.get('/catalogue')
@@ -760,6 +772,7 @@ def edit_item(record_id, kind):
     elif row:
         values = {key: getattr(row, key) if getattr(row, key) is not None else "" for key in ITEM_TEXT}
         values.update({key: stock.quantity_text(getattr(row, key)) for key in ITEM_NUMBERS})
+        values.update({'profile_' + key: val for key, val in (row.profile or {}).items()})
         values.update(version=row.version, active="yes" if row.active else "", code=row.identity.code)
         packed = [(str(r.material_id), stock.quantity_text(r.qty), r.unit) for r in row.materials]
     else:
@@ -773,7 +786,8 @@ def edit_item(record_id, kind):
         'total': stock.quantity_text(r.qty), 'unit': r.unit, 'good': row.yield_qty}
         for r in row.materials} if row and kind == 'manufactured' else {}
     from .images import HEIF_SUPPORTED
-    return render_template("inventory/edit_item.html", row=row, source=source, kind=kind, values=values, error=error, heif_supported=HEIF_SUPPORTED,
+    return render_template("inventory/edit_item.html", row=row, options=library.choices(),
+                           types=library.MATERIALS if kind == 'material' else library.COMPONENTS, source=source, kind=kind, values=values, error=error, heif_supported=HEIF_SUPPORTED,
                            machines=manufacturing.equipment_choices() if kind=='manufactured' else [], materials=raw_materials, requirements=packed or [("", "", "")], recipe_originals=recipe_originals,
                            locations=_location_choices(),
                            has_image=row is not None and row.image is not None), error_status if error else 200
@@ -1135,3 +1149,170 @@ def label_art(record_id, style):
     else:
         abort(404)
     return Response(output.getvalue(), mimetype="image/svg+xml", headers={"X-Content-Type-Options":"nosniff"})
+
+
+def _search_inventory(statement, search):
+    # Search display values only. Never match JSON keys or a partial stock identity for writes.
+    columns = [Item.name, Item.category, Item.specification, Identity.code, Item.supplier_sku,
+               Item.supplier, Item.filament_type, Item.filament_colour]
+    columns.extend(Item.profile[key].as_string() for key in (
+        'brand', 'range', 'hex', 'species', 'board', 'colour', 'finish', 'part', 'acrylic', 'type'))
+    return statement.where(or_(*(col.icontains(search, autoescape=True) for col in columns)))
+
+
+@inventory.route('/library/settings', methods=['GET', 'POST'])
+def library_settings():
+    from .models import WorkshopChoice
+    error = ''
+    if request.method == 'POST':
+        try:
+            stock.writer_lock()
+            action = request.form.get('action')
+            if action == 'add':
+                field = request.form.get('field')
+                if field not in library.CHOICES:
+                    raise ValueError('Select a list to update.')
+                label = stock.clean(' '.join(request.form.get('label', '').split()), 'Name', 100, required=True)
+                key = library.normalize(label)
+                if WorkshopChoice.query.filter_by(field=field, normalized=key).first():
+                    raise ValueError('Already saved. Check the archived entries to restore an existing name.')
+                db.session.add(WorkshopChoice(field=field, label=label, normalized=key))
+            elif action in ('archive', 'restore'):
+                choice_id = request.form.get('choice', type=int)
+                if not choice_id:
+                    raise ValueError('Choose a saved workshop entry.')
+                choice = _record(WorkshopChoice, choice_id)
+                choice.active = action == 'restore'
+            else:
+                raise ValueError('Choose an action.')
+            db.session.commit()
+            flash('Workshop choices updated. Existing item details are unchanged.', 'success')
+            return redirect(url_for('inventory.library_settings'), code=303)
+        except (ValueError, IntegrityError, OperationalError) as exc:
+            db.session.rollback()
+            error = str(exc) if isinstance(exc, ValueError) else 'Could not save. Refresh the list and retry.'
+    entries = WorkshopChoice.query.order_by(WorkshopChoice.field, WorkshopChoice.normalized).all()
+    return render_template('inventory/library_settings.html', entries=entries, error=error), 400 if error else 200
+
+
+@inventory.get('/library')
+def workshop_library():
+    statement = select(Item).join(Identity, Identity.id == Item.id).where(Item.active.is_(True))
+    query = request.args.get('q', '').strip()[:120]
+    code = request.args.get('type', '')
+    if code == 'unclassified':
+        statement = statement.where(Item.profile.is_(None))
+    elif code:
+        if code not in library.TYPES:
+            abort(400)
+        statement = statement.where(Item.profile['type'].as_string() == code)
+    if query:
+        statement = _search_inventory(statement, query)
+    for key in ('brand', 'range', 'hex'):
+        value = request.args.get(key, '').strip()[:100]
+        if value:
+            if key == 'hex':
+                value = '#' + value.lstrip('#')
+            statement = statement.where(Item.profile[key].as_string().collate('NOCASE') == value)
+    page = _page(statement.order_by(Item.name, Item.id))
+    return render_template('inventory/library.html', page=page, selected=code, query=query,
+                           options=library.choices(), balances=stock.page_balances(i.id for i in page.items))
+
+
+@inventory.route('/item/<int:record_id>/workshop', methods=['GET', 'POST'])
+def workshop_history(record_id):
+    from . import workshop_history as history
+    from .models import WorkshopHistory
+    row = _record(Item, record_id)
+    error = ''
+    if request.method == 'POST':
+        try:
+            stock.writer_lock()
+            db.session.refresh(row)
+            history.trial(row, request.form)
+            db.session.commit()
+            flash('Trial recorded. No machine or material settings changed.', 'success')
+            return redirect(url_for('inventory.workshop_history', record_id=row.id), code=303)
+        except (ValueError, IntegrityError, OperationalError) as exc:
+            db.session.rollback()
+            error = str(exc) if isinstance(exc, ValueError) else 'Trial could not be recorded. Review history before retrying.'
+    entries = _page(select(WorkshopHistory).where(WorkshopHistory.item_id == record_id)
+                    .order_by(WorkshopHistory.id.desc()))
+    methods = history.methods(row) if row.active else {}
+    machines = [machine for machine in manufacturing.equipment_choices()
+                if set(methods).intersection(machine['methods'])] if methods else []
+    return render_template('inventory/workshop_history.html', row=row, page=entries, error=error,
+                           methods=methods, machines=machines, request_key=uuid4().hex,
+                           compatible_by_method={m: [e for e in machines if m in e['methods']] for m in methods}), 400 if error else 200
+
+
+@inventory.get('/library/find')
+def library_find():
+    statement = select(Item).join(Identity, Identity.id == Item.id).where(Item.active.is_(True))
+    if request.args.get('materials') == 'yes':
+        statement = statement.where(Item.kind == 'material')
+    query = request.args.get('q', '').strip()[:120]
+    if query:
+        statement = _search_inventory(statement, query)
+    rows = db.session.scalars(statement.order_by(Item.name, Item.id).limit(31)).all()
+    totals = stock.page_balances(i.id for i in rows[:30])
+    return jsonify(more=len(rows) > 30, items=[
+        dict(id=i.id, kind=i.kind, name=i.name, barcode=i.identity.code, unit=i.unit,
+             balance=stock.quantity_text(totals[i.id]), brand=(i.profile or {}).get('brand', ''),
+             colour=(i.profile or {}).get('hex', '')) for i in rows[:30]])
+
+
+@inventory.get('/item/<int:record_id>/compare-runs')
+def compare_runs(record_id):
+    row = _record(Item, record_id)
+    if row.kind != 'manufactured':
+        abort(404)
+    target = request.args.get('target', '').strip()
+    if target and not re.fullmatch(r'[1-9][0-9]{0,5}', target):
+        abort(400, 'Choose a whole target quantity from 1 to 999999.')
+    quantities = sorted({1, 5, 10, int(target or '1')})
+    return render_template('inventory/compare_runs.html', row=row, target=target,
+                           options=manufacturing.quantity_options(row, quantities))
+
+
+@inventory.route('/batch/<int:batch_id>/files', methods=['GET', 'POST'])
+def batch_files(batch_id):
+    from .models import WorkshopHistory
+    from .workshop_history import record
+
+    row = _record(ProductionBatch, batch_id)
+    paths = production_files.batch_files(row)
+    if not paths:
+        abort(404)
+    statement = select(WorkshopHistory).where(
+        WorkshopHistory.item_id == row.component_id, WorkshopHistory.kind == 'files',
+        WorkshopHistory.details['batch'].as_integer() == batch_id).order_by(WorkshopHistory.id.desc())
+    previous = db.session.scalar(statement.limit(1))
+    token = error = ''
+    files = {}
+    if request.method == 'POST':
+        signer = URLSafeTimedSerializer(current_app.secret_key, salt='batch-file-review')
+        try:
+            files = {role: production_files.fingerprint(value) for role, value in paths.items()}
+            review = dict(batch=batch_id, code=row.code, files=files, actor=current_user.get_id(),
+                          previous=previous.id if previous else None)
+            if request.form.get('action') == 'save':
+                if signer.loads(request.form.get('review', ''), max_age=600) != review:
+                    raise ValueError('The files or previous review changed. Check the files again.')
+                stock.writer_lock()
+                if db.session.scalar(statement.limit(1)) is not previous:
+                    raise ValueError('A newer review exists. Check the files again.')
+                if previous and previous.details['files'] == files:
+                    raise ValueError('These versions are already recorded.')
+                record(row.component, 'files', review)
+                db.session.commit()
+                flash('File versions recorded for this batch.', 'success')
+                return redirect(url_for('inventory.batch_files', batch_id=batch_id), code=303)
+            if not previous or previous.details['files'] != files:
+                token = signer.dumps(review)
+        except (OSError, ValueError, BadData, IntegrityError, OperationalError) as exc:
+            db.session.rollback()
+            error = str(exc) if isinstance(exc, ValueError) else 'Could not verify these files. Check the mount and run a fresh review.'
+            files = {}
+    return render_template('inventory/batch_files.html', row=row, paths=paths, files=files,
+                           previous=previous, token=token, error=error), 400 if error else 200

@@ -15,7 +15,18 @@ class Manufacturing(db.Model):
     manufacturing = db.Column(db.JSON, nullable=False)
 
 
+class WorkshopChoice(db.Model):
+    __tablename__ = "inventory_choice"
+    __table_args__ = (db.UniqueConstraint("field", "normalized", name="uq_inventory_choice"),)
+    id = db.Column(db.Integer, primary_key=True)
+    field = db.Column(db.String(40), nullable=False)
+    label = db.Column(db.String(100), nullable=False)
+    normalized = db.Column(db.String(300), nullable=False)
+    active = db.Column(db.Boolean, nullable=False, default=True)
+
+
 class Item(db.Model):
+    profile = db.Column(db.JSON(none_as_null=True))
     configuration = db.relationship(Manufacturing, uselist=False, cascade="all, delete-orphan", lazy="joined")
 
     @property
@@ -211,3 +222,14 @@ class Movement(db.Model):
     __table_args__ = (db.CheckConstraint("qty != 0"),
                       db.Index("ix_inventory_movement_balance", "item_id", "location_id"),
                       db.Index("ix_inventory_movement_transaction", "transaction_id"))
+
+
+class WorkshopHistory(db.Model):
+    __tablename__ = 'inventory_workshop_history'
+    __table_args__ = (db.Index('ix_workshop_item_history', 'item_id', 'id'),)
+    id = db.Column(db.Integer, primary_key=True)
+    item_id = db.Column(db.Integer, db.ForeignKey('inventory_item.id'), nullable=False)
+    kind = db.Column(db.String(16), nullable=False)
+    recorded = db.Column(db.DateTime, nullable=False)
+    details = db.Column(db.JSON, nullable=False)
+    request_key = db.Column(db.String(32), nullable=False, unique=True)

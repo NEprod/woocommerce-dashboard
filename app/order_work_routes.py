@@ -30,9 +30,9 @@ def private(response):
 
 @fulfilment.context_processor
 def helpers():
-    from app.inventory.production_files import mac_link
+    from app.inventory.production_files import mac_link, windows_path
     from app.inventory.manufacturing import available_runs
-    return dict(mac_link=mac_link, available_runs=available_runs, labels=work.LABELS,manual_stages=work.MANUAL_STAGES,workflow_types=work.TYPES,qty=work.stock.quantity_text,
+    return dict(mac_link=mac_link, windows_path=windows_path, available_runs=available_runs, labels=work.LABELS,manual_stages=work.MANUAL_STAGES,workflow_types=work.TYPES,qty=work.stock.quantity_text,
                 action_key=lambda:uuid4().hex,form=FlaskForm())
 
 
@@ -168,3 +168,24 @@ def purchase_receipt(plan_id):
     except (ValueError,IntegrityError,OperationalError) as error:
         db.session.rollback();flash(str(error) if isinstance(error,ValueError) else 'Concurrent reconciliation conflict; reload.','warning')
     return redirect(url_for('fulfilment.replenishment'),code=303)
+
+
+@fulfilment.route('/<int:order_id>/margin', methods=['GET', 'POST'])
+def margin(order_id):
+    from app.inventory import order_margin
+    order = db.get_or_404(ShopifyOrder, order_id)
+    if not workspace.order_allowed(order):
+        abort(403)
+    error = ''
+    result = None
+    if request.method == 'POST':
+        if not FlaskForm().validate_on_submit():
+            abort(400)
+        if order.currency != 'GBP':
+            abort(400)
+        try:
+            result = order_margin.calculate(request.form)
+        except ValueError as exc:
+            error = str(exc)
+    return render_template('order_work/margin.html', order=order, fields=order_margin.FIELDS,
+                           picks=order_margin.net_picks(order.id), result=result, error=error), 400 if error else 200

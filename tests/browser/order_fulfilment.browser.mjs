@@ -29,6 +29,16 @@ try{
   await page.getByRole('button',{name:'Update Status',exact:true}).waitFor();
   assert.equal(await page.locator('[data-manual-stage] option[value=picking]').count(),1);
   await page.screenshot({path:`/tmp/tlc-order-fulfilment/${name}-order.png`,fullPage:true});
+  await page.getByRole('link',{name:'Order profit worksheet'}).click();
+  for(const key of ['revenue','materials','labour','energy','packing','delivery','fees','other']){
+    await page.locator('[name="'+key+'"]').fill(key==='revenue'?'20':'1');
+  }
+  await page.getByRole('button',{name:'Calculate order profit'}).click();
+  await page.getByText(/Profit £13.00 · Margin 65.00%/).waitFor();
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+  await page.goto(origin+'/');
+  await page.getByRole('heading',{name:'Today’s work'}).waitFor();
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
   await page.goto(origin+'/settings/shopify-webhooks');
   const count=afterLookup.webhooks;
   await page.getByRole('button',{name:'Add Webhook',exact:true}).click();
