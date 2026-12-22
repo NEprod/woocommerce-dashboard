@@ -103,7 +103,7 @@ def milestone5_app(tmp_path):
         variable = Product(
             collection_id=collection.id,
             sku="PRINT-001",
-            title="Aurora - Fictional Print",
+            title="Aurora | Fictional Print",
             product_type="variable",
             collection_type="Variable Collection",
             catalogue_status="active",
@@ -314,17 +314,17 @@ def test_product_detail_separates_catalogue_state_from_override_publishing_inten
         as_text=True
     )
 
-    assert "Catalogue state" in html
+    assert "Local catalogue" in html
     assert "Active" in html
     assert "Publishing intent" in html
     assert "Draft" in html
     assert "Resolved live value" in html
     assert "false" in html
-    assert "Publishing intent source" in html
+    assert "Intended publishing" in html
     assert "Product override" in html
     assert "Overridden" in html
     assert "currently published in WooCommerce" not in html
-    assert "Authored intent is separate from actual Shopify status" in html
+    assert "Shopify · saved evidence" in html
 
 
 def test_product_detail_identifies_inherited_collection_publishing_intent(
@@ -350,11 +350,11 @@ def test_variable_product_detail_is_resolved_and_parent_first(milestone5_client,
 
     assert response.status_code == 200
     assert html.count("<h1") == 1
-    assert "Aurora - Fictional Print" in html
+    assert "Aurora | Fictional Print" in html
     assert "Collection metadata" in html
     assert "Product override" in html
     assert "Inherited value" in html
-    assert "Override value" in html
+    assert '<th scope="col">Product override</th>' in html
     assert "Resolved value" in html
     assert "PRINT-001-SMALL" in html
     assert html.index("Parent product") < html.index("PRINT-001-SMALL")
@@ -375,7 +375,7 @@ def test_gallery_routes_are_ordered_private_and_preserve_ownership(milestone5_cl
     detail = milestone5_client.get(f"/products/{ids['variable']}").get_data(as_text=True)
     assert f"/catalogue-images/products/{ids['variable']}/gallery/0" in detail
     assert f"/catalogue-images/products/{ids['variable']}/gallery/1" in detail
-    assert "https://uploads.invalid/catalogue/PRINT-001.webp" in detail
+    assert "parent detail.jpg" in detail and "https://uploads.invalid/" not in detail
     first = milestone5_client.get(f"/catalogue-images/products/{ids['variable']}/gallery/0")
     second = milestone5_client.get(f"/catalogue-images/products/{ids['variable']}/gallery/1")
     assert first.status_code == second.status_code == 200
@@ -406,13 +406,13 @@ def test_collection_editor_identifies_shared_scope_and_affected_products(milesto
     assert "Edit Collection Metadata" in html
     assert "may affect every product that inherits from it" in html
     assert "2 products affected" in html
-    assert "Aurora - Fictional Print" in html
+    assert "Aurora | Fictional Print" in html
     assert "Advanced JSON" in html
     assert "Publishing intent" in html
-    assert "Sets Live or Draft intent for reviewed Shopify publishing" in html
-    assert "Saving metadata does not publish" in html
-    assert "Draft — reviewed Shopify publishing" in html
-    assert "all products that inherit this collection value" in html
+    assert "Active status and channel publication are separate" in html
+    assert "New Drafts remain local" in html
+    assert "Desired Shopify status" in html
+    assert "Sales-channel intent" in html
     assert str(catalogue) not in html
 
 
@@ -435,13 +435,13 @@ def test_override_editor_distinguishes_authored_inherited_and_resolved_values(mi
     assert 'data-override-field="title"' in html
     assert "Fictional Print" in html
     assert "Aurora" in html
-    assert "Aurora - Fictional Print" in html
+    assert "Aurora | Fictional Print" in html
     assert "Product Image Context" in html
     assert "PRINT-001-SMALL" in html
-    assert "https://uploads.invalid/catalogue/PRINT-001-SMALL.webp" in html
-    assert "Override collection intent" in html
-    assert "Inherited collection intent: Published" in html
-    assert "Removing this override restores the collection intent" in html
+    assert "/catalogue-images/variations/" in html and "https://uploads.invalid/" not in html
+    assert "Override this value" in html
+    assert "data-inherited-value=\"shopify_status\"" in html
+    assert "resetting the product override restores inherited" in html
     assert str(catalogue) not in html
 
 
@@ -577,7 +577,8 @@ def test_override_replace_removes_disabled_fields_without_flattening_inheritance
         "tags": ["product-only"]
     }
     assert shared_path.read_text(encoding="utf-8") == previous_shared
-    assert starts[0][1]["scan_mode"] == "update"
+    assert starts[0][1]["scan_mode"] == "shared_collection"
+    assert starts[0][1]["scope"]["exhaustive"] is True
     assert (override_path.parent / ".update").read_text(encoding="utf-8") == "1"
 
 

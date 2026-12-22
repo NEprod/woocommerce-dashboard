@@ -94,6 +94,8 @@ def test_old_pending_queue_settles_from_saved_equality_without_source_walk(world
     adapter.calls.clear(); notices.clear(); metrics = {}
     def forbidden(*a, **kw):
         raise AssertionError('Matching persisted status must not inspect source folders')
+    # The cost rotation checks local inputs once per run. An idle continuation
+    # must not inspect a settled source after that check.
     monkeypatch.setattr(publisher, 'local_revision', forbidden)
     assert publisher.publish_one(job, owner='restart', guard=lambda: None, fence=lambda: None,
                                  adapter=adapter, metrics=metrics) == 'matching'
@@ -155,7 +157,11 @@ def test_targeted_variable_scan_then_manual_verification_settles_queue(variable_
 def test_reconciliation_drift_reopens_but_matching_read_does_not_duplicate_work(world):
     product, *_ = world
     change(world, live=True)
-    adapter = AcceptanceAdapter(); authorise(adapter); job = queued(product)
+    from test_publishing_checkpoint_integration import history, bootstrap, validate_local
+    history(product)
+    job = bootstrap(product)
+    validate_local(product)
+    adapter = AcceptanceAdapter(); authorise(adapter)
     assert run(job, adapter) == 'verified'
     adapter.remote['title'] = 'Remote drift'
     plan, _ = drafts.preview(product, adapter)
@@ -195,6 +201,9 @@ def test_scheduler_skips_settled_product_without_image_inspection(world, monkeyp
     adapter.calls.clear(); notices.clear()
     run_id = tasks.enqueue(publisher.KEY)
     assert tasks.claim('idle-worker') == (publisher.KEY, run_id)
+    current = db.session.get(ScheduledTaskRun, run_id)
+    current.data_json = json.dumps(dict(json.loads(current.data_json), production_checked=True))
+    db.session.commit()
     tasks.run_slice(publisher.KEY, run_id, 'idle-worker', adapter=adapter)
     result = db.session.get(ScheduledTaskRun, run_id)
     assert result.state == 'completed'

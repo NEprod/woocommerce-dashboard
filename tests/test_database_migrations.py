@@ -461,3 +461,38 @@ def test_failed_adoption_leaves_backup_that_can_be_restored_and_used(
             assert db.session.get(Variation, 21).woo_id == 201
     finally:
         Config.SQLALCHEMY_DATABASE_URI = original_uri
+
+
+def test_manufacturing_upgrade_restore_and_repeat_preserves_bom(tmp_path):
+    from contextlib import closing
+    from app.database import _alembic_config
+
+    database = tmp_path / "workshop.db"
+    url = f"sqlite:///{database}"
+    previous = "0032_inventory_item_corrections"
+    command.upgrade(_alembic_config(url), previous)
+    scenario = (42, "Fictional batch", '{"quantity":7}', 3)
+    with closing(sqlite3.connect(database)) as conn:
+        conn.execute(
+            "INSERT INTO inventory_bom_scenario(id,name,document,version) VALUES(?,?,?,?)",
+            scenario,
+        )
+        conn.commit()
+
+    for attempt in range(2):
+        report = ensure_database(url)
+        assert report.action == "upgraded" and report.backup_path.is_file()
+        assert ensure_database(url).action == "current"
+        with closing(sqlite3.connect(database)) as conn:
+            assert conn.execute("PRAGMA integrity_check").fetchone() == ("ok",)
+            assert conn.execute(
+                "SELECT id,name,document,version FROM inventory_bom_scenario"
+            ).fetchall() == [scenario]
+            assert conn.execute("SELECT count(*) FROM inventory_manufacturing").fetchone() == (0,)
+            assert "run_snapshot" in {
+                row[1] for row in conn.execute("PRAGMA table_info(inventory_production_batch)")
+            }
+        if attempt == 0:
+            restore_database(report.backup_path, database)
+            with closing(sqlite3.connect(database)) as conn:
+                assert conn.execute("SELECT version_num FROM alembic_version").fetchone() == (previous,)

@@ -13,11 +13,26 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 CONTRACTS = json.loads((ROOT / 'tests/fixtures/ui_audit_contracts.json').read_text())
+SHIPPED = json.loads((ROOT / 'tests/fixtures/ui_audit_0f51c70.json').read_text())
 MANIFEST = json.loads((ROOT / 'tests/fixtures/ui_audit_manifest.json').read_text())
 
 
 def digest(value):
     return hashlib.sha256(value.encode() if isinstance(value, str) else value).hexdigest()
+
+
+def test_historical_snapshot_is_preserved():
+    original = (ROOT / 'tests/fixtures/ui_audit_contracts.json').read_bytes()
+    assert digest(original) == SHIPPED['historical_sha256']
+
+
+def expected_digest(group, name, key):
+    exception = SHIPPED[group].get(name, {})
+    if key in exception:
+        assert exception['reason'] and exception[key]['prior_revision']
+        return exception[key]['digest']
+    original = CONTRACTS[group][name]
+    return original if group == 'protected' else original[key]
 
 
 @pytest.mark.parametrize('name', CONTRACTS['templates'])
@@ -41,14 +56,14 @@ def test_existing_form_controls_and_inline_scripts_are_unchanged(name):
     }.get(name, set())
     links = '\n'.join(sorted(link for link in re.findall(r'\bhref="([^"]*)"', source)
                              if link not in added_navigation))
-    assert digest(controls) == CONTRACTS['templates'][name]['controls'], name
-    assert digest(scripts) == CONTRACTS['templates'][name]['scripts'], name
-    assert digest(links) == CONTRACTS['templates'][name]['links'], name
+    assert digest(controls) == expected_digest('templates', name, 'controls'), name
+    assert digest(scripts) == expected_digest('templates', name, 'scripts'), name
+    assert digest(links) == expected_digest('templates', name, 'links'), name
 
 
 @pytest.mark.parametrize('name', CONTRACTS['protected'])
 def test_reference_image_cards_and_print_sources_are_identical(name):
-    assert digest((ROOT / name).read_bytes()) == CONTRACTS['protected'][name]
+    assert digest((ROOT / name).read_bytes()) == expected_digest('protected', name, 'file')
 
 
 def test_all_114_pages_have_an_explicit_audit_disposition():

@@ -229,8 +229,14 @@ def test_existing_destructive_gallery_changes_remain_explicit_blockers(world,cha
         (folder/'gallery-002.png').unlink()
         db.session.delete(next(i for i in product.images if i.url=='gallery-002.png'))
     db.session.commit()
-    with pytest.raises(ShopifyError,match='Unsupported media addition/removal'):
-        drafts.preview(product,adapter)
+    writes = adapter.calls.count('binary_upload')
+    plan, token = drafts.preview(product,adapter)
+    assert token and plan['classification'] == 'update'
+    assert len(plan['media_actions']['add']) == int(change_kind == 'added')
+    assert len(plan['media_actions']['retire']) == int(change_kind == 'removed')
+    with pytest.raises(ShopifyError, match='acknowledgement'):
+        drafts.confirm(token,False,adapter)
+    assert adapter.calls.count('binary_upload') == writes
     assert adapter.remote['media']==before
 
 
@@ -324,9 +330,12 @@ def test_in_progress_upload_events_never_claim_reviewed_fields_were_published(wo
     product,folder,_=world;gallery(product,folder,53);change(world,live=True)
     adapter=AcceptanceAdapter();authorise(adapter)
     assert execute(product,adapter)=='retry'
-    event=ShopifyPublishingEvent.query.one();data=json.loads(event.receipt_json)
-    assert event.event_type=='processing' and data['changes']==[]
-    assert 'no ProductCreate' in data['verification_scope']
+    # Upload progress is a durable checkpoint. Only terminal outcomes emit events.
+    row = ShopifyProductIdentity.query.one()
+    proof = drafts.evidence(row)
+    assert row.state == 'uploading' and 0 < len(proof['upload_inputs']) < 53
+    assert not proof.get('create_attempted') and not row.shopify_product_id
+    assert ShopifyPublishingEvent.query.count() == 0
     assert adapter.remote is None
 
 
@@ -394,3 +403,21 @@ def test_incomplete_or_unstable_gallery_pagination_never_becomes_complete_eviden
         return {'product':page}
     with patch.object(adapter,'_request',side_effect=response),pytest.raises(ShopifyError):
         adapter.read_simple(drafts.configuration(),header['id'],'tlc_dashboard')
+
+
+def test_simple_processing_exhaustion_never_replays_creation(world):
+    product = world[0]
+    change(world, live=True)
+    adapter = AcceptanceAdapter()
+    adapter.processing = True
+    authorise(adapter)
+    assert execute(product, adapter) == 'retry'
+    row = ShopifyProductIdentity.query.one()
+    operation_id = row.operation_id
+    for poll in range(1, 13):
+        assert execute(product, adapter) == ('retry' if poll < 12 else 'recovery_required')
+        assert drafts.evidence(row)['automatic_readback_attempts'] == poll
+    assert row.operation_id == operation_id and row.state == 'uncertain'
+    assert db.session.get(CatalogueOperation, operation_id).recovery_state == 'review_required'
+    assert adapter.calls.count('product_create') == 1
+    assert adapter.calls.count('binary_upload') == 2

@@ -1,5 +1,13 @@
 # Current State
 
+## Legacy recovery access
+
+Shopify is the operating store. Older WooCommerce instructions below and in the connection and publishing guides describe historical capabilities. Credentials alone cannot enable them.
+
+For deliberate recovery on an unmanaged Woo installation, verify the installation identity, back up the instance and catalogue, and isolate the copy from live services. Only then set `TLC_WOO_RECOVERY_ENABLED=true` for that process and restart. This restores access to **writes as well as reads** when credentials and network access exist. Use fictional or mocked credentials for rehearsal. Remove the flag and restart after recovery. Never set it globally. Standalone tools have no application context to check the platform. Managed applications and configured Shopify applications reject Woo recovery even with this flag.
+
+Preserve old IDs, operation history and receipts. Restore missing or damaged commerce settings from the correct backup. Do not switch an existing installation through first-run setup. See the [Phase 1 register](ROADMAP.md) for local verification and release status.
+
 ## Operations reporting and actionable current health
 
 Execution outcomes no longer borrow product-readiness or warning severity. Completed

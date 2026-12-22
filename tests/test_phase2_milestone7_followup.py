@@ -11,7 +11,7 @@ def test_image_ownership_summary_counts_unique_parent_and_variation_records():
         "parent_images": 2,
         "variation_images": 3,
         "total_images": 5,
-        "output_images_copied": 5,
+        "output_images_copied": 0,
     }
 
 
@@ -24,5 +24,5 @@ def test_image_ownership_summary_does_not_count_parent_fallback_twice():
         "parent_images": 1,
         "variation_images": 0,
         "total_images": 1,
-        "output_images_copied": 1,
+        "output_images_copied": 0,
     }

@@ -874,8 +874,20 @@ def finish_registration_tail(row,data,config,adapter,*,updating):
     def read():
         return adapter.read_simple(config,row.shopify_product_id,plan["managed"]["namespace"])
     def verify():
-        apply_readback(row,data,read(),adapter)
+        # Resumed Simple checkpoints bypass the standalone readback loop.
+        # Count completed polls only, independent of the preceding upload slices.
+        polling = (row.state == 'processing' and
+                   (data.get('continuation') or {}).get('lane') == 'publisher')
+        remote = read()
+        if polling:
+            attempts = (data.get('automatic_readback_attempts', 0)
+                        if data.get('automatic_readback_operation') == row.operation_id else 0)
+            data.update(automatic_readback_operation=row.operation_id,
+                        automatic_readback_attempts=attempts + 1)
+        apply_readback(row,data,remote,adapter)
         if data.get('continuation') and row.state == 'processing':
+            if polling and data['automatic_readback_attempts'] >= 12:
+                raise ShopifyError('Shopify media remains processing after bounded readback retries. Inspect the original receipt and reconcile without repeating creation.')
             from app.shopify_capacity import BackgroundYield
             raise BackgroundYield('Acknowledged media is still processing.',code='readback_pending')
     if updating:
@@ -1399,7 +1411,7 @@ def legacy_availability_preview(product, row, data, local, config, shop, adapter
     if plan['blockers']:
         return plan, None
     signed = {key: plan[key] for key in ('scope','product_id','digest','identity_id','remote_id','store_id',
-        'domain','config_digest','remote_digest','identity_digest','taxonomy_review_digest')}
+        'domain','config_digest','remote_digest','identity_digest','taxonomy_review_digest','handle')}
     return plan, serializer().dumps({'mode':SIMPLE_RESUME, **signed})
 
 

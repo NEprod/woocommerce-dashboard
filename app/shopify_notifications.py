@@ -48,7 +48,10 @@ def complete(identity, data):
     verification = data.get("verification", {})
     if any(verification.get(k) != "verified" for k in ("identity", "fields", "media", "memberships", "attributes")):
         return False
-    if data.get("plan", {}).get("native", {}).get("enabled"):
+    native = data.get("plan", {}).get("native", {})
+    if native.get("pending_capability"):
+        return False
+    if native.get("enabled"):
         if data.get("kind") == "variable":
             proofs = data.get("variant_native", {})
             if not data['plan'].get('variants'):

@@ -130,6 +130,21 @@ class InterruptedBeforeVariants(RealPagedVariable):
         return super().read_variable(*args,**kwargs)
 
 
+def test_partial_draft_rejects_already_attached_media(variable_world):
+    adapter = InterruptedBeforeVariants()
+    product = variable_world[0]
+    row = finish_uploads(product, adapter)
+    assert row.state == 'uncertain'
+    adapter.interrupt = False
+    first = adapter.remote['variants']['nodes'][0]
+    first['media']['nodes'] = [{'id': adapter.remote['media']['nodes'][0]['id']}]
+    before = copy.deepcopy(drafts.evidence(row))
+    plan, token = variable.preview(product, adapter, resume_creation=True)
+    assert not token
+    assert any('media differs' in warning for warning in plan['blockers'])
+    assert drafts.evidence(row) == before
+
+
 def test_partial_draft_completion_requires_new_signed_approval_without_reupload_or_recreate(variable_world,monkeypatch):
     from flask import current_app
     from test_manual_publishing_worker import step

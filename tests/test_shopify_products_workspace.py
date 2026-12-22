@@ -21,8 +21,8 @@ def status(product):
 def test_unknown_is_not_proof_of_remote_absence(world):
     product, _, _ = world
     state = status(product)
-    assert state["label"] == "Not yet verified" and not state["remote_id"]
-    assert "duplicate checks" in state["message"]
+    assert state["label"] == "Local Draft" and not state["remote_id"]
+    assert "automatic creation is paused" in state["message"]
     assert state["review_url"] == "/products/1/shopify/review"
     assert ShopifyProductIdentity.query.count() == 0
 

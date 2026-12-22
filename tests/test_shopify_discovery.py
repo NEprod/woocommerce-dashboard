@@ -146,8 +146,8 @@ def test_response_byte_and_time_limits(monkeypatch):
     oversized.iter_content = lambda size: iter([b"x" * 1048577])
     with pytest.raises(ShopifyError, match="oversized"):
         ShopifyAdapter().discover_products(SETTINGS, session=Session(oversized))
-    ticks = iter([0, 21])
-    monkeypatch.setattr("app.shopify_connection.monotonic", lambda: next(ticks))
+    ticks = iter([0, 0, 21])
+    monkeypatch.setattr("app.shopify_connection.monotonic", lambda: next(ticks, 21))
     with pytest.raises(ShopifyError, match="incomplete"):
         ShopifyAdapter().discover_products(SETTINGS, session=session_for("products", page([])))
 

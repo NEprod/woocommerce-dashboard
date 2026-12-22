@@ -3,11 +3,41 @@ import json
 import time
 
 import pytest
-from bs4 import BeautifulSoup
+from html.parser import HTMLParser
 
 from app import db
 from app.models import Product, Variation
 from test_metadata_editor_core import core, payload, save
+
+
+class CollectionFields(HTMLParser):
+    """Inspect the actual editor controls without a second HTML dependency."""
+    def __init__(self, markup):
+        super().__init__()
+        self.controls = {}
+        self.options = {}
+        self.field = self.option = None
+        self.feed(markup)
+        self.close()
+
+    def handle_starttag(self, tag, attrs):
+        attrs = dict(attrs)
+        if 'data-field' in attrs:
+            self.controls.setdefault(attrs['data-field'], attrs)
+        if tag == 'select':
+            self.field = attrs.get('data-field')
+        if tag == 'option' and self.field == 'collection_type':
+            self.option = attrs
+
+    def handle_data(self, text):
+        if self.option is not None and text.strip():
+            self.options[text.strip()] = self.option
+
+    def handle_endtag(self, tag):
+        if tag == 'option':
+            self.option = None
+        if tag == 'select':
+            self.field = None
 
 
 def test_unconfigured_type_is_editable_but_structural_mode_and_prefix_are_not(core):
@@ -15,11 +45,10 @@ def test_unconfigured_type_is_editable_but_structural_mode_and_prefix_are_not(co
         product = db.session.get(Product, core[4]['Simple Collection/Blue Token'])
         collection_id = product.collection_id
     html = core[1].get(f'/collections/{collection_id}/metadata').text
-    soup = BeautifulSoup(html, 'html.parser')
-    control = soup.select_one('[data-field="collection_type"]')
-    assert control is not None and not control.has_attr('disabled')
-    assert control.find('option', string='Single Variable').has_attr('disabled')
-    assert soup.select_one('[data-field="sku_prefix"]').has_attr('readonly')
+    fields = CollectionFields(html)
+    assert 'disabled' not in fields.controls['collection_type']
+    assert 'disabled' in fields.options['Single Variable']
+    assert 'readonly' in fields.controls['sku_prefix']
     assert 'affects every product' in html
 
 
@@ -65,7 +94,7 @@ def test_variation_or_structural_setup_blocks_both_editor_and_save(core, setup):
     with app.app_context():
         collection_id = db.session.get(Product, ids[name]).collection_id
     html = client.get(f'/collections/{collection_id}/metadata').text
-    assert BeautifulSoup(html, 'html.parser').select_one('[data-field="collection_type"]').has_attr('disabled')
+    assert 'disabled' in CollectionFields(html).controls['collection_type']
     before = shared.read_bytes()
     response = save(core, name, kind='shared', data={'collection_type': 'Variable Collection'})
     assert response.status_code == 400, response.json

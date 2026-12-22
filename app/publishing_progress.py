@@ -33,7 +33,14 @@ def capture(row, data):
     if not row.operation_id:return
     op=db.session.get(CatalogueOperation,row.operation_id)
     if not op:return
-    images=(data.get('plan') or {}).get('images') or []
+    # Invalid historical evidence is handled by the product verifier. Never
+    # conceal it by manufacturing progress or fail while recording a receipt.
+    plan = data.get('plan')
+    if not isinstance(plan, dict):
+        return
+    images = plan.get('images', [])
+    if not isinstance(images, list) or any(not isinstance(image, dict) for image in images):
+        return
     uploads=data.get('upload_inputs')
     acknowledged=len(uploads) if isinstance(uploads,list) else None
     # Old receipts without binary acknowledgements are UNKNOWN, not zero.

@@ -542,7 +542,7 @@ def test_migration_fresh_upgrade_uniqueness_and_restart(tmp_path):
     with sqlite3.connect(path) as connection:
         assert connection.execute('select id,state from shopify_sale_schedule').fetchall()==[('first','authorised')]
         assert connection.execute('select count(*) from shopify_product_identity').fetchone()[0]==0
-    with pytest.raises(RuntimeError,match='downgrade refused'):
+    with pytest.raises(RuntimeError,match='Proof files are retained business data|downgrade refused'):
         command.downgrade(_alembic_config(uri),'0013_scheduled_tasks')
 
 

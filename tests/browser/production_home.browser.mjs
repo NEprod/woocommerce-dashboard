@@ -12,8 +12,9 @@ try {
     assert.equal((await page.goto(origin+'/production/',{waitUntil:'networkidle'})).status(),200);
     const home=page.locator('.workshop-home');
     assert.equal(await home.locator(':scope > section[aria-labelledby]').count(),3);
-    assert.equal(await home.locator('a').count(),15);
-    assert.equal(await home.locator('.workshop-tile').count(),13);
+    assert.equal(await home.locator('a').count(),16);
+    assert.equal(await home.locator('.workshop-tile').count(),14);
+    assert.equal(await home.getByRole('link',{name:/Adaptive Stock/}).count(),1);
     assert.equal(await home.locator('form,button').count(),0);
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
     const cards=await home.locator('.workshop-tile').evaluateAll(els=>els.map(el=>{
@@ -37,8 +38,8 @@ try {
     await page.waitForFunction(()=>getComputedStyle(document.querySelector('.workshop-tile:focus-visible .workshop-tile-arrow')).color==='rgb(212, 181, 116)');
     // Remove focus for the overview capture without triggering navigation.
     await first.evaluate(e=>e.blur());
-    await page.screenshot({path:`/tmp/tlc-production-home-${width}.png`,fullPage:true});
-    console.log(`PASS ${width}px: 3 labelled groups, 15 unchanged destinations, 13 cards (3 forest highlights), task-specific SVGs, descriptions, keyboard focus and no overflow`);
+    await page.screenshot({path:`${process.env.TLC_BROWSER_OUTPUT || '/tmp'}/tlc-production-home-${width}.png`,fullPage:true});
+    console.log(`PASS ${width}px: 3 labelled groups, 16 destinations, 14 cards (3 forest highlights), task-specific SVGs, descriptions, keyboard focus and no overflow`);
     await page.close();
   }
 } finally {await browser.close();}

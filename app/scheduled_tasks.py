@@ -544,11 +544,20 @@ def activity():
     from app.catalogue_startup import KEY as local_key
     from sqlalchemy import func
     keys = (KEY,SALE_KEY,RELEASE_KEY,ORDERS_KEY,PUBLISHER_KEY,VIEW_KEY,local_key)
-    tasks = {row.key: row for row in ScheduledTask.query.filter(ScheduledTask.key.in_(keys))}
     latest = db.session.query(ScheduledTaskRun.id, func.row_number().over(partition_by=ScheduledTaskRun.task_key,
         order_by=(ScheduledTaskRun.created_at.desc(), ScheduledTaskRun.id.desc())).label('rank')).filter(
             ScheduledTaskRun.task_key.in_(keys)).subquery()
-    runs = {row.task_key: row for row in ScheduledTaskRun.query.join(latest, latest.c.id == ScheduledTaskRun.id).filter(latest.c.rank == 1)}
+    # Keep tasks with no run and fetch one latest run per task in the same query.
+    from sqlalchemy.orm import aliased
+    ranked = db.session.query(ScheduledTaskRun).join(
+        latest, latest.c.id == ScheduledTaskRun.id).filter(latest.c.rank == 1).subquery()
+    recent = aliased(ScheduledTaskRun, ranked)
+    tasks, runs = {}, {}
+    for task, run in db.session.query(ScheduledTask, recent).outerjoin(
+            recent, recent.task_key == ScheduledTask.key).filter(ScheduledTask.key.in_(keys)):
+        tasks[task.key] = task
+        if run is not None:
+            runs[task.key] = run
     values=[]
     for key in keys:
         task=tasks.get(key)

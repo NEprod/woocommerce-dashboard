@@ -223,6 +223,9 @@ class ReadOnlyWooClient:
         response_limit = int(response_limit)
         if response_limit <= 0 or response_limit > MAX_DISCOVERY_INDEX_BYTES:
             raise ValueError("Invalid bounded response policy")
+        from app.commerce_config import woo_recovery_enabled
+        if not woo_recovery_enabled():
+            raise WooConnectionError("disabled", "WooCommerce transport requires explicit legacy recovery access.")
         current = url
         for redirect_number in range(MAX_REDIRECTS + 1):
             response = None

@@ -103,7 +103,7 @@ def test_failed_field_verification_retains_media_and_id_then_recovers_without_wr
     drafts.confirm(token, True, adapter)
     assert identity.state == "uncertain"
     data = drafts.evidence(identity)
-    assert data["stage"] == "managed_field_verification"
+    assert data["stage"] == "recovery_required" and "Remote dimension evidence is invalid" in data["error"]
     assert data["verification"]["identity"] == "verified" and data["verification"]["fields"] == "unverified"
     assert len(data["observed_media"]) == len(data["created_media"]) == 2
     old_id = identity.shopify_product_id
@@ -177,7 +177,7 @@ def test_missing_media_receipt_recovery_reviews_fresh_local_digest_not_old_forma
     product = world[0]
     _, token = drafts.preview(product, adapter)
     identity = drafts.confirm(token, True, adapter)
-    adapter.remote["simpleVariants"]["nodes"][0].update(sku=product.sku, price="3.50")
+    adapter.remote["simpleVariants"]["nodes"][0].update(sku=product.sku, price="3.50", inventoryPolicy="CONTINUE")
     adapter.remote["simpleVariants"]["nodes"][0]["inventoryItem"]["sku"] = product.sku
     drafts.reconcile(identity, adapter=adapter)
     # Reviewed provenance may use an old unit/warning formatter. Preserve it;

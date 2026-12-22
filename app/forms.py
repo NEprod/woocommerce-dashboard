@@ -11,7 +11,7 @@ class LoginForm(FlaskForm):
 
 
 class SetupAdminForm(FlaskForm):
-    commerce_platform = SelectField("Commerce platform", choices=[("woocommerce", "WooCommerce"), ("shopify", "Shopify")], default="woocommerce")
+    commerce_platform = SelectField("Commerce platform", choices=[("woocommerce", "WooCommerce"), ("shopify", "Shopify")], default="shopify")
     email = StringField("E-Mail", validators=[DataRequired(), Email()])
     username = StringField("Username", validators=[DataRequired()])
     password = PasswordField("Password", validators=[DataRequired()])

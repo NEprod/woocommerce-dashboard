@@ -472,7 +472,7 @@ def test_tlc_artifact_workspace_roundtrip(registry_app):
     (root / 'registry.json').write_bytes(original)
     overview = html.unescape(client.get('/taxonomy').get_data(as_text=True))
     for label, count in [('Categories',56), ('Attributes',7), ('Attribute terms',110), ('Storefront Collections',2), ('Tags',0)]:
-        assert f'<h2>{label}</h2><p>{count}</p>' in overview
+        assert f'<p>{label}</p><strong>{count}</strong>' in overview
     category = html.unescape(client.get('/taxonomy?q=Birthday Cards').get_data(as_text=True))
     assert 'Cards > Birthday Cards' in category
     attributes = html.unescape(client.get('/taxonomy?kind=attributes&q=Recipient').get_data(as_text=True))

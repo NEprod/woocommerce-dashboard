@@ -16,9 +16,10 @@ from app.deployment_guard import DEV_DOMAIN, DEV_SHOP, DeploymentError, Identity
 
 
 # Deliberately pin the schema this transfer was reviewed against, not "latest".
-REVISION = "0025_promotions"
+REVISION = "0033_manufacturing"
 KEEP = set("""category collection customisation_template inventory_identity inventory_item
-inventory_location inventory_movement inventory_recipe_material inventory_transaction
+inventory_manufacturing inventory_product_costing_profile inventory_equipment inventory_bom_scenario
+inventory_production_batch inventory_location inventory_movement inventory_recipe_material inventory_transaction
 packaging_package product product_asset product_attribute product_categories
 product_relationship product_tags tag variation variation_attribute promotion""".split())
 DETACH = set("""automatic_publishing packaging_evidence packaging_link product_image variation_image
@@ -26,7 +27,12 @@ scheduled_task scheduled_task_run shopify_api_capacity shopify_attribute_identit
 shopify_collection_identity shopify_due_event shopify_product_comparison shopify_product_identity
 shopify_publish_job shopify_publishing_event shopify_sale_schedule woo_product_identity
 woo_taxonomy_identity woo_variation_identity""".split())
-EXCLUDE = set("""catalogue_operation catalogue_operation_item service settings shopify_order
+# Costing settings include host file locations. Never bring those, private
+# proofs, order history, webhook configuration or pending outbound work across.
+EXCLUDE = set("""order_work_print order_work_line order_work_requirement order_work_event
+order_work_proof order_work_pick order_work_plan order_work_outbound order_webhook_setting
+order_integration_settings order_status_projection inventory_costing_settings
+catalogue_operation catalogue_operation_item service settings shopify_order
 shopify_order_delivery shopify_order_event shopify_order_line shopify_order_sync user""".split())
 ASSETS = {".png", ".jpg", ".jpeg", ".webp", ".gif", ".avif", ".tif", ".tiff", ".bmp", ".heic",
           ".svg", ".pdf", ".stl", ".3mf", ".step", ".stp", ".obj", ".dxf", ".ai", ".psd"}
@@ -257,7 +263,13 @@ def copy_rows(src, dst, report, files, dirs, items):
     # The reserved unassigned location is seeded and immutable. Keep the seed
     # row and require the source to contain the identical identity/location.
     dst.execute('DELETE FROM packaging_package')
-    for table in sorted(KEEP):
+    # The destination migration inserts provisional equipment. Copy the actual
+    # equipment instead, retaining the identifiers used in component recipes.
+    dst.execute('DELETE FROM inventory_equipment')
+    # The movement trigger needs batch and component identities immediately.
+    first = ["inventory_identity", "inventory_location", "inventory_item",
+             "inventory_transaction", "inventory_production_batch"]
+    for table in first + sorted(KEEP.difference(first)):
         cursor = src.execute(f'SELECT * FROM "{table}"')
         columns = [d[0] for d in cursor.description]
         sql = 'INSERT INTO "' + table + '" VALUES (' + ",".join("?" for _ in columns) + ")"
@@ -296,7 +308,9 @@ def copy_rows(src, dst, report, files, dirs, items):
     dst.execute("UPDATE scheduled_task SET enabled=0,state='disabled'")
     integrity(dst)
     for table in sorted(t for t in KEEP if t.startswith("inventory_")):
-        q = f'SELECT * FROM "{table}" ORDER BY id'
+        keys = {"inventory_product_costing_profile": "product_id,sku",
+                "inventory_manufacturing": "item_id"}.get(table, "id")
+        q = f'SELECT * FROM "{table}" ORDER BY {keys}'
         if any(a != b for a, b in zip(src.execute(q), dst.execute(q), strict=True)):
             raise Refused("Inventory ledger or identity differs from the source.")
     q = """SELECT item_id, location_id, SUM(qty) FROM inventory_movement
@@ -381,7 +395,7 @@ def run(source, *, destination=None, approval=None):
                 if approval != report["review_digest"]:
                     raise Refused("Staging requires the matching reviewed dry-run digest.")
                 destination.mkdir(mode=0o700)  # Exclusive: never replace an existing path.
-                for role in ("instance", "catalogue", "output"):
+                for role in ("instance", "catalogue"):
                     (destination / role).mkdir(mode=0o700)
                     # An incomplete stage has no usable identity and must not
                     # start even if someone inadvertently selects legacy mode.
@@ -404,7 +418,7 @@ def run(source, *, destination=None, approval=None):
                 storage_id = uuid.uuid4().hex
                 owner = Identity("development", storage_id, DEV_DOMAIN, DEV_SHOP, "")
                 # Valid instance marker last: an interrupted stage cannot boot.
-                for role in ("catalogue", "output", "instance"):
+                for role in ("catalogue", "instance"):
                     (destination / role / MARKER).write_text(canonical(owner.marker(role)) + "\n")
                 report.update(staged=True, storage_id=storage_id)
     except Refused as exc:

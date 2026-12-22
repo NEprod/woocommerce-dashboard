@@ -12,6 +12,7 @@ async function state(){return(await context.request.get(base+'/__fixture__/state
 try{
  const initial=await state();assert.equal(initial.variants,1);assert.equal(initial.uploads,53);assert.equal(initial.creates,1);
  await page.goto(base+'/shopify/drafts/identity/'+initial.identity_id);
+ await page.locator('summary').filter({hasText:'Inspect partial variable creation'}).click();
  await page.getByRole('button',{name:'Review missing variant work — reads only'}).click();
  await page.getByText('14 expected variants', {exact:false}).waitFor();
  assert.equal((await state()).variant_writes,0);

@@ -1,5 +1,6 @@
 """Reporting changes only: fictional catalogue/Shopify, no external writes."""
 import json
+import pytest
 from datetime import datetime, timedelta
 
 from app import db
@@ -9,6 +10,32 @@ from test_phase3_woo_publish_preview import preview_app
 from test_shopify_drafts import world
 from test_shopify_status_reconciliation import RevisionAdapter
 from test_operation_control import operation_app
+
+
+@pytest.mark.parametrize('status,extra,expected', [
+    ('update', {}, False), ('local_changes', {}, False),
+    ('update', {'blockers': ['Required publication channel unavailable']}, True),
+    ('update', {'conflicting_changes': True}, True),
+    ('update', {'message': 'Both local and Shopify data changed since the checkpoint; inspect values.'}, True),
+    ('attention', {}, True), ('unavailable', {}, True),
+    ('processing', {'execution_pending': True}, False),
+    ('recovery_required', {}, True),
+])
+def test_pending_authored_updates_are_not_reconciliation_incidents(dashboard_app, monkeypatch, status, extra, expected):
+    from app.operation_reporting import issue_projection
+    app, _ = dashboard_app
+    with app.test_request_context('/'):
+        product = Product.query.filter_by(sku='CARD-002').one()
+        def states(products):
+            return {p.id: {'state': status if p.id == product.id else 'unknown',
+                'message': 'Cached read-only comparison; this is not post-write verification.',
+                'change_summary': ['SEO description: Updated inherited collection description'],
+                'blockers': [], 'review_url': None, **(extra if p.id == product.id else {})}
+                for p in products}
+        monkeypatch.setattr('app.shopify_products.states_for', states)
+        findings = [i for i in issue_projection()['items']
+                    if i.get('product_id') == product.id and i['category'] in {'shopify', 'recovery'}]
+        assert bool(findings) is expected
 
 
 def test_local_health_does_not_count_historical_operations(dashboard_app):

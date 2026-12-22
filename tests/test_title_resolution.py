@@ -67,7 +67,6 @@ def test_scanner_missing_child_json_four_cases_and_markers(tmp_path,monkeypatch,
     source=root/'product_info.json';source.write_text(json.dumps(data))
     if own is not None:(folder/'product_info.json').write_text(json.dumps({'title':own,'customisation':{'fields':{}}}))
     before={f:f.read_bytes() for f in root.rglob('product_info.json')}
-    monkeypatch.setattr('app.utils.scanner.process_images',lambda *a,**k:[])
     rows=scan_collection(root,'https://invalid.example/',tmp_path/'output',log=lambda *a,**k:None)
     assert rows[0]['Name']==expected and rows[0]['SKU']=='TITLE-0001'
     assert len(rows)==(3 if layout=='Variable Collection' else 1)
@@ -88,7 +87,6 @@ def test_many_variable_children_keep_distinct_titles_without_redundant_json(tmp_
     names=['Labrador','German Shepherd','Border Collie']+[f'Fictional Breed {i:03}' for i in range(147)]
     for name in names:(root/name).mkdir()
     (root/'Labrador/product_info.json').write_text(json.dumps({'title':'Labrador Memorial'}))
-    monkeypatch.setattr('app.utils.scanner.process_images',lambda *a,**k:[])
     rows=scan_collection(root,'https://invalid.example/',tmp_path/'output',log=lambda *a,**k:None)
     parents=[r for r in rows if r['Type']=='variable']
     assert len(parents)==150 and len(rows)==450
@@ -225,6 +223,10 @@ def test_retained_shopify_title_difference_is_reviewed_not_created_or_written(wo
     assert source_fingerprint(product,[])!=before
     assert (row.id,row.shopify_product_id,row.sku,row.source_identity)==identity
     assert not any('write' in c or 'update' in c or c=='product_create' for c in adapter.calls)
+    # A shared-title edit also changes generated child SEO.
+    seo = next(r for r in plan['fields'] if r['field']=='seo.title')
+    assert seo['changed'] and seo['after'] == title['after']
+    adapter.remote['seo']['title'] = seo['after']
     adapter.remote['title']=title['after'];adapter.calls.clear()
     plan,token=drafts.preview(product,adapter)
     assert plan['classification']=='no_change' and token is None

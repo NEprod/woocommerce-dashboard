@@ -191,7 +191,7 @@ def test_review_renders_three_groups_with_real_missing_values_and_local_choice(w
     assert response.status_code == 200
     body = response.get_data(as_text=True)
     for label in ('Product Dimensions — Customer-Facing', 'Packed Dimensions — Shopify Shipping', 'Optional Package',
-                  'New Shopify field — Finished Product Dimensions', 'Local Configuration Changed', 'Awaiting Shopify API capability'):
+                  'Finished Product Dimensions · Product length', 'Local Configuration Changed', 'Awaiting Shopify API capability'):
         assert label in body
     assert 'Product dimensions are reused' not in body
     assert drafts.evidence(row)['inventory_item_id'] in body
@@ -246,7 +246,7 @@ def test_shared_access_change_after_signature_requires_fresh_review(world):
 def test_review_mobile_cards_override_generic_table_minimum():
     from pathlib import Path
     css = (Path(__file__).resolve().parents[1] / 'app/static/assets/css/custom.css').read_text()
-    assert '.table.shopify-review-table { min-width: 0; }' in css
+    assert '.operator-workspace .shopify-review-table { min-width: 0; }' in css
 
 
 @pytest.mark.parametrize('variable_world', ['Variable Collection', 'Single Variable'], indirect=True)

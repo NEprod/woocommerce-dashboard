@@ -466,7 +466,7 @@ def test_task_presentation_formats_actual_schedules_and_durations():
     assert duration(62 * 60 + 15) == "01:02:15"
     assert interval({"key": "shopify_publisher", "enabled": False, "interval": 60}) == "Disabled"
     assert interval({"key": "shopify_publisher", "enabled": True, "interval": 60}) == "Every hour"
-    assert interval({"key": "shopify_orders", "enabled": False, "interval": 5}) == "Startup/manual only"
+    assert interval({"key": "shopify_orders", "enabled": False, "interval": 5}) == "Disabled"
     now = datetime(2026, 11, 20, tzinfo=timezone.utc)
     assert relative("2026-11-19T00:00:00Z", now=now) == "1 day ago"
     assert relative("2026-11-21T00:00:00Z", now=now, future=True) == "Tomorrow"

@@ -53,6 +53,20 @@ def active_platform():
     return document()["active_platform"]
 
 
+def woo_recovery_enabled():
+    """Explicit local recovery only. Credentials never activate a legacy transport."""
+    from flask import has_app_context
+    if os.environ.get("TLC_WOO_RECOVERY_ENABLED") != "true":
+        return False
+    if not has_app_context():
+        # Standalone recovery tools have no installation context.
+        return True
+    try:
+        return not current_app.config.get("TLC_DEPLOYMENT_PROOF") and active_platform() == "woocommerce"
+    except CommerceConfigError:
+        return False
+
+
 def revision():
     return hashlib.sha256(json.dumps(document(), sort_keys=True).encode()).hexdigest()
 
@@ -77,6 +91,8 @@ def initialize_platform(platform):
     from app.models import User
     if current_app.config.get("TLC_DEPLOYMENT_PROOF") and platform != "shopify":
         raise CommerceConfigError("This managed deployment is bound to Shopify.")
+    if platform == "woocommerce" and not woo_recovery_enabled():
+        raise CommerceConfigError("WooCommerce setup requires explicit legacy recovery access.")
     if platform not in {"woocommerce", "shopify"} or User.query.first() is not None:
         raise CommerceConfigError("An established installation cannot switch platforms here.")
     def select(data):

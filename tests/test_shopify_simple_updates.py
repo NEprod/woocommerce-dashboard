@@ -26,6 +26,11 @@ class UpdateAdapter(FakeDraftAdapter):
         result["scopes"].append("write_files")
         return result
 
+    def inspect_variant(self, config, variant_id, after=None):
+        assert variant_id == self.remote['variants']['nodes'][0]['id']
+        self.calls.append('variant_media_read')
+        return {'id': variant_id, 'media': {'edges': [], 'pageInfo': {'hasNextPage': False}}}
+
     def update_simple_product(self, config, product):
         self.calls.append("product_update")
         row = ShopifyProductIdentity.query.one()

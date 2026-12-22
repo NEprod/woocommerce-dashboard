@@ -7,7 +7,8 @@ import os
 from datetime import UTC, datetime
 
 from flask import current_app, url_for
-from sqlalchemy import or_, text
+from sqlalchemy import func, or_, text
+from sqlalchemy.orm import joinedload, lazyload
 
 from app import db
 from app.collection_identity import collection_display_name
@@ -327,17 +328,28 @@ def operations_browser(filters):
                "status": CatalogueOperation.status, "type": CatalogueOperation.operation_type}
     column = columns[filters["sort"]]
     query = query.order_by(column.asc() if filters["order"] == "asc" else column.desc(), CatalogueOperation.id.desc())
-    pagination = query.paginate(page=filters["page"], per_page=filters["per_page"], error_out=False)
+    page, size = filters["page"], filters["per_page"]
+    # A scalar count keeps the sorted page bounded and shares its read snapshot.
+    count = query.order_by(None).with_entities(func.count(CatalogueOperation.id)).scalar_subquery()
+    rows = query.add_columns(count).offset((page - 1) * size).limit(size).all()
+    total = rows[0][1] if rows else (query.order_by(None).count() if page > 1 else 0)
+    pages = max(1, (total + size - 1) // size)
     redaction_paths = _presentation_paths()
-    items = [operation_view(row, redaction_paths=redaction_paths) for row in pagination.items]
+    items = [operation_view(row, redaction_paths=redaction_paths) for row, _ in rows]
 
     # Resolve portable collection and product labels in two bounded queries.
     skus = {item["scope"].get("sku") for item in items if item["scope"].get("sku")}
-    products = Product.query.filter(Product.sku.in_(skus)).all() if skus else []
+    products = (Product.query.options(lazyload(Product.categories), lazyload(Product.tags),
+                                      joinedload(Product.collection))
+                .filter(Product.sku.in_(skus)).all()) if skus else []
     product_map = {product.sku: product for product in products}
     relpaths = {item["scope"].get("collection_relpath") for item in items if item["scope"].get("collection_relpath")}
-    collections = Collection.query.filter(Collection.source_relpath.in_(relpaths)).all() if relpaths else []
-    collection_map = {collection.source_relpath: collection for collection in collections}
+    collection_map = {p.collection.source_relpath: p.collection for p in products
+                      if p.collection and p.collection.source_relpath in relpaths}
+    missing = relpaths.difference(collection_map)
+    if missing:
+        for collection in Collection.query.filter(Collection.source_relpath.in_(missing)):
+            collection_map[collection.source_relpath] = collection
     for item in items:
         product = product_map.get(item["scope"].get("sku"))
         collection = collection_map.get(item["scope"].get("collection_relpath")) or (product.collection if product else None)
@@ -347,11 +359,11 @@ def operations_browser(filters):
             item["scope_label"] = collection_display_name(collection)
         item["collection_label"] = collection_display_name(collection) if collection else None
     return {"items": items, "filters": filters, "pagination": {
-        "page": pagination.page, "pages": pagination.pages or 1, "total": pagination.total,
-        "from": (pagination.page - 1) * pagination.per_page + 1 if pagination.total else 0,
-        "to": min(pagination.page * pagination.per_page, pagination.total),
-        "previous_url": url_for("main.operations", **{**filters, "page": pagination.prev_num}) if pagination.has_prev else None,
-        "next_url": url_for("main.operations", **{**filters, "page": pagination.next_num}) if pagination.has_next else None,
+        "page": page, "pages": pages, "total": total,
+        "from": (page - 1) * size + 1 if total else 0,
+        "to": min(page * size, total),
+        "previous_url": url_for("main.operations", **{**filters, "page": page - 1}) if page > 1 else None,
+        "next_url": url_for("main.operations", **{**filters, "page": page + 1}) if page < pages else None,
     }}
 
 
@@ -364,17 +376,16 @@ def operation_detail_workspace(row, *, item_page=1, item_status=""):
         page=max(1, item_page), per_page=50, error_out=False
     )
     skus = {item.sku for item in item_pagination.items if item.sku}
-    products = Product.query.filter(Product.sku.in_(skus)).all() if skus else []
+    products = (Product.query.options(lazyload(Product.categories), lazyload(Product.tags),
+                                      joinedload(Product.collection))
+                .filter(Product.sku.in_(skus)).all()) if skus else []
     product_map = {product.sku: product for product in products}
-    collection_ids = {product.collection_id for product in products if product.collection_id}
-    collections = Collection.query.filter(Collection.id.in_(collection_ids)).all() if collection_ids else []
-    collection_map = {collection.id: collection for collection in collections}
     item_views = []
     related_products = {}
     related_collections = {}
     for item in item_pagination.items:
         product = product_map.get(item.sku)
-        collection = collection_map.get(product.collection_id) if product else None
+        collection = product.collection if product else None
         safe_source = redact_diagnostic(item.source_path, paths=redaction_paths, limit=1000) if item.source_path else None
         item_views.append({
             "id": item.id, "sku": item.sku, "status": item.status,

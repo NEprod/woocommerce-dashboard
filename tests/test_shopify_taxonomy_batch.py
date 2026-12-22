@@ -183,6 +183,8 @@ def test_storefront_membership_spans_folders_and_missing_assignment_stays_none(w
     second, _ = taxonomy.assignments(product)
     assert [r["key"] for r in first] == [r["key"] for r in second] == ["storefront_collections:personalised"]
     (other / "Product" / "product_info.json").write_text(json.dumps({"storefront_collections": []}))
+    assert taxonomy.assignments(product)[0] == second
+    shared.write_text(json.dumps({"collection_type":"Simple", "live":False}))
     assert taxonomy.assignments(product)[0] == []
     assert not any(s["key"].startswith("collection:") for s in taxonomy.sources())
 

@@ -38,9 +38,12 @@ try {
   assert.equal(await page.getByLabel('Enable automatic publishing').isChecked(),false);
   if(name==='mobile') {
    const save=page.getByRole('button',{name:'Save publishing authority',exact:true});
+   await save.focus();
    await save.scrollIntoViewIfNeeded();
    const control=await save.boundingBox();const nav=await page.locator('.mobile-bottom-nav').boundingBox();
-   assert.ok(control.y+control.height<=nav.y,'Save control overlaps fixed navigation');
+   assert.ok(control.y>=0 && control.y+control.height<=nav.y,'Save control overlaps fixed navigation');
+   await save.click({trial:true});
+   assert.equal(await page.getByLabel('Enable automatic publishing').isChecked(),false);
   }
   assert.deepEqual(errors,[]);
   results.push({viewport:name,queue_pagination:true,event_filter_and_detail:true,release_settings:true,authority_still_off:true,no_browser_errors:true});

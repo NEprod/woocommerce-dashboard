@@ -105,7 +105,7 @@ def test_reader_observes_changes_and_terminal_state_without_writer_memory(live_a
     assert payload["live"]["stage"] == "ingesting"
     assert payload["live"]["counts"]["warnings"] == 2
     assert payload["terminal"] is True
-    assert payload["operation"]["status_label"] == "Completed with warnings"
+    assert payload["operation"]["status_label"] == "Partially completed"
 
 
 def test_log_cursor_is_stable_empty_safe_and_reports_rollover(live_app):
@@ -261,7 +261,7 @@ def test_prepopulated_full_scan_exposes_live_stages_and_terminal_warning(live_ap
         time.sleep(0.03)
     assert {"scanning", "ingesting"}.issubset(observed_stages)
     assert len({value for value in observed_heartbeats if value}) >= 2
-    assert terminal["operation"]["status"] == "partial"
+    assert terminal["operation"]["status"] == "succeeded"
     assert terminal["operation"]["warning_count"] >= 1
     assert terminal["summary"]["parent_images"] == 1
     assert terminal["summary"]["variation_images"] == 1

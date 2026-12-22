@@ -162,8 +162,8 @@ def test_editors_keep_fields_and_one_main_review_entry(core,source,kind,monkeypa
     for marker in (b'publishing-title',b'Desired Shopify status',b'data-channel-choices',b'data-discover-channels'):
         assert marker in page.data
     assert b'Review &amp; Sync saved product, status &amp; channels' not in page.data
-    assert b'If automatic publishing is explicitly enabled, scanned Live changes are queued' in page.data
-    assert b'Review &amp; Sync and acknowledged Sync Now remain available.' in page.data
+    assert b'Save locally, then review status, channels and Markets. Saving does not publish.' in page.data
+    assert b'Active status and channel publication are separate.' in page.data
     assert b'col-12' in page.data or b'editor-workspace' in page.data
 
 

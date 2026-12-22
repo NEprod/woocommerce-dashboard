@@ -26,7 +26,8 @@ try{
   await page.waitForURL(manual);assert.equal(page.url(),manual);
   const afterLookup=await(await context.request.get(origin+'/fixture')).json();
   assert.equal(afterLookup.events,seed.events);assert.equal(afterLookup.transactions,seed.transactions);
-  await page.getByRole('button',{name:'Start Picking',exact:true}).waitFor();
+  await page.getByRole('button',{name:'Update Status',exact:true}).waitFor();
+  assert.equal(await page.locator('[data-manual-stage] option[value=picking]').count(),1);
   await page.screenshot({path:`/tmp/tlc-order-fulfilment/${name}-order.png`,fullPage:true});
   await page.goto(origin+'/settings/shopify-webhooks');
   const count=afterLookup.webhooks;
@@ -80,19 +81,20 @@ try{
  await context.route('**/*',route=>new URL(route.request().url()).origin===origin?route.continue():route.abort());
  const page=await context.newPage(),seed=await(await context.request.get(origin+'/fixture')).json();
  await page.goto(`${origin}/production/orders/${seed.order}`);
- const start=page.locator('form[data-action=start_picking]');
- await start.locator('[name=reason]').fill('Browser acceptance: start picking');await start.locator('[name=confirmed]').check();
- await start.getByRole('button',{name:'Start Picking',exact:true}).click();
+ const start=page.locator('form[data-action=status]');
+ await start.locator('[data-manual-stage]').selectOption('picking');
+ await start.getByRole('button',{name:'Update Status',exact:true}).click();
+ await page.locator('[data-line-state]').filter({hasText:'Picking Started'}).waitFor();
  const pick=page.locator('form[data-action=pick]');await pick.waitFor();
- assert.equal((await(await context.request.get(origin+'/fixture')).json()).transactions,seed.transactions,'Starting picking reserves, never issues');
+ assert.equal((await(await context.request.get(origin+'/fixture')).json()).transactions,seed.transactions,'Changing stage must never issue stock');
  await pick.locator('[name=code]').selectOption('SANTA-BODY');await pick.locator('[name=location_id]').selectOption(String(seed.tub));
- await pick.locator('[name=quantity]').fill('1');await pick.locator('[name=reason]').fill('Browser confirmed actual component pick');await pick.locator('[name=confirmed]').check();
+ await pick.locator('[name=quantity]').fill('1');assert.equal(await pick.locator('[name=confirmed]').inputValue(),'yes');
  const replay=await pick.evaluate(el=>({url:el.action,fields:Object.fromEntries(new FormData(el))}));
- await pick.getByRole('button',{name:'Confirm picked quantity / issue stock',exact:true}).click();
+ await pick.getByRole('button',{name:'Confirm Picked',exact:true}).click();
  const once=await(await context.request.get(origin+'/fixture')).json();
  assert.equal(once.picks,seed.picks+1);assert.equal(once.transactions,seed.transactions+1);
  await context.request.post(replay.url,{form:replay.fields});
  const twice=await(await context.request.get(origin+'/fixture')).json();
  assert.equal(twice.picks,once.picks);assert.equal(twice.transactions,once.transactions);
- await context.close();console.log('mobile: Start Picking reserves only; confirmed partial pick + replay posts exactly one ledger issue PASS');
+ await context.close();console.log('mobile: changing stage issues no stock, confirmed partial pick and replay post exactly one ledger issue PASS');
 }finally{await browser.close();}

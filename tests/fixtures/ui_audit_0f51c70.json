@@ -1,0 +1,136 @@
+{
+  "templates": {
+    "dashboard.html": {
+      "links": {
+        "digest": "3bdb89302fc9e6814d8c54b77b2d8aa3e5323fdb163d5d6d6af231bb473f887b",
+        "prior_revision": "276b1cb695"
+      },
+      "reason": "Adaptive Stock component shortcut"
+    },
+    "image_preparation/_direct_metadata.html": {
+      "controls": {
+        "digest": "9f1c3392a1c5efabeb7bcd7b72a4ec41673f63c99c5825a6cb8e03ad89afa2d4",
+        "prior_revision": "9bf6b574b6"
+      },
+      "reason": "Stock flag selection during direct intake"
+    },
+    "image_preparation/metadata_edit.html": {
+      "controls": {
+        "digest": "cf74428d4f4ce909d5f3ac882267111b9c7172c12f5df614ef5d14136fe36ce4",
+        "prior_revision": "bba9cb812a"
+      },
+      "reason": "Stock flag selection in the metadata editor"
+    },
+    "inventory/_planner_rows.html": {
+      "controls": {
+        "digest": "34fdac1647036bc371ad058316d30bf756e95eb824c121753607f494e8642cfe",
+        "prior_revision": "50cc44d255"
+      },
+      "reason": "Ink rate and manufacturing duration inputs"
+    },
+    "inventory/batch_operation.html": {
+      "controls": {
+        "digest": "313ea8c6f030b3cfb4ce72791cd34fec7443fc0ee6eb735123655013e0555e1b",
+        "prior_revision": "131d70d6a7"
+      },
+      "reason": "Actual run time for a completed batch"
+    },
+    "inventory/component_group.html": {
+      "controls": {
+        "digest": "ac3cd2abf5d39bc2a646803b5a4d4dd4a9d66e91a59eb615f09277b25306888d",
+        "prior_revision": "ad9dc0088d"
+      },
+      "reason": "Manufacturing settings and maintenance mode"
+    },
+    "inventory/costing_settings.html": {
+      "controls": {
+        "digest": "f3706f680fb9145caa02b1a68808ca4f35c2690d5b56c8d4b8ec45baf76a0e60",
+        "prior_revision": "5e39f308e8"
+      },
+      "links": {
+        "digest": "c5182475630d573726876a62e9ef846331865929688abd8427a5d6cd8fd7fa01",
+        "prior_revision": "c788489f99"
+      },
+      "reason": "Production folder configuration, Finder shortcut and date range"
+    },
+    "inventory/create_batches.html": {
+      "controls": {
+        "digest": "ae66062d807bee2b9883a0be26428c756e30988201fac5c932973c683ee13f71",
+        "prior_revision": "131d70d6a7"
+      },
+      "links": {
+        "digest": "d8a8e78e93123ba3a527c38c4488d7637000e79296ed9980d6bda0b370c3bd8c",
+        "prior_revision": "5e39f308e8"
+      },
+      "reason": "Production run selection, legacy replacement, Adaptive Stock and guarded submission"
+    },
+    "inventory/edit_item.html": {
+      "controls": {
+        "digest": "fed77b37a299d2899c30d410fd3fd7f933a01acae0b5c5bf2a66964a83e1a236",
+        "prior_revision": "41f3de8fd7"
+      },
+      "reason": "Recipe and delete controls moved to manufacturing and delete partials. Copy source version and image choice added."
+    },
+    "inventory/item.html": {
+      "controls": {
+        "digest": "9047457321c48d33f9310ded7e7138fb1d0dea2e0b47c691b48267bdcdf814d3",
+        "prior_revision": "5e39f308e8"
+      },
+      "links": {
+        "digest": "d54303d572582c151db87c095d80c1d8306753875d04202eb15011058c47b5af",
+        "prior_revision": "c788489f99"
+      },
+      "reason": "Legacy replacement confirmation and linked production files"
+    },
+    "inventory/items.html": {
+      "controls": {
+        "digest": "4d42dbc01cdafa1af1d5b21b48061d7c1fa52e47fb290edc27f3b2b11a6f8614",
+        "prior_revision": "247b1eb052"
+      },
+      "links": {
+        "digest": "0b19ba189e340df80c9b4bf18aca908f26d1b75b32c6a75bf957445ae79c5bfb",
+        "prior_revision": "5e39f308e8"
+      },
+      "reason": "Run filters and manufacturing entry points"
+    },
+    "order_work/detail.html": {
+      "links": {
+        "digest": "617476181e7f29999079db988a46eb628111f6e9a09a0315f181af2a9f65d223",
+        "prior_revision": "bad66dbbf4"
+      },
+      "reason": "Start production from an order requirement"
+    },
+    "settings.html": {
+      "links": {
+        "digest": "127b26f47532b11f10ccca7075a515d53c9e553445c6f30232bb1074022199ca",
+        "prior_revision": "276b1cb695"
+      },
+      "reason": "Production costing and file settings links"
+    }
+  },
+  "protected": {
+    "app/templates/inventory/home.html": {
+      "file": {
+        "digest": "802c5ff1dc3d4b24e380bbcdd7f05df95aafcf2243940e6d51a3e95f9a67a263",
+        "prior_revision": "d2810faea5"
+      },
+      "reason": "Adaptive Stock tile"
+    },
+    "app/templates/inventory/items.html": {
+      "file": {
+        "digest": "e4ddda8050e8bc81e9a5163ab13787cec27dcf06fa5f058a8fa7499654b1cc0c",
+        "prior_revision": "247b1eb052"
+      },
+      "reason": "Run filters and manufacturing entry points"
+    },
+    "app/static/assets/css/inventory.css": {
+      "file": {
+        "digest": "e7a3b9ceafd944356533623a8c8fc09c59a3ea5d0ca6f7166c3de9cc3a5d56ba",
+        "prior_revision": "d2810faea5"
+      },
+      "reason": "Two narrow-screen component table fixes. No print rules changed."
+    }
+  },
+  "reviewed_revision": "0f51c70",
+  "historical_sha256": "0ea71fcdf95b67db70ed27fa01cab14a7b544eefdf3802d4c38fee990d78f13d"
+}

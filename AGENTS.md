@@ -1,9 +1,30 @@
-# TLCDashboard interface work
+# TLCDashboard
+
+## Project boundaries
+
+- Shopify is the operating store. The repository name and retained WooCommerce
+  paths reflect history. Keep TLC_WOO_RECOVERY_ENABLED unset outside deliberate
+  legacy recovery or isolated tests. Do not introduce new Woo dependencies, drop historical
+  identifiers or remove recovery paths during unrelated work.
+- Keep authored product data in the catalogue and its shared and override
+  `product_info.json` files. Preserve the registry, SKU identities, image
+  ownership and marker contracts. SQLite also owns operational data such as
+  stock movements, orders and verification receipts. A rescan cannot restore it.
+- Use current code, migrations and tests to check dated notes. Resolve the
+  migration head from tracked revisions. A second copy of a revision is a
+  working-tree problem, not a reason to merge heads. Inspect untracked files
+  before testing or packaging. Never discard a differing copy automatically.
+- Use disposable instances, fictional catalogues and mocked integrations for
+  tests. Keep live stores, credentials, customer files and mounted production
+  data out of fixtures. Historical release instructions grant no new approval.
+
+## Interface work
 
 Before creating or changing a page, read `docs/UI_CONSISTENCY_PLAN.md` and
 `docs/ASSETS.md`, then the relevant component section of `docs/DESIGN_SYSTEM.md`.
-The 29 November 2026 direction in the consistency plan overrides older visual
-guidance where they disagree; behaviour and safety contracts remain unchanged.
+Use the 16 December 2026 layout refinements alongside the 29 November palette
+and shell. These supersede conflicting older visual examples. Behaviour and
+safety contracts remain unchanged.
 
 - Keep the established cream/forest/gold palette and semantic status colours.
 - Use the approved Production landing as the visual reference: a cream canvas,
@@ -24,15 +45,20 @@ guidance where they disagree; behaviour and safety contracts remain unchanged.
   stock-card dimensions. Screen-only styles must not leak into print layouts.
 - Use `includes/summary.html` for count cards, supplying existing values/links.
   Do not invent metrics, statuses or workflows to fill a layout.
-- Consult the 114-page ledger in `docs/UI_CONSISTENCY_PLAN.md` and
-  `tests/fixtures/ui_audit_manifest.json`. Report source checks separately from
-  browser-rendered states; do not equate a shared style change with full sign-off.
+- The 114 entries in `tests/fixtures/ui_audit_manifest.json` and the ledger in
+  `docs/UI_CONSISTENCY_PLAN.md` are a historical baseline. Compare affected
+  current routes, templates, partials and generated controls with that baseline.
+  Cover later additions such as Hero and Adaptive Stock separately. Count layout
+  wrappers through their consumers. Distinguish source review, server-rendered
+  HTML, browser interaction and physical print/device checks in results.
 - Preserve the form/link/inline-script snapshots in the UI audit tests. Update
   them only for an explicitly authorised workflow change, not to pass a visual fix.
+  Keep the reviewed 0f51c70 differences separate in tests/fixtures/ui_audit_0f51c70.json.
 - Optional details must open for relevant warnings/active non-default filters.
   Do not collapse live progress/logs or scanner controls merely to reduce text.
-- Work in the requested page batch only. Validate affected desktop/mobile
-  layouts and interactions; do not run broad audits or unrelated refactors.
+- Keep implementation and validation within the requested scope. Check affected
+  desktop/mobile layouts and interactions. A requested full audit may inspect
+  the whole product without expanding permission to change workflows.
 - Do not publish images, push releases or update Unraid unless requested for
   the current work. Report what was checked versus merely planned.
 - Hero occasion recommendations/checks are separate from saved campaigns.

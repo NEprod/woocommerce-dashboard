@@ -665,14 +665,14 @@ def sale_editor_review(product_id):
 
 
 def guard_platform():
-    """Do not execute Woo workflows on a Shopify installation. Woo path is untouched."""
+    """Do not execute Woo workflows on a Shopify installation. Legacy installations also require explicit recovery access."""
     endpoint = request.endpoint or ""
-    if endpoint.startswith(("main.woocommerce", "taxonomy.sync")) or endpoint in {"main.woo_sync", "main.woo_live_refresh", "main.sync"}:
+    if endpoint.startswith(("main.woocommerce", "main.api_woocommerce", "taxonomy.sync")) or endpoint in {"main.woo_sync", "main.woo_live_refresh", "main.sync"}:
         try:
             selected = config.active_platform()
         except config.CommerceConfigError:
             abort(503, "Commerce configuration requires administrator review.")
-        if selected == "shopify":
-            if request.method == "GET":
+        if selected == "shopify" or not config.woo_recovery_enabled():
+            if request.method in {"GET", "HEAD"} and not endpoint.startswith("main.api_"):
                 return redirect(url_for("commerce.settings"))
-            abort(409, "Woo workflows are disabled for this Shopify installation. Use the separate reviewed Shopify Simple draft workflow.")
+            abort(409, "Woo workflows are disabled. Use Shopify or review the legacy recovery configuration.")

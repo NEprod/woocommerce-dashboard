@@ -70,7 +70,9 @@ def test_existing_installation_defaults_without_rewrite(setup_app):
 
 
 @pytest.mark.parametrize("platform", ["woocommerce", "shopify"])
-def test_first_setup_selection_persists(setup_app, platform):
+def test_first_setup_selection_persists(setup_app, platform, monkeypatch):
+    if platform == "woocommerce":
+        monkeypatch.setenv("TLC_WOO_RECOVERY_ENABLED", "true")
     app, _ = setup_app
     response = app.test_client().post("/setup", data={"email": "setup@example.com", "username": "admin",
         "password": "fictional-password", "commerce_platform": platform})

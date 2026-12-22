@@ -244,7 +244,7 @@ def test_disconnected_local_review_shows_final_pool_without_approval(variable_wo
     response=client_for(current_app._get_current_object()).get('/promotions/'+row.id+'/review')
     assert response.status_code==200
     html=response.get_data(as_text=True)
-    assert f'Resolved variants: {len(before)-1}' in html
+    assert f'Resolved qualifying variants ({len(before)-1})' in html
     assert excluded['sku'] in html and 'name="approval"' not in html
 
 

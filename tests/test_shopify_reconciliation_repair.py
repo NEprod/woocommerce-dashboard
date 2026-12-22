@@ -169,8 +169,16 @@ def test_gallery_safety_reports_production_reason_not_selection_instruction(worl
     assert result['errors'] == []  # completed inspection, product publication still blocked
     message = result['findings'][0]['message']
     assert 'Select a product' not in message
-    assert ('original catalogue/gallery artwork' if count == 0 else '251 images; limit 250') in message
     assert adapter.remote['media'] == images
+    if count == 0:
+        # A verified existing gallery can be removed by a fresh signed review.
+        plan, token = drafts.preview(product, adapter)
+        assert token and plan['classification'] == 'update'
+        assert len(plan['media_actions']['retire']) == len(images['nodes']) > 0
+        assert not plan['media_actions']['add']
+        assert adapter.remote['media'] == images and 'media_remove' not in adapter.calls
+        return
+    assert '251 images; limit 250' in message
     assert displayed(product)['label'] == 'Publishing prerequisite needed'
     assert not scheduled_tasks.recent_success(product, drafts.configuration())
 

@@ -131,20 +131,21 @@ def test_reviewed_simple_create_public_ids_readback_no_source_changes(world):
 
 @pytest.fixture
 def stopped_draft(world, monkeypatch):
-    from app import shopify_attributes
+    from app import shopify_registration_checkpoint as registration
     change(world, customisation=PUBLIC)
     adapter = CustomerAdapter()
-    apply = shopify_attributes.apply
+    apply = registration.apply
 
-    def interrupted(row, data, config, adapter):
+    def interrupted(row, data, config, adapter, tail):
+        assert tail == "simple_create"
         data['stage'] = 'attribute_registration'
         drafts.save(row, data)
         raise drafts.ShopifyError('Attribute definition outcome uncertain.')
 
-    monkeypatch.setattr(shopify_attributes, 'apply', interrupted)
+    monkeypatch.setattr(registration, 'apply', interrupted)
     _, token = drafts.preview(world[0], adapter)
     row = drafts.confirm(token, True, adapter)
-    monkeypatch.setattr(shopify_attributes, 'apply', apply)
+    monkeypatch.setattr(registration, 'apply', apply)
     assert row.state == 'uncertain' and adapter.customer_value is None
     return row, adapter, token
 

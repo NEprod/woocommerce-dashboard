@@ -173,6 +173,7 @@ def preview_app(tmp_path, monkeypatch):
     for path in (instance, catalogue, output): path.mkdir()
     original = Config.SQLALCHEMY_DATABASE_URI
     Config.SQLALCHEMY_DATABASE_URI = f"sqlite:///{instance / 'site.db'}"
+    monkeypatch.setenv("TLC_WOO_RECOVERY_ENABLED", "true")
     monkeypatch.setenv("WOO_STORE_URL", "https://shop.example.test")
     monkeypatch.setenv("WOO_CONSUMER_KEY", "ck_fictional_test_only")
     monkeypatch.setenv("WOO_CONSUMER_SECRET", "cs_fictional_test_only")
@@ -1459,7 +1460,8 @@ def test_operation_detail_renders_bounded_publish_summary_and_safe_resume(previe
     assert "Woo ID 501" in html
     assert "Consumer" not in html and "ck_fictional" not in html and "cs_fictional" not in html
     product_html = _client(preview_app).get("/products/1").get_data(as_text=True)
-    assert "Woo ID verified" in product_html and ">501<" in product_html
+    assert "Woo ID verified" not in product_html and "Shopify" in product_html
+    assert "501" in _client(preview_app).get(f"/operations/{operation_id}/woo-publish-result").get_data(as_text=True)
 
 
 def test_local_change_prevents_resume_and_concurrent_operation_blocks_start(preview_app, monkeypatch):

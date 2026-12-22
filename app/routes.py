@@ -25,6 +25,7 @@ from werkzeug.security import check_password_hash, generate_password_hash
 from sqlalchemy.orm import joinedload, selectinload
 
 from app import db, csrf
+from app.taxonomy_registry import registry_read_view
 from app import onboarding
 from app.forms import (
     LoginForm,
@@ -626,6 +627,7 @@ def collection_metadata_edit(collection_id):
 
 @main.route("/api/collections/<int:collection_id>/affected-products")
 @login_required
+@registry_read_view
 def api_collection_affected_products(collection_id):
     collection = db.get_or_404(Collection, collection_id)
     try:
@@ -738,7 +740,7 @@ def edit_products():
 def product_edit(product_id, label):
     """
     Open the web JSON editor (shared|override) for a product based on stored ProductAsset.
-    Renders 'editor.html'.
+    Renders 'metadata_editor.html'.
     """
     if not current_user.is_admin:
         abort(403)
@@ -2193,7 +2195,8 @@ def setup():
     if User.query.first():
         return redirect(url_for("main.login"))
     form = SetupAdminForm()
-    if current_app.config.get("TLC_DEPLOYMENT_PROOF"):
+    from app.commerce_config import woo_recovery_enabled
+    if not woo_recovery_enabled():
         form.commerce_platform.choices = [("shopify", "Shopify")]
         if request.method == "GET":
             form.commerce_platform.data = "shopify"

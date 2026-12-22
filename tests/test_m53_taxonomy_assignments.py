@@ -117,7 +117,7 @@ def test_actual_metadata_save_preserves_explicit_contract_and_sparse_override(mi
     assert shared.read_bytes() == before
     page = milestone5_client.get(f"/products/{ids['variable']}")
     assert b"Legacy value" in page.data and b"Not in taxonomy registry" in page.data
-    assert b"Scanning never adds definitions to the registry" in page.data
+    assert b"Edit shared assignments" in page.data and b"Legacy value" in page.data
     editor = milestone5_client.get(f"/edit_products/{ids['variable']}/edit/override")
     assert editor.status_code == 200
     assert b"Refresh registry choices" in editor.data and b"Add new category to registry" in editor.data

@@ -95,6 +95,23 @@ def test_changed_live_uses_changed_only_executor(world):
     assert ShopifyProductIdentity.query.one().shopify_product_id == remote
 
 
+def test_inherited_collection_seo_change_publishes_without_recreation(world):
+    product, *_ = world
+    change(world, live=True)
+    adapter = AcceptanceAdapter(); authorise(adapter)
+    assert execute(product, adapter) == 'verified'
+    remote_id = ShopifyProductIdentity.query.one().shopify_product_id
+    adapter.calls.clear(); adapter.inputs.clear()
+    change(world, meta_description='Updated collection SEO inherited by its products.')
+    plan, _ = drafts.preview(product, adapter)
+    assert plan['classification'] == 'update' and not plan['blockers']
+    assert any(item['field'] == 'seo.description' and item['changed'] for item in plan['fields'])
+    assert execute(product, adapter) == 'verified'
+    assert adapter.remote['seo']['description'] == 'Updated collection SEO inherited by its products.'
+    assert ShopifyProductIdentity.query.one().shopify_product_id == remote_id
+    assert 'product_create' not in adapter.calls and 'stage_write' not in adapter.calls
+
+
 @pytest.mark.parametrize('kind',['added','replaced','removed'])
 def test_authorised_automatic_image_changes_use_normal_publisher(world,kind):
     product,*_=world

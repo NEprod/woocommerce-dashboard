@@ -370,8 +370,14 @@ def issue_projection():
             issues.append(_issue(f'product:{product.id}:seo', 'information', cause='Optional SEO fields absent: '+', '.join(missing_seo)+'.',
                 severity='Information', action='Review optional product metadata', destination=destination, **common))
         state = states[product.id]
+        # Ordinary authored changes are publish work, not reconciliation incidents.
+        # Keep their Update Available/Checking Changes status in the catalogue.
+        # Older saved projections lack the conflict flag but retain this warning.
+        routine_update = (state['state'] in {'update', 'local_changes'}
+            and not state.get('blockers') and not state.get('conflicting_changes')
+            and 'Both local and Shopify data changed since the checkpoint' not in state.get('message', ''))
         # Unknown without discovery evidence is not an invented reconciliation failure.
-        if state['state'] in {'update', 'attention', 'unavailable', 'local_changes', 'processing'} and not state.get('execution_pending'):
+        if state['state'] in {'update', 'attention', 'unavailable', 'local_changes', 'processing'} and not state.get('execution_pending') and not routine_update:
             details = (state.get('blockers') or [])[:3] + (state.get('change_summary') or [])[:3]
             issues.append(_issue(f'product:{product.id}:shopify', 'shopify', cause=redact_diagnostic(state['message']+' '+ '; '.join(details), limit=900),
                 severity='Warning' if state['state'] == 'unavailable' else 'Action Required',

@@ -7,7 +7,7 @@ from types import SimpleNamespace
 import pytest
 from html.parser import HTMLParser
 from app import db
-from app.models import Product, ShopifyProductIdentity
+from app.models import Product, ShopifyProductIdentity, Settings
 from app.orders_workspace import include_test_orders, overview
 from app.deployment_guard import Identity, DEV_DOMAIN, DEV_SHOP
 from test_phase2_dashboard import dashboard_app, dashboard_client
@@ -36,16 +36,22 @@ def test_test_order_default_requires_verified_environment(dashboard_app, identit
     with app.app_context():
         app.config['TLC_DEPLOYMENT_PROOF']=proof(identity) if identity else None
         assert include_test_orders({'environment':'development','dev':'1'}) is expected
-        assert include_test_orders({'include_test':'0'}) is False
-        assert include_test_orders({'include_test':'1'}) is True
+        assert include_test_orders({'include_test':'0'}) is expected
+        assert include_test_orders({'include_test':'1'}) is expected
         assert include_test_orders({'include_test':'bad'}) is expected
 
 def test_orders_three_metrics_share_test_filter_and_existing_eligibility(orders_app):
     raw=order();raw['test']=True
     raw['createdAt']='2026-10-16T10:00:00Z';raw['updatedAt']='2026-10-16T11:00:00Z'
     save(raw)
-    excluded=overview(include_test=False,as_of=datetime(2026,10,16,12,tzinfo=timezone.utc))
-    included=overview(include_test=True,as_of=datetime(2026,10,16,12,tzinfo=timezone.utc))
+    settings = Settings.query.first() or Settings()
+    db.session.add(settings)
+    settings.include_test_orders = False
+    db.session.flush()
+    excluded=overview(include_test=True,as_of=datetime(2026,10,16,12,tzinfo=timezone.utc))
+    settings.include_test_orders = True
+    db.session.flush()
+    included=overview(include_test=False,as_of=datetime(2026,10,16,12,tzinfo=timezone.utc))
     assert (excluded['unfulfilled'],excluded['items'],excluded['today'])==(0,0,0)
     assert included['today']==1
     assert included['unfulfilled']==1 and included['items']>0

@@ -4,6 +4,7 @@ from pathlib import Path
 import pytest
 
 from app import create_app, db
+from app.database import migration_head
 from app.models import Settings, User
 from app.utils.discord import WEBHOOK_ENV, configuration_summary
 from config import Config
@@ -74,11 +75,10 @@ def test_settings_renders_safe_application_storage_scanner_and_retention_state(s
         "Discord notifications",
         "Retention and safety",
         "Migration head",
-        "0008_woo_taxonomy_identity",
+        migration_head(),
         "SQLite integrity",
         "Passed",
         "Catalogue available",
-        "Output available",
         "App data available",
         "Database readable",
         "Database writable",
@@ -93,7 +93,7 @@ def test_settings_renders_safe_application_storage_scanner_and_retention_state(s
         "256 KiB",
         "10 per source",
         "90 days",
-        "Image binaries are not stored",
+        "Inventory item images are retained in the application database",
     ):
         assert expected in html
 
@@ -107,6 +107,11 @@ def test_settings_discord_state_is_boolean_only_and_never_exposes_values(setting
     _, catalogue, output, instance = settings_app
     html = settings_client.get("/settings").get_data(as_text=True)
 
+    # Main Settings explicitly inventories effective paths. Never expose them
+    # in the notification status or send them to a webhook.
+    status, inventory = html.split("Effective configuration", 1)
+    assert str(catalogue) in inventory and str(instance) in inventory
+    assert str(catalogue) not in status and str(instance) not in status
     assert "Discord enabled" in html
     for label in (
         "Scanner updates",
@@ -122,9 +127,7 @@ def test_settings_discord_state_is_boolean_only_and_never_exposes_values(setting
         "private-token",
         "Catalogue Bot",
         "example.invalid/avatar.png",
-        str(catalogue),
         str(output),
-        str(instance),
         "SECRET_KEY",
         "Authorization",
         ".env",
@@ -153,34 +156,34 @@ def test_discord_configuration_summary_contains_only_safe_states(monkeypatch):
     assert "not-a-webhook" not in repr(summary)
 
 
-def test_settings_reports_missing_output_without_showing_path(settings_client, settings_app):
+def test_settings_reports_missing_catalogue_with_safe_status(settings_client, settings_app):
     app, _catalogue, _output, _instance = settings_app
     missing = "/private/fictional/unavailable-output"
     with app.app_context():
-        Settings.query.one().output_folder = missing
+        Settings.query.one().product_folder = missing
         db.session.commit()
 
     html = settings_client.get("/settings").get_data(as_text=True)
-    assert "Output unavailable" in html
-    assert "Scanner modes requiring output are unavailable" in html
-    assert missing not in html
+    assert "Catalogue unavailable" in html
+    assert "Catalogue source cannot be read; scanner operations are unavailable" in html
+    assert missing not in html.split("Effective configuration", 1)[0]
 
 
 def test_settings_reports_safe_read_only_woo_connection_state(settings_client):
     html = settings_client.get("/settings").get_data(as_text=True)
-    assert "WooCommerce connection" in html
-    assert "Woo writes" in html
-    assert "Only through separately reviewed publishing and Taxonomy Sync" in html
+    assert "Shopify connections" in html
+    assert "WooCommerce connection" not in html
+    assert "/woocommerce/publish" not in html
     assert "WooCommerce connected" not in html
     assert "Woo credentials" not in html
 
 
 def test_settings_navigation_is_reachable_and_active_on_desktop_and_mobile(settings_client):
     html = settings_client.get("/settings").get_data(as_text=True)
-    assert re.search(r'class="sidebar-link sidebar-child is-active"[^>]+aria-current="page"[^>]*title="Settings"', html)
+    assert re.search(r'class="sidebar-link sidebar-child is-active"[^>]+aria-current="page"[^>]*title="Main Settings"', html)
     assert html.count('href="/settings" aria-current="page"') == 2
     assert 'aria-controls="appNavigation"' in html
-    assert html.count('data-navigation-group="System"') == 2
+    assert html.count('data-navigation-group="Settings"') == 2
 
 
 def test_settings_uses_text_labels_for_every_health_state(settings_client):
@@ -211,13 +214,15 @@ def test_authentication_and_setup_templates_have_one_semantic_h1():
     templates = (
         "app/templates/auth/login.html",
         "app/templates/auth/forgot_password.html",
-        "app/templates/auth/reset_password.html",
+
         "app/templates/setup/setup.html",
     )
     for relative in templates:
         source = (ROOT / relative).read_text(encoding="utf-8")
         assert source.count("<h1") == 1, relative
-        assert "auth-brand-title" in source, relative
+        assert "{{ brand() }}" in source, relative
+    reset = (ROOT / "app/templates/auth/reset_password.html").read_text()
+    assert '{% extends "auth/forgot_password.html" %}' in reset and '<form' not in reset
     source = (ROOT / "app/templates/setup/initial_settings.html").read_text()
     assert source.count("<h1") == 1
     assert "layouts/onboarding.html" in source

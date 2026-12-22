@@ -22,7 +22,7 @@ from app.shopify_connection import ShopifyAdapter, ShopifyConfiguration, Shopify
 
 APP = "gid://shopify/App/1234567"
 TOKEN = "fixture-only-token-123456"
-ROOTS = ("instance", "catalogue", "output")
+ROOTS = ("instance", "catalogue")
 REL = "Prints/Test Print"
 MARKET = "gid://shopify/Market/123"
 FIXED = "gid://shopify/ProductVariant/456"
@@ -46,7 +46,6 @@ def env_for(root, storage="a" * 32, **options):
         "TLC_DEPLOYMENT_SHOP_ID": guard.DEV_SHOP,
         "TLC_DEPLOYMENT_PRODUCT_APP_ID": APP,
         "PRODUCT_FOLDER": str(root / "catalogue"),
-        "OUTPUT_FOLDER": str(root / "output"),
         "SHOPIFY_STORE_DOMAIN": guard.DEV_DOMAIN,
         "SHOPIFY_ADMIN_ACCESS_TOKEN": TOKEN,
         **options,
@@ -94,11 +93,11 @@ def test_storage_alias_and_db_hardlink(storage, tmp_path):
     for target in (root / "instance", root / "catalogue" / "child"):
         target.mkdir(exist_ok=True)
         with pytest.raises(guard.DeploymentError):
-            guard.verify_startup(root / "instance", env | {"OUTPUT_FOLDER": str(target)}, verify_product=mocked)
+            guard.verify_startup(root / "instance", env | {"INTAKE_ROOT": str(target)}, verify_product=mocked)
     link = tmp_path / "alias"
     link.symlink_to(root / "catalogue")
     with pytest.raises(guard.DeploymentError):
-        guard.verify_startup(root / "instance", env | {"OUTPUT_FOLDER": str(link)}, verify_product=mocked)
+        guard.verify_startup(root / "instance", env | {"INTAKE_ROOT": str(link)}, verify_product=mocked)
     original = tmp_path / "unmanaged.db"
     original.touch()
     os.link(original, root / "instance/site.db")
@@ -148,11 +147,15 @@ def test_managed_transport_and_scheduler_are_fenced(storage, monkeypatch):
             guard.product_transport(good, writing=True)
         with pytest.raises(ShopifyError, match="refused"):
             guard.product_transport(ShopifyConfiguration(guard.DEV_DOMAIN, TOKEN + "bad"), writing=False)
-        monkeypatch.setattr(scheduled_tasks, "enqueue", lambda *a, **kw: pytest.fail("background enqueue"))
-        calls = []
-        monkeypatch.setattr(scheduled_tasks, "claim", lambda owner, *, manual_only: calls.append(manual_only))
+        from app import order_webhooks
+        enqueued, calls, inbox = [], [], []
+        monkeypatch.setattr(scheduled_tasks, "enqueue", enqueued.append)
+        monkeypatch.setattr(order_webhooks, "tick", inbox.append)
+        monkeypatch.setattr(scheduled_tasks, "claim", lambda owner, **kw: calls.append(kw))
         scheduled_tasks.tick("fixture")
-        assert calls == [True]
+        assert enqueued == [scheduled_tasks.ORDERS_KEY]
+        assert inbox == ["fixture"]
+        assert calls == [dict(manual_only=True, orders_read_only=True)]
 
 
 def test_retired_promotions_auth_is_not_a_startup_dependency(storage):
@@ -292,7 +295,6 @@ def test_offline_copy_preserves_ledger_and_detaches_all_remote_state(backup, tmp
 
 
 def test_legacy_store_rows_block_managed_startup(backup):
-    (backup / "output").mkdir()
     env = env_for(backup)
     for role in ROOTS:
         dump(backup / role / guard.MARKER, guard.identity(env).marker(role))

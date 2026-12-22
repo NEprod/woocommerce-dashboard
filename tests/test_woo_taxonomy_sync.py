@@ -66,6 +66,7 @@ class DefinitionsWoo(FakePublisherClient):
 @pytest.fixture
 def world(registry_app, monkeypatch):
     app, client, root, data = registry_app
+    monkeypatch.setenv("TLC_WOO_RECOVERY_ENABLED", "true")
     fake = DefinitionsWoo()
     monkeypatch.setattr(sync, "make_client", lambda write=False: fake)
     return app, client, root, data, fake

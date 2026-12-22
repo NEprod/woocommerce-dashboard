@@ -202,7 +202,7 @@ def test_shared_buttons_centre_content_without_changing_navigation_alignment():
     assert ".sidebar-link { display: flex;" in css
     assert ".sidebar-link { display: flex; min-height: 44px; align-items: center;" in css
     assert "@media (max-width: 767.98px)" in css
-    assert ".btn, .btn-sm { min-height: 48px; }" in css
+    assert ".btn, .btn-sm { min-height: var(--control-height); }" in css and "--control-height: 44px;" in css
 
 
 def test_user_facing_categories_and_uk_english_copy_are_canonical():
@@ -232,8 +232,8 @@ def test_discord_events_route_to_configured_channels_with_bounded_safe_payloads(
     calls = []
     monkeypatch.setattr(module.requests, "post", lambda url, **kwargs: calls.append((url, kwargs["json"])) or _Response())
 
-    assert module.notify_scan_started("append", 3)[0]
-    assert module.notify_scan_completed("append", {"warnings": 0, "products_created": 1}, "00:01")[0]
+    assert module.notify_scan_started("append", 3) == (False, "suppressed")
+    assert module.notify_scan_completed("append", {"warnings": 0, "products_created": 1}, "00:01") == (False, "suppressed")
     assert module.notify_scan_completed("append", {"warnings": 1, "warning_summary": [{"category": "missing source images", "count": 1}]}, "00:02")[0]
     assert module.notify_scan_failed("append", "Authorization: Bearer secret at /Users/person/catalogue")[0]
     assert module.notify_editor_saved("collection metadata", "M9-1", collection="Bravo Collection", affected=2)[0]
@@ -241,7 +241,7 @@ def test_discord_events_route_to_configured_channels_with_bounded_safe_payloads(
     assert module.notify_ingest_product(sku="M9-1", name="New specific title - Bravo shared", product_type="simple", parent_images_count=1, variation_images_count=0, total_images_count=1, output_images_copied=1, has_shared=True, has_override=True, folder_path="Bravo Collection/New Product")[0]
 
     routes = [url.rsplit("/", 1)[-1] for url, _ in calls]
-    assert routes == ["scans_info", "scans_info", "scans_errors", "scans_errors", "edits", "overrides", "ingest"]
+    assert routes == ["scans_errors", "scans_errors", "edits", "overrides", "ingest"]
     serialised = json.dumps([payload for _, payload in calls], ensure_ascii=False)
     assert "New specific title - Bravo shared" in serialised
     assert "Parent images" in serialised and "Output images copied" in serialised

@@ -315,11 +315,17 @@ def test_nine_variants_complete_readback_across_both_layouts(variable_world,monk
     last['inventoryPolicy']='DENY'; last['media']={'nodes':[],'pageInfo':{'hasNextPage':False}}
     adapter.packed[last['inventoryItem']['id']]['height']+=1
     plan,token=drafts.preview(product,adapter)
-    assert plan['classification']=='update' and token
+    assert plan['classification']=='update' and not token
+    assert any('media differs' in issue and last['sku'] in issue for issue in plan['blockers'])
     assert any(f['changed'] and f['field'].endswith('inventoryPolicy') for f in plan['fields'])
     assert any(f['changed'] and 'media' in f['field'] for f in plan['fields'])
     assert any(f['changed'] and f['field'].startswith('native.') for f in plan['fields'])
     assert mappings==drafts.evidence(row)['variant_maps']
+    # With the retained image restored the other two edits are reviewable.
+    last['media']['nodes'] = [{'id':next(m['id'] for m in proof['media']
+                                      if m['source']==expected[-1]['media_source'])}]
+    plan,token=drafts.preview(product,adapter)
+    assert token and plan['classification']=='update' and not plan['blockers']
 
 
 class SequenceSession(Session):

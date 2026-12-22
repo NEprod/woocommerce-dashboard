@@ -94,7 +94,12 @@ def test_status_and_explicit_unpublish_keep_unmanaged_membership(world,published
     _,token=drafts.preview(product,adapter)
     drafts.confirm(token,True,adapter)
     assert adapter.remote['status']==status
-    assert adapter.memberships=={'gid://shopify/Publication/2'}
+    # Draft parks channel preferences. Archive applies explicit unpublishing.
+    expected = {'gid://shopify/Publication/2'}
+    if status == 'DRAFT':
+        expected.add('gid://shopify/Publication/1')
+        assert 'publication_write' not in adapter.calls
+    assert adapter.memberships == expected
 
 
 def test_variable_main_review_publication(variable_world):
@@ -216,7 +221,7 @@ def test_main_publication_blockers_never_grant_write_authority(world,published,p
     product,row,adapter,_=published
     change(world,live=True,shopify_channels={'online-store':True})
     if problem=='missing_channel': change(world,shopify_channels={'not-installed':True})
-    elif problem=='conflict': change(world,live=False,shopify_channels={'online-store':True})
+    elif problem=='conflict': change(world,live=False,shopify_status='ARCHIVED',shopify_channels={'online-store':True})
     elif problem=='incomplete': adapter.incomplete_channels=True
     else:
         original=adapter.test_connection

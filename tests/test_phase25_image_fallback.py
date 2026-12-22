@@ -187,7 +187,7 @@ def test_scanner_rows_and_ingestion_reuse_style_images_without_duplicates(tmp_pa
     for row in variations:
         attributes = {row[f"Attribute {index} name"]: row[f"Attribute {index} value(s)"] for index in range(1, 4)}
         style_index = document["attributes"]["Style"].index(attributes["Style"])
-        assert row["Images"].endswith(f"style-{style_index}.webp")
+        assert row["Images"].endswith(f"style-{style_index}.jpg")
 
     database = tmp_path / "projection.db"
     original_uri = Config.SQLALCHEMY_DATABASE_URI

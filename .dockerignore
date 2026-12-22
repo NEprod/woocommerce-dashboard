@@ -70,3 +70,11 @@ app/static/assets/vendor/sweetalert2
 app/static/assets/vendor/vanillajs-datepicker
 app/static/assets/vendor/waypoints
 app/templates/.gitkeep
+
+# Historical helpers and standalone desktop tools have no server consumers.
+app/utils/json_io.py
+app/utils/linking.py
+app/utils/paths.py
+app/utils/group_images_window.py
+app/utils/rename_files_window.py
+app/utils/json_editor_window.py

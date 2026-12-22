@@ -232,7 +232,7 @@ def test_startup_projects_environment_without_new_columns(configured, monkeypatc
         settings = Settings.query.one()
         assert settings.product_folder == str(catalogue)
         assert settings._product_folder is None
-        assert {c["name"] for c in inspect(db.engine).get_columns("settings")} == {"id", "product_folder", "output_folder", "url_prefix"}
+        assert {c["name"] for c in inspect(db.engine).get_columns("settings")} == {"id", "product_folder", "output_folder", "url_prefix", "include_test_orders"}
         assert settings._output_folder is None and settings._url_prefix is None
         assert onboarding.pending()
 

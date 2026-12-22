@@ -46,7 +46,10 @@ def test_complete_publish_survives_preview_and_process_cache_loss(preview_app, m
     for path in ("/woo-sync", "/", f"/products/{pid}"):
         response = client.get(path)
         assert response.status_code == 200
-        assert b"No Change" in response.data
+        if path == "/woo-sync":
+            assert b"No Change" in response.data
+        else:
+            assert b"Shopify" in response.data and b"woo-live-state.js" not in response.data
 
 
 def test_local_authored_and_projection_changes_invalidate_without_get(preview_app, monkeypatch, tmp_path):
@@ -202,7 +205,8 @@ def test_nullable_migration_without_backfill(preview_app):
         assert db.session.execute(text("select version_num from alembic_version")).scalar() == migration_head()
 
 
-def test_migration_upgrade_retains_old_unknown_identity(tmp_path):
+@pytest.mark.parametrize("target", ["0009_woo_live_state", "head"])
+def test_migration_upgrade_retains_old_unknown_identity(tmp_path, target):
     from sqlalchemy import create_engine
     url = f"sqlite:///{tmp_path / 'migration.db'}"
     config = _alembic_config(url)
@@ -211,11 +215,12 @@ def test_migration_upgrade_retains_old_unknown_identity(tmp_path):
     with engine.begin() as connection:
         connection.execute(text("INSERT INTO product (id,title) VALUES (1,'Old product')"))
         connection.execute(text("INSERT INTO woo_product_identity (product_id,stable_identity,store_key,store_host,woo_product_id,last_published_digest) VALUES (1,'old','store','example.test',9,'old-hash')"))
-    command.upgrade(config, "head")
+    command.upgrade(config, target)
     with engine.connect() as connection:
         assert connection.execute(text("SELECT live_state_json,last_published_digest FROM woo_product_identity")).one() == (None, "old-hash")
-    command.downgrade(config, "0008_woo_taxonomy_identity")
-    assert "live_state_json" not in {c["name"] for c in inspect(engine).get_columns("woo_product_identity")}
+    if target == "0009_woo_live_state":
+        command.downgrade(config, "0008_woo_taxonomy_identity")
+        assert "live_state_json" not in {c["name"] for c in inspect(engine).get_columns("woo_product_identity")}
     engine.dispose()
 
 

@@ -157,7 +157,7 @@ def test_snapshot_shipping_customisation_and_origin_default(world, monkeypatch):
     assert snapshot.data["shipping"]["weight_g"] == "50"
     assert snapshot.data["shipping"]["country_of_origin"] == "GB"
     assert snapshot.data["shipping"]["origin_source"] == "authored"
-    assert snapshot.data["seo"]["title"] == "SEO"
+    assert snapshot.data["seo"]["title"] == "Create | Preview Cards"  # shared SEO is not a child override
     assert snapshot.data["customisation"]["proof_policy"] == "required"
     with pytest.raises(TypeError): snapshot.data["customisation"]["fields"]["name"]["label"] = "Changed"
     assert shared.read_bytes() == before

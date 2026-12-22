@@ -37,15 +37,15 @@ def saved_read_view(function):
 
 def context_digest():
     """Shared policy/configuration only; remote mappings are product-bound."""
-    if has_request_context() and hasattr(g, '_catalogue_context'):
-        return g._catalogue_context
+    if has_request_context() and hasattr(request, '_catalogue_context'):
+        return request._catalogue_context
     from app.taxonomy_registry import load_configured_registry
     registry = load_configured_registry()
     try: config = drafts.configuration().fingerprint()
     except ValueError: config = None
     value = drafts.digest({'status_policy': 3, 'registry': registry.snapshot.digest if registry.available else registry.status,
         'config': config})
-    if has_request_context(): g._catalogue_context = value
+    if has_request_context(): request._catalogue_context = value
     return value
 
 
@@ -100,10 +100,11 @@ def refresh_context():
 
 def jobs_for(products):
     products = list(products)
-    cache = getattr(g, '_catalogue_jobs', None) if has_request_context() else None
+    # The app context may outlive a request and its SQLAlchemy session.
+    cache = getattr(request, '_catalogue_jobs', None) if has_request_context() else None
     if cache is None:
         cache = {}
-        if has_request_context(): g._catalogue_jobs = cache
+        if has_request_context(): request._catalogue_jobs = cache
     ids = [p.id for p in products if p.id not in cache]
     if ids:
         cache.update({key: None for key in ids})

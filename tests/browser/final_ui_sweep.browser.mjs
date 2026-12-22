@@ -9,7 +9,7 @@ const origin = 'http://127.0.0.1:7503';
 const output = process.env.TLC_BROWSER_OUTPUT || '/tmp/tlc-final-ui-sweep';
 mkdirSync(output, {recursive: true});
 const browser = await chromium.launch({headless: true, executablePath: process.env.TLC_CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', args: ['--disable-background-networking']});
-const expected = ['Catalogue', 'Shopify', 'Operations', 'Settings', 'System'];
+const expected = ['Catalogue', 'Shopify', 'Operations', 'Tools', 'Settings', 'System'];
 
 try {
   const report = [];

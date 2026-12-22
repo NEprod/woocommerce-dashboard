@@ -642,6 +642,10 @@ code { color: var(--color-brand-forest); font-family: var(--font-mono); }
   .products-mobile-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); padding: var(--space-4); }
   .product-mobile-card { border: var(--border-subtle); }
 }
+@media screen and (max-width: 767.98px) {
+  /* Keep focused controls clear of the fixed navigation and device inset. */
+  html:has(.mobile-bottom-nav) { scroll-padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
+}
 @media (max-width: 767.98px) {
   .app-mobile-brand, .workspace-breadcrumb a, .side-summary-card > a { display: inline-flex; min-height: 44px; align-items: center; }
   .override-switch { min-height: 44px; }

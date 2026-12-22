@@ -235,5 +235,7 @@ def test_live_intent_reopens_normal_eligibility_without_inventing_verification(w
     _,_,op_id=approve(product,adapter)
     step(adapter)
     assert db.session.get(CatalogueOperation,op_id).status=='succeeded'
-    assert job.state=='pending' and job.view_pending and job.verified_revision is None
+    assert job.state=='pending' and job.verified_revision is None
+    assert job.operation_id == op_id
+    assert job.view_pending or (job.projected_at and job.view_revision == job.requested_revision)
     assert row.shopify_product_id=='gid://shopify/Product/100' and len(writes(adapter))==1

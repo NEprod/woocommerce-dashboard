@@ -272,6 +272,7 @@ def product_state(product, rows, comparisons=(), mappings=None, *, url_builder=N
                         label="Needs Creating" if classification == "create" else "Update Available" if classification == "update" else "Up to Date",
                         compared_at=(data.get("full_compared_at") or comparison.compared_at.isoformat()) + "Z", change_count=data["change_count"],
                         change_summary=data.get("display_changes", []), blockers=data["blockers"],
+                        conflicting_changes=bool(data.get("conflicting_changes")),
                         remote_status=data["actual_status"].title() + " (last compared)",
                         revision_checked_at=data["revision_checked_at"] + "Z" if data.get("revision_checked_at") else None,
                         message="Cached read-only comparison; this is not post-write verification.")
@@ -357,7 +358,7 @@ def product_state(product, rows, comparisons=(), mappings=None, *, url_builder=N
                 and all(v.get('component') == 'publication' and v.get('kind') == 'authored_configuration'
                         and v.get('reason') == 'Draft/Archived intent cannot request channel publication.'
                         for v in known['missing_evidence']))
-            if state['state'] in {'unknown', 'create', 'draft'} or (state['state'] == 'unavailable' and parked_conflict):
+            if state['state'] in {'unknown', 'create', 'draft'} or (state['state'] in {'unavailable', 'attention'} and parked_conflict):
                 state.update(state='draft', label='Local Draft', remote_status='Not created by TLCDashboard',
                     message='Local Draft — not created on Shopify by TLCDashboard. Channel preferences are retained for Live; automatic creation is paused.',
                     blockers=[], change_count=None, change_summary=[])

@@ -25,6 +25,7 @@ RUN apt-get update && \
 
 COPY --chown=root:root --chmod=0555 app ./app
 COPY --chown=root:root --chmod=0555 migrations ./migrations
+RUN --mount=type=bind,source=scripts/check_source.py,target=/tmp/check_source.py python /tmp/check_source.py
 COPY --chown=root:root --chmod=0444 config.py run.py ./
 COPY --chown=root:root docker/entrypoint.sh /usr/local/bin/docker-entrypoint.sh
 

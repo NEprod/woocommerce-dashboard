@@ -12,7 +12,7 @@ def test_tools_links_use_original_promotions_and_bom_routes(workshop):
     groups = re.findall(r'<details[^>]*data-navigation-group="Tools".*?</details>',html,re.S)
     assert len(groups)==2
     for tools in groups:
-        assert re.findall(r'<a\b[^>]*href="([^"]+)"',tools)==['/production/bom','/promotions/']
+        assert re.findall(r'<a\b[^>]*href="([^"]+)"',tools)==['/production/bom','/promotions/','/hero-campaigns']
         assert 'BOM &amp; Viability Planner' in tools and 'Promotions &amp; Discounts' in tools
         assert ' open>' in tools
     for shopify in re.findall(r'<details[^>]*data-navigation-group="Shopify".*?</details>',html,re.S):

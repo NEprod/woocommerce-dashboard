@@ -374,7 +374,7 @@ def test_item_management_pack_specs_image_location_hierarchy_and_permanent_codes
     Image.new("RGBA",(800,300),(0,0,0,0)).save(png,"PNG")
     png.seek(0)
     saved=client.post(f"/production/item/{wood}/edit",data={"name":"Birch plywood revised","version":"1","unit":"g",
-        "code":"TRY-CHANGE","active":"yes","pack_qty":"5","pack_price":"12.50","sheet_length":"600","sheet_width":"400",
+        "code":"WOOD","active":"yes","pack_qty":"5","pack_price":"12.50","sheet_length":"600","sheet_width":"400",
         "sheet_thickness":"3","image":(png,"picture.png")})
     assert saved.status_code == 303
     image=client.get(f"/production/item/{wood}/image.jpg")
@@ -629,7 +629,8 @@ def test_receiving_opening_counts_transfers_idempotence_and_correction(workshop)
         assert stock.balance(switches)==58*stock.SCALE
         assert stock.balance(switches,drawer)==10*stock.SCALE
         for stmt in ("UPDATE inventory_movement SET qty=2", "DELETE FROM inventory_transaction", "UPDATE inventory_identity SET code='OTHER'"):
-            with pytest.raises(IntegrityError, match="immutable"):
+            message = 'audited item barcode correction' if 'inventory_identity' in stmt else 'immutable'
+            with pytest.raises(IntegrityError, match=message):
                 db.session.execute(text(stmt))
             db.session.rollback()
 

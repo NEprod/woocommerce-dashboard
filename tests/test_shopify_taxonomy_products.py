@@ -308,7 +308,7 @@ def test_scope_blockers_keep_read_only_comparison_available(world, registry):
     adapter.test_connection = lambda config: {"shop_id": "gid://shopify/Shop/42", "scopes": ["read_products"]}
     plan, token = drafts.preview(world[0], adapter)
     assert token is None and any("write_products" in b for b in plan["blockers"])
-    assert status(world[0])["label"] == "Needs Creating"
+    assert status(world[0])["label"] == "Local Draft"
     with pytest.raises(ShopifyError, match="write_products"):
         taxonomy.review_mapping("categories:birthday", "create", adapter=adapter)
     assert "collection_create" not in adapter.calls

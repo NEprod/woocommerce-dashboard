@@ -348,7 +348,7 @@ def test_folder_name_is_the_shared_collection_display_title_everywhere(
     assert "Shared product title" in detail
     assert "Fictional Greeting Cards" in detail
     assert any(group["name"] == "Fictional Cards" for group in products["groups"])
-    assert f'<a href="/collections/{ids["Fictional Cards"]}">Fictional Cards</a>' in product_detail
+    assert f'href="/collections/{ids["Fictional Cards"]}">View Collection</a>' in product_detail
     assert "Collection</dt><dd>Fictional Cards" in editor
     assert "Shared product title</dt><dd>Fictional Greeting Cards" in editor
 

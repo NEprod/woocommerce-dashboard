@@ -251,6 +251,8 @@ def test_token_rotation_during_review_preserves_full_draft_safety(world, monkeyp
             elif query == connection.STAGE_QUERY:
                 images = [dict(filename=i["filename"], mime=i["mimeType"], size=int(i["fileSize"])) for i in variables["input"]]
                 data = fake.stage_images(settings, images)
+            elif query == connection.FIND_DRAFT_QUERY:
+                data = {"products": fake.find_draft(settings, variables["query"].removeprefix("handle:"))}
             elif query == connection.SKU_QUERY:
                 data = {"productVariants": fake.find_sku(settings, product.sku)}
             elif query == connection.CREATE_QUERY:

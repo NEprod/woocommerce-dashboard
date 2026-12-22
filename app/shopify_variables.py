@@ -281,7 +281,11 @@ def compare(plan, row, data, remote, *, initial_variant=None):
             used.add(mapping["id"])
             current_media=[m["id"] for m in by_id[mapping["id"]].get("media",{}).get("nodes",[])]
             previous=next((old for old in data["plan"]["variants"] if old["identity"]==v["identity"]),None)
-            expected_before = sources.get(previous.get('media_source')) if previous else None
+            # A verified, interrupted Create has only Shopify's blank initial
+            # variant. Its planned image has never been attached. Any actual
+            # association here is unexpected and must still block recovery.
+            expected_before = (sources.get(previous.get('media_source'))
+                               if previous and initial_variant is None else None)
             if current_media != ([expected_before] if expected_before else []):
                 plan['blockers'].append('Existing variant media differs from its retained mapping: '+v['sku'])
             for field in variant_rows(v,by_id[mapping["id"]]):
@@ -1090,7 +1094,12 @@ def run_variable_checkpoint(row,data,config,adapter,*,creating):
             payload = drafts.payload_result(result,'productVariantsBulkCreate')
             acknowledge(row,data,payload,targets,'variant_create',commit=False)
         effect(row,data,'variant_create',lambda:adapter.create_variants(config,row.shopify_product_id,additions),accept)
-    if not creating:
+    # Newly acknowledged variants can be absent from an immediate read.
+    # A resumed blank draft has no old links to detach. Use the same bounded
+    # verification below as a fresh creation, never skip retirement on edits.
+    initial_completion = (plan.get('creation_resume') and not creating
+                          and not any(actions[key] for key in ('add', 'retire', 'reorder')))
+    if not creating and not initial_completion:
         from app.shopify_capacity import BackgroundYield
         remote=adapter.read_variable(config,row.shopify_product_id,plan['managed']['namespace'])
         nodes={v['id']:v for v in remote_identity(row,data,remote)}

@@ -82,8 +82,8 @@ def test_shell_uses_neutral_branding_local_assets_and_accessible_navigation(
     assert response.status_code == 200
     html = response.get_data(as_text=True)
 
-    assert "WooCommerce Dashboard" in html
-    assert "Tender Loving Creations" not in html
+    assert "TLCDashboard" in html
+    assert "Tender Loving Creations · Catalogue and business operations" in html
     assert "tlcNavbar" not in html
     assert "cdn.jsdelivr.net" not in html
     assert "cdnjs.cloudflare.com" not in html
@@ -103,7 +103,7 @@ def test_shell_uses_neutral_branding_local_assets_and_accessible_navigation(
     assert "Operations" in html
     assert "Metadata" in html
     assert "System" in html
-    assert "WooCommerce" in html
+    assert "Shopify" in html and "WooCommerce" not in html
     assert "account-avatar" not in html
 
 
@@ -135,11 +135,13 @@ def test_planned_pages_are_professional_and_do_not_claim_live_features(
     authenticated_client,
 ):
     expected = {
-        "/orders": "Orders",
+
         "/website-automation": "Website Automation",
         "/analytics": "Analytics",
     }
 
+    orders = authenticated_client.get("/orders", follow_redirects=True)
+    assert orders.status_code == 200 and b"Orders" in orders.data
     for route, title in expected.items():
         response = authenticated_client.get(route)
         assert response.status_code == 200
@@ -148,12 +150,12 @@ def test_planned_pages_are_professional_and_do_not_claim_live_features(
         assert "Planned" in html
         assert "not available in this release" in html
 
-    for route, title in {"/scanner": "Scanner workspace", "/operations": "Operation History"}.items():
+    for route, title in {"/scanner": "Scanner workspace", "/operations": "Event History"}.items():
         html = authenticated_client.get(route).get_data(as_text=True)
         assert title in html
         assert "Planned" not in html
-    sync_html = authenticated_client.get("/woo-sync").get_data(as_text=True)
-    assert "Woo Product Sync" in sync_html and "Planned" not in sync_html
+    disabled = authenticated_client.get("/woo-sync")
+    assert disabled.status_code == 302 and disabled.location.endswith("/settings/commerce")
 
     settings_html = authenticated_client.get("/settings").get_data(as_text=True)
     assert "Storage and mounts" in settings_html
@@ -220,12 +222,12 @@ def test_design_tokens_and_project_owned_icon_sprite_are_centralized():
         assert token in stylesheet
 
     assert "color-scheme: light" in stylesheet
-    assert "--color-canvas: #F6F5F1" in stylesheet
+    assert "--color-canvas: #F8F3E7" in stylesheet
     assert "--color-surface-dark: #10262D" in stylesheet
 
     assert "--tlc-" not in stylesheet
     assert ".btn-tlc" not in stylesheet
-    assert "Tender Loving Creations" not in templates
+    assert "Tender Loving Creations · Catalogue and business operations" in templates
     assert "tlcNavbar" not in templates
     assert icon_sprite.is_file()
     assert shell_script.is_file()

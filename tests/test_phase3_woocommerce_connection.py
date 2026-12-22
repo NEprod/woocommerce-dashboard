@@ -28,6 +28,11 @@ KEY = "ck_" + "k" * 40
 SECRET = "cs_" + "s" * 40
 
 
+@pytest.fixture(autouse=True)
+def legacy_transport(monkeypatch):
+    monkeypatch.setenv("TLC_WOO_RECOVERY_ENABLED", "true")
+
+
 class FakeResponse:
     def __init__(self, status=200, payload=None, *, headers=None, raw=None):
         self.status_code = status
@@ -573,7 +578,7 @@ def test_discord_uses_one_bounded_grouped_limitation_summary(monkeypatch):
 def test_light_detail_cards_reset_inherited_dark_panel_foreground():
     css = (ROOT / "app" / "static" / "assets" / "css" / "custom.css").read_text()
     rule = next(line for line in css.splitlines() if line.startswith(".collection-card-metrics > div, .detail-definition-grid > div"))
-    assert "color: var(--color-text-primary)" in rule
+    assert "color: var(--color-brand-text)" in rule
 
 
 @pytest.mark.parametrize("status", [401, 403, 404, 429, 500, 502, 503, 504])
@@ -746,9 +751,8 @@ def test_woocommerce_credentials_are_redacted_from_diagnostics():
 def test_settings_and_unraid_are_safe_and_environment_only(woo_app):
     html = _client(woo_app).get("/settings").get_data(as_text=True)
     assert "WooCommerce connection" in html
-    assert "Runtime environment" in html
-    assert "Woo writes" in html and "Only through separately reviewed publishing and Taxonomy Sync" in html
-    assert "never from this health page" in html
+    assert "Read-only Docker configuration" in html and "Legacy integrations" in html
+    assert 'href="/woocommerce"' in html and '/woocommerce/publish' not in html
     assert KEY not in html and SECRET not in html
     xml = (ROOT / "unraid" / "my-tlcdashboard-production.xml").read_text()
     for variable in ("WOO_STORE_URL", "WOO_CONSUMER_KEY", "WOO_CONSUMER_SECRET"):

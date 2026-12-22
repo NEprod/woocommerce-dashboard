@@ -1,4 +1,36 @@
-# Roadmap
+# TLCDashboard roadmap
+
+## Phase 1 · Repository recovery and stabilisation · Complete · release approved
+
+Started 21 December 2026 from manufacturing-bom-v2 at 0f51c70. This register records local results only. No deployment or operational changes are implied. Preserve the running store and all historical identity, order, stock and recovery data.
+
+| Milestone | Status | Evidence and next action |
+|---|---|---|
+| 01 Recovery baseline | Complete | Verified local Git bundle plus 2,416 source files against SHA-256 values in backups/phase1-20261221. Includes pending edits and untracked files. Excludes ignored runtime storage and credentials. |
+| 02 Duplicate investigation and prevention | Complete | All 808 copies byte-match revision 48a0548 (22 November). No evidence identifies the copying process. Added a local and Docker source check which rejected all 808 in the local tree. |
+| 03 Identical copies | Complete | 704 byte-identical copies removed after checks against live counterparts, the recovery archive and Git history. No originals removed. |
+| 04 Differing copies | Complete | 104 older versions removed after verifying every blob at the corresponding path in 48a0548. No unique changes to merge. Preserved all four unpaired files. |
+| 05 Migration integrity | Complete | One head, 0033_manufacturing. All nine database migration checks and three new source-integrity tests passed, including duplicate and multiple-head rejection. No database was upgraded in place. |
+| 06 Regression repair | Complete locally | Repaired Shopify recovery, readback limits, availability review, Operations queries and phone Save clearance. 4,180 Python checks passed and 12 skipped. All 401 JavaScript checks passed. See the verification report for browser coverage and exceptions. |
+| 07 Dead files | Complete | Excluded six unreferenced helpers and desktop tools from server images. Retained source for historical use and kept recovery, print and snapshot dependencies. |
+| 08 WooCommerce retirement | Complete | Shopify setup by default. Local Woo recovery requires explicit opt-in. Seven access tests passed. |
+| 09 Documentation | Complete | Private independent review, [verification](audit-2026-12-21/phase-1-verification.md), README and recovery instructions updated. |
+| 10 Install, upgrade and restore | Complete locally | Network-disabled Docker setup, restore and restart passed. Upgrade from 0032, restore and re-upgrade preserved a fictional BOM. No live migration during testing. |
+
+**Release approval · 22 December.** Approved for GitHub main and develop and Docker Hub develop and latest. Verify both platforms and branch tips after publication. Deployment to Unraid remains separate. See [verification limits](audit-2026-12-21/phase-1-verification.md).
+
+## Next phases
+
+| Phase | Status | Scope |
+|---|---|---|
+| 2 | Pending | Performance, reliability, scanner and publishing limits. Audit UTC timestamps and legacy SQLAlchemy lookups with regression tests before replacing them. |
+| 3 | Pending | UI consistency, navigation, mobile and hero completion |
+| 4 | Pending | Workshop library, materials, component entry, profiles and costing |
+| 5 | Pending | Production files, fulfilment, technical files and actual profitability |
+
+The private audit and delivery backlog are a dated snapshot. Use this register for current status. The older notes below include past deployment targets and superseded assumptions.
+
+## Earlier work and acceptance notes
 
 ## Accept Operations Health reporting repair
 

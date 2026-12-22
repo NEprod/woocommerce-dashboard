@@ -196,6 +196,10 @@ def test_informational_first_use_multiple_terms_and_explicit_clear(world,registr
     assert len(json.loads(next(iter(adapter.attr_values.values()))["value"]))==2
     _,token=drafts.preview(world[0],adapter); assert token is None
     (world[1]/"product_info.json").write_text(json.dumps({"attributes":{"Occasion":[]},"variation_attributes":[]}))
+    # Empty additions leave shared values intact. Clear at the owning layer.
+    plan,token=drafts.preview(world[0],adapter)
+    assert plan["classification"]=="no_change" and token is None
+    change(world,attributes={"Occasion":[]})
     plan,token=drafts.preview(world[0],adapter)
     assert plan["classification"]=="update" and plan["attributes"][0]["action"]=="Clear owned references"
     assert drafts.confirm(token,True,adapter).state=="verified"

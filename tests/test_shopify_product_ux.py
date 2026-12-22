@@ -82,17 +82,19 @@ def test_compact_card_cached_evidence_and_responsive_review(world, monkeypatch):
     monkeypatch.setattr("app.shopify_connection.ShopifyAdapter.test_connection", lambda *a: (_ for _ in ()).throw(AssertionError("Page performed remote read")))
     client = _client(current_app._get_current_object())
     html = client.get(f"/products/{product.id}").get_data(as_text=True)
-    assert "Review &amp; Sync" in html and "Cached verification" in html and "Up to Date" in html
-    assert "Identity &amp; History" in html and ">Shopify</a>" in html
+    assert "Review &amp; Sync" in html and "Last successful verification" in html and "Up to Date" in html
+    assert "Identity &amp; History" in html and ">View Shopify Product</a>" in html
     assert "WooCommerce Dashboard" not in html
     plan, token = drafts.preview(product, adapter)
+    from app.product_presentation import review_display, action_label
     from flask import render_template
     from flask_wtf import FlaskForm
     with current_app.test_request_context():
         html = render_template("shopify_drafts.html", form=FlaskForm(), plan=plan, token=token,
-            error=None, scoped_product=product, products=[product], identities=[row], review_rows=review_rows(plan))
-    assert "Advanced Details" in html and 'data-label="Reviewed"' in html
-    assert "Already matching" in html and "No Change" in html
+            error=None, scoped_product=product, products=[product], identities=[row], review_rows=review_rows(plan),
+            review_display=review_display(plan, review_rows(plan)), action_label=action_label, image_preview_urls={})
+    assert "Advanced Review Options" in html and "data-review-matching" in html
+    assert "Already Matching" in html and token is None and plan["classification"] == "no_change"
 
 
 def test_live_intent_remains_blocked_without_mutating_source(world):
@@ -100,7 +102,7 @@ def test_live_intent_remains_blocked_without_mutating_source(world):
     change(world, live=True)
     before = world[2].read_bytes()
     plan, token = drafts.preview(product, adapter)
-    assert token is None and any("Live intent" in b for b in plan["blockers"])
+    assert token is None and plan["publication"]["pending"] and "read_publications" in plan["publication"]["reason"]
     assert world[2].read_bytes() == before and "product_update" not in adapter.calls
     from flask import current_app
     with current_app.test_request_context():

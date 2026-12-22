@@ -1,10 +1,10 @@
 {% extends 'layouts/base.html' %}
 {% block title %}Automatic Publishing Settings{% endblock %}
 {% block content %}
-<header class="page-heading"><h1>Automatic Publishing Settings</h1><p>Store-bound authority, separate from queue monitoring. Automatic work waits ten minutes after startup.</p></header>
+<header class="page-heading"><h1>Automatic Publishing Settings</h1><p>Automatic work waits ten minutes after startup.</p></header>
 {% include 'includes/_publishing_navigation.html' %}
 <section class="workspace-panel"><h2>{{ 'Enabled' if policy.enabled else 'Paused — no automatic product writes' }}</h2>
-<p>Scanned Live changes publish hourly. Linked Draft metadata remains local; Live→Draft prioritises a status-only change. Manual signed Review &amp; Sync and acknowledged Sync Now remain available.</p>
+<p>Scanned Live changes publish hourly. Linked Draft metadata stays local. Moving Live to Draft prioritises a status-only change.</p>
 {% if error %}<p class="alert alert-danger" role="alert">{{ error }}</p>{% endif %}
 <h3 class="ui-section-title">Store-bound scope &amp; authority</h3><form method="post">{{ form.hidden_tag() }}
 <label class="check-row"><input type="checkbox" name="enabled" value="yes" {% if policy.enabled %}checked{% endif %}> Enable automatic publishing</label>
@@ -12,5 +12,6 @@
 <details><summary>Optional TLC Live-required fields</summary><p>No additional requirements unless selected. Drafts remain saveable.</p>
 {% for field in required|sort %}<label class="check-row"><input type="checkbox" name="required_fields" value="{{ field }}" {% if field in selected %}checked{% endif %}> {{ field|replace('_',' ')|title }}</label>{% endfor %}</details>
 <button class="btn btn-primary">Save publishing authority</button></form>
+<p>These permissions apply to this store. Monitoring the queue does not enable publishing. Manual signed Review &amp; Sync and acknowledged Sync Now remain available.</p>
 <p>Pausing retains pending work and recovery evidence. It does not undo existing Shopify changes or active sales.</p></section>
 {% endblock %}

@@ -96,7 +96,8 @@ def test_migration_is_sku_projection_and_preserves_product(tmp_path):
     assert connection.execute("SELECT sku FROM product WHERE id=41").fetchone() == ("KEEP",)
     product_columns = {row[1] for row in connection.execute("PRAGMA table_info(product)")}
     assert {"relationship_source_kind", "relationships_updated_at"} <= product_columns
-    assert connection.execute("SELECT version_num FROM alembic_version").fetchone()[0] == "0008_woo_taxonomy_identity"
+    from app.database import migration_head
+    assert connection.execute("SELECT version_num FROM alembic_version").fetchone()[0] == migration_head()
     connection.close()
 
 

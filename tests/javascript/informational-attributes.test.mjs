@@ -79,11 +79,11 @@ function replacementContext(approve=true){
     attributeValues:()=>structuredClone(view),renderAttributes:v=>{view=structuredClone(v);},
     simpleProduct:()=>false,resolvedVariation:true,driverNames:['Material'],
     setControlState:()=>{},setDirty:()=>{},updateFinishedPreview:()=>{},queueTitlePreview:()=>{},
-    guided:{addEventListener:(_,fn)=>handler=fn}});
+    guided:{querySelector:()=>null,addEventListener:(_,fn)=>handler=fn}});
   const helper=source.slice(source.indexOf('  async function changeAttributeReplacement('),source.indexOf('  function attributeProjection('));
   const start=source.indexOf('  guided.addEventListener("change",');
   const end=source.indexOf('  guided.addEventListener("click",',start);
-  vm.runInContext(helper+source.slice(start,end),ctx);
+  vm.runInContext(extract('euIdentifierState','setControlState')+helper+source.slice(start,end),ctx);
   return {ctx,toggle,change:checked=>{toggle.checked=checked;return handler({target:toggle});},view:()=>view,prompts:()=>prompts};
 }
 

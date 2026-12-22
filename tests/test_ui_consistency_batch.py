@@ -57,11 +57,11 @@ def test_dashboard_heading_precedes_stock_and_retains_all_destinations(workshop)
     assert html.count('#icon-orders') >= 3
 
 
-def test_operations_groups_retain_all_fifteen_destinations(workshop):
+def test_operations_groups_retain_all_sixteen_destinations(workshop):
     client = client_for(workshop)
     with workshop.test_request_context():
         destination = url_for('inventory.home')
-        expected = [url_for('fulfilment.index'), url_for('fulfilment.replenishment'),
+        expected = [url_for('inventory.adaptive_stock'), url_for('fulfilment.index'), url_for('fulfilment.replenishment'),
                     url_for('inventory.lookup'), url_for('inventory.create_batches'),
                     url_for('inventory.bom_planner'), url_for('inventory.costing_settings'),
                     url_for('inventory.locations')]
@@ -77,12 +77,12 @@ def test_operations_groups_retain_all_fifteen_destinations(workshop):
     assert home.count('<section aria-labelledby=') == 3
     assert 'class="app-card"' not in home
     tiles = [attrs for tag, attrs in Elements(home).elements if tag == 'a' and 'workshop-tile' in attrs.get('class', '').split()]
-    assert len(tiles) == 13
+    assert len(tiles) == 14
     assert sum('is-primary-action' in attrs['class'] for attrs in tiles) == 3
     assert 'No stock changes yet.' in home
     for symbol in ['printer', 'receive', 'move', 'clipboard-check', 'flag', 'layers', 'location', 'minus-circle']:
         assert f'#icon-{symbol}' in home
-    assert home.count('#icon-arrow-right') == 13
+    assert home.count('#icon-arrow-right') == 14
     assert not any(tag in {'form', 'button'} for tag, _ in Elements(home).elements)
 
 

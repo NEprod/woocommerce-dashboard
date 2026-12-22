@@ -88,7 +88,7 @@ def test_scanner_lists_only_supported_modes_and_safe_readiness(operations_app):
     assert all(label in html for label in ("Append", "Update", "Full"))
     assert "Reconstruction" not in html
     assert "Catalogue available" in html
-    assert "Output available" in html
+    assert "App data available" in html and "Output available" not in html
     assert str(operations_app.instance_path) not in html
     assert "/tmp/" not in html
 
@@ -144,10 +144,10 @@ def test_dashboard_links_directly_to_the_same_active_operation(operations_app, m
     assert "Open Operation" in html
 
 
-def test_missing_output_mount_blocks_start_without_exposing_path(operations_app, monkeypatch):
+def test_missing_catalogue_mount_blocks_start_without_exposing_path(operations_app, monkeypatch):
     from app import routes
     with operations_app.app_context():
-        Settings.query.first().output_folder = "/not/a/real/output/location"
+        Settings.query.first().product_folder = "/not/a/real/catalogue/location"
         db.session.commit()
     monkeypatch.setattr(routes, "start_scan", lambda *a, **k: pytest.fail("runner started"))
     response = _client(operations_app).post("/scanner/start", json={"mode": "append", "confirm_operation": True})
@@ -159,9 +159,9 @@ def test_operations_browser_is_paginated_filterable_and_uses_folder_name(operati
     response = _client(operations_app).get("/operations?status=failed&type=append&per_page=25")
     html = response.get_data(as_text=True)
     assert response.status_code == 200
-    assert "Operation History" in html
+    assert "Event History" in html
     assert "Page 1" in html
-    assert "Folder Collection" in html
+    assert "Fictional Product" in html
     assert "Shared metadata title" not in html
     assert len(html.encode()) < 250_000
 
@@ -235,7 +235,7 @@ def test_operation_browser_and_detail_queries_remain_bounded(operations_app):
 
 def test_navigation_marks_operation_detail_active(operations_app):
     html = _client(operations_app).get("/operations/operation00000000000000000000000").get_data(as_text=True)
-    assert 'title="Operations"' in html
+    assert 'href="/operations" aria-current="page" title="Event History"' in html
     assert 'aria-current="page"' in html
 
 
@@ -317,3 +317,19 @@ def test_notification_event_is_process_idempotent():
         assert calls == [1]
     finally:
         _runs.pop("notification-idempotency", None)
+
+
+def test_operations_page_count_including_empty_results(operations_app):
+    from app.operations_workspace import operations_browser, parse_operation_filters
+
+    with operations_app.test_request_context('/operations'):
+        for args, count, total, pages in [
+            ({"page": "3"}, 15, 65, 3),
+            ({"page": "4"}, 0, 65, 3),
+            ({"q": "no-such-operation"}, 0, 0, 1),
+        ]:
+            result = operations_browser(parse_operation_filters(args))
+            assert len(result["items"]) == count
+            assert result["pagination"]["total"] == total
+            assert result["pagination"]["pages"] == pages
+            assert result["pagination"]["next_url"] is None
