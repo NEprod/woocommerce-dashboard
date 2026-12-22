@@ -21,7 +21,7 @@ Started 21 December 2026 from manufacturing-bom-v2 at 0f51c70. This register rec
 
 ## Next phases
 
-[Option B milestone register](OPTION_B.md) · Local work in progress. Certification excluded.
+[Option B milestone register](OPTION_B.md) · First workshop release published 22 December 2026. GitHub main and develop verified at d98c9a1. Docker Hub latest and develop verified on AMD64 and ARM64. Unraid deployment and live acceptance remain separate. Certification excluded.
 
 | Phase | Status | Scope |
 |---|---|---|

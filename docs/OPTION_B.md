@@ -1,6 +1,6 @@
-# Option B · local implementation register
+# Option B · workshop release register
 
-Base revision c40ff04. This work is for review in a disposable environment. There is no deployment approval for this branch. No existing material has been classified automatically. Certification, safety documentation and evidence exports are outside this work.
+Base revision c40ff04. The first workshop checkpoint has been published. Deployment to Unraid remains separate. No existing material has been classified automatically. Certification, safety documentation and evidence exports are outside this work.
 
 ## Phase 2 · Reliability and performance
 
@@ -41,9 +41,9 @@ Existing items appear under Unclassified until an operator selects a type. Chang
 - Order Fulfilment → Order profit worksheet shows picks net of controlled returns. Enter confirmed GBP revenue and costs, including explicit zeros. The result is temporary. It is not a historical report. A pick alone is insufficient evidence of actual cost. Automatic reconciliation of fees, labour, overhead and refunds, historical profit reporting and additional dispatch integrations remain open.
 - Existing picking, proof, barcode and dispatch controls remain in place. No new stock postings, machine commands, external messages or store updates are triggered by these reviews.
 
-## Before release
+## Before deployment
 
-Review the local workflows and outstanding decisions first. For a future release, verify an operational backup and isolated restore before migration. Keep catalogue data, operational SQLite and linked files together for recovery. No production migration, live test, branch push, image publication or Unraid update is included in this checkpoint.
+Review the local workflows and outstanding decisions first. For a future release, verify an operational backup and isolated restore before migration. Keep catalogue data, operational SQLite and linked files together for recovery. The release did not run a production migration, change the live store or update Unraid.
 
 ## Local verification · 22 December 2026
 
@@ -52,3 +52,12 @@ Review the local workflows and outstanding decisions first. For a future release
 - All 401 JavaScript checks passed. Chrome at 1440 and 390 pixels covered 39 Production views per width, workshop forms, local Hero schedules and uploads, order lookup with a simulated camera, partial picks, the worksheet, navigation and overflow. No live shop, physical printer, scanner or network share was tested.
 - With 1,000 synthetic products, the existing reference reuse path made 4,375 mocked requests compared with 20,125 without reuse. Classifications matched across 15, 100, 500 and 1,000 products. These results do not measure live Shopify costs.
 - Boundary example verified with disposable stock. At 200 g available, a 200 g minimum and an 800 g target, the suggestion is 600 g. Planning that amount retains the warning but suppresses another suggestion. Planning alone leaves the ledger unchanged.
+
+
+## Publication verified · 22 December 2026
+
+- GitHub main and develop both resolved to `d98c9a10c6de6cb051922ea82a31b0e3894b892b`. Docker Hub `neprod/woocommerce-dashboard:develop` and `:latest` both resolved to `sha256:a22437bcb83213c1d452845019e1c0958f54abd32b07cad86a81d5d3c6ac7e42`. Both architectures booted from each published digest check.
+- Fresh export of this single commit passed 4,196 Python checks and 401 JavaScript checks with no failures. The default run skipped 11 retired writes, one external reference and three optional scaling cases tested separately during development. Desktop and phone browser fixtures passed again.
+- Network-disabled Docker checks passed fresh setup, upgrade from 0033 to 0035, restart, backup restoration and repeat upgrade on both architectures. The fictional inventory, recipe, planned batch and movements survived. No existing item was classified.
+- Previous Git revision `c40ff04dcb3d069e65bb5db0552cdca63f1cf2ab` and previous Docker index `sha256:0b8adc1c36fa85c4a676286762f17854dfb678df5f0b753532662d5ab8cc32e6`. Take a verified pre-upgrade backup before deployment. Restoring an older image alone does not reverse schema changes. Preserve any subsequent operational changes separately before considering a restore.
+- Temporary builder, cache, verification containers and local image references removed. Original Docker image inventory verified unchanged. No system-wide prune.
