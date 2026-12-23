@@ -51,7 +51,7 @@ try {
     await checkControls(); await noOverflow();
     await page.screenshot({path:`/tmp/tlc-occasions-${width}-editor.png`,fullPage:true});
     await page.getByRole('button',{name:'Save campaign locally',exact:true}).click();
-    const row=page.locator('tbody tr').filter({hasText:campaignName});
+    const row=page.locator('tbody tr').filter({hasText:campaignName,has:page.getByText('Edit & preview',{exact:true})});
     await row.getByRole('link',{name:'Edit & preview',exact:true}).click();
     assert.equal(await page.locator('[name=occasion_start]').inputValue(),'2027-02-01');
     await page.getByRole('button',{name:'Load latest recommendation',exact:true}).click();
@@ -66,7 +66,7 @@ try {
     assert.equal(await page.locator('[name=date_review]').isChecked(),false);
     await page.locator('[name=date_review]').check();
     await page.getByRole('button',{name:'Save campaign locally',exact:true}).click();
-    const saved=page.locator('tbody tr').filter({hasText:campaignName});
+    const saved=page.locator('tbody tr').filter({hasText:campaignName,has:page.getByText('Edit & preview',{exact:true})});
     assert.ok((await saved.innerText()).includes('2027-02-01'));
     assert.ok((await saved.innerText()).includes('2028-03-05'));
     await noOverflow();
@@ -80,7 +80,7 @@ try {
       await page.goto(origin+'/hero-campaigns');
       const notices=page.getByRole('region',{name:'Occasion date reviews'});
       assert.ok((await notices.innerText()).includes('Recommendation changed — saved dates unchanged'));
-      assert.ok((await page.locator('tbody tr').filter({hasText:campaignName}).innerText()).includes('2027-02-01'));
+      assert.ok((await page.locator('tbody tr').filter({hasText:campaignName,has:page.getByText('Edit & preview',{exact:true})}).innerText()).includes('2027-02-01'));
       await page.screenshot({path:'/tmp/tlc-occasions-390-reviews.png',fullPage:true});
     }
     assert.deepEqual(errors,[]);

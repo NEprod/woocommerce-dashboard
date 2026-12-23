@@ -5,7 +5,7 @@ from flask_login import current_user, login_required
 from app import hero_campaigns as heroes
 from app.inventory.images import ImageUploadError
 from app import hero_occasions as occasions
-from app import hero_artwork, hero_shopify
+from app import hero_artwork, hero_shopify, hero_planner as planner
 from app.shopify_connection import ShopifyError
 from app.commerce_config import CommerceConfigError
 
@@ -55,16 +55,9 @@ def index():
     at, error = None, None
     if request.args.get('when'):
         try:
-            at = datetime.strptime(request.args['when'], '%Y-%m-%dT%H:%M').replace(tzinfo=heroes.LONDON)
-            if not 2000 <= at.year <= 2100:
-                raise ValueError()
-            # Reject nonexistent/ambiguous London wall times rather than guessing.
-            if (at.astimezone(heroes.timezone.utc).astimezone(heroes.LONDON).replace(tzinfo=None) != at.replace(tzinfo=None)
-                    or at.utcoffset() != at.replace(fold=1).utcoffset()):
-                raise ValueError()
-        except ValueError:
-            error = 'Choose an unambiguous Europe/London time between 2000 and 2100, outside the clock-change gap/repeated hour.'
-            at = None
+            at = planner.london_time(request.args['when'])
+        except heroes.CampaignError as exc:
+            error = str(exc)
     view = heroes.schedule(data, at)
     timeline = heroes.rotation_preview(data, view['at'])
     try:
@@ -73,7 +66,10 @@ def index():
     except (heroes.CampaignError, CommerceConfigError, OSError):
         artwork_review, review_warnings = [], ['Preparation receipts could not be checked. Review Shopify preparation.']
     config,_=occasions.load()
-    return render_template('hero/index.html', data=data, timeline=timeline,
+    upcoming = sorted((e for e in view['entries'] if e['label']=='Upcoming' and
+                       (e['start'].date()-view['at'].date()).days<=30),key=lambda e:e['start'])
+    return render_template('hero/index.html', data=data, timeline=timeline, upcoming=upcoming,
+                           missing_artwork=planner.missing_artwork,
                            gaps=any(not r['selected'] for r in timeline), artwork_review=artwork_review,
                            review_warnings=review_warnings, revision=revision, view=view, error=error,
                            notices=occasions.notices(data['campaigns'],config), presets=occasions.LIBRARY), 422 if error else 200
@@ -86,6 +82,9 @@ def edit(campaign_id=None):
     old = next((r for r in data['campaigns'] if r['id'] == campaign_id), None) if campaign_id else heroes.defaults()
     if old is None:
         abort(404)
+    if not campaign_id and request.method=='GET' and request.args.get('start'):
+        start = planner.london_time(request.args['start']+'T12:00').date().isoformat()
+        old.update(kind='promotion',starts=start,ends=start)
     row, error = dict(old), None
     config,_=occasions.load()
     if request.method == 'POST':
@@ -113,7 +112,11 @@ def edit(campaign_id=None):
                     current['campaigns'].append(row)
             flash('Campaign saved locally. The live hero was not changed.', 'success')
             try:
-                _,saved_revision=heroes.load()
+                if request.form.get('local_only')=='yes':
+                    return redirect(url_for('hero.index'))
+                saved,saved_revision=heroes.load()
+                if planner.find(saved,row['id']) != row:
+                    raise heroes.CampaignError('Campaign changed again before upload. Check the saved version.')
                 pending=hero_shopify.automatic_saved(row['id'],saved_revision)
                 for message in pending: flash(message+' Open Shopify preparation to resolve it. The campaign is saved; the live hero is unchanged.','warning')
                 if hero_shopify.load()['auto_upload']:
@@ -139,7 +142,8 @@ def edit(campaign_id=None):
         artwork_links={role:hero_shopify.current_asset(row,role,prep_state) for role in ('desktop','mobile')}
     except (heroes.CampaignError,OSError):
         artwork_links={}
-    return render_template('hero/edit.html', row=row, revision=revision, error=error,
+        prep_state={}
+    return render_template('hero/edit.html', row=row, revision=revision, error=error, auto_upload=prep_state.get('auto_upload',False),
                            presets=occasions.PRESETS, selected_occasion=selected, occasion_year=year,
                            rec=rec, approved=approved, existing=bool(campaign_id),artwork_links=artwork_links), 422 if error else 200
 
@@ -220,6 +224,9 @@ def shopify_preparation():
             if action=='refresh':
                 hero_shopify.refresh()
                 message='Shopify preparation readback refreshed. No hero values or theme were changed.'
+            elif action=='review_staged':
+                hero_shopify.review_staged(request.form.get('revision'))
+                message='Definitions and staged file IDs checked. Live values and theme bindings still need review.'
             elif action=='automatic' and request.form.get('confirm')=='yes':
                 hero_shopify.set_automatic(request.form.get('enabled')=='yes')
                 message='Upload-on-save setting saved. Existing campaigns are not bulk-uploaded; their next save checks only changed artwork. Live hero values remain untouched.'
@@ -252,3 +259,57 @@ def image(digest):
                         headers={'Cache-Control': 'private, max-age=3600', 'X-Content-Type-Options': 'nosniff'})
     except (heroes.CampaignError, OSError):
         abort(404)
+
+
+@hero.route('/calendar', methods=['GET','POST'])
+def calendar():
+    today=datetime.now(heroes.LONDON).date()
+    raw=request.values.get('month',today.strftime('%Y-%m'))
+    if request.method=='POST':
+        with heroes.edit(request.form.get('revision')) as current:
+            row=planner.find(current,request.form.get('campaign'))
+            if request.form.get('action')=='copy':
+                year=request.form.get('year','')
+                if not (year.isdecimal() and len(year)==4):
+                    raise heroes.CampaignError('Enter a four-digit year.')
+                clone=planner.duplicate(row,int(year))
+                current['campaigns'].append(clone)
+            elif request.form.get('action')=='move' and request.form.get('confirm')=='yes':
+                planner.move(row,request.form.get('start'))
+                raw=row['starts'][:7]
+            else:
+                raise heroes.CampaignError('Review the new date before moving a campaign.')
+        if request.form.get('action')=='copy':
+            flash('Paused copy created. Review the dates and artwork before enabling. No Shopify files were created.','success')
+            return redirect(url_for('hero.edit',campaign_id=clone['id'],year=year))
+        flash('Start date updated locally. The run length and artwork are unchanged.','success')
+        return redirect(url_for('hero.calendar',month=raw))
+    data,revision=heroes.load()
+    month=planner.month_view(data,raw)
+    return render_template('hero/calendar.html',month=month,data=data,revision=revision,today=today,
+                           movable=[r for r in data['campaigns'] if r['kind'] in ('release','promotion')])
+
+
+@hero.route('/rehearsal',methods=['GET','POST'])
+def rehearsal():
+    if request.method=='POST':
+        with heroes.edit(request.form.get('revision')) as data:
+            planner.rehearse(data,request.form)
+        flash('Local rehearsal updated. The schedule and Shopify are unchanged.','success')
+        return redirect(url_for('hero.rehearsal',when=request.form.get('when','')))
+    data,revision=heroes.load()
+    raw=request.args.get('when')
+    at=planner.london_time(raw) if raw else datetime.now(heroes.LONDON)
+    view=heroes.schedule(data,at)
+    selected=view['selected']
+    facts,problems=planner.artwork(selected) if selected else ([],['No banner covers this time.'])
+    try:
+        state=hero_shopify.load()
+        configured=hero_shopify.shopify_settings() or {}
+    except (heroes.CampaignError,CommerceConfigError,OSError):
+        state,configured=dict(assets={},definitions={}),{}
+        problems.append('Preparation receipts unavailable. Review the shop connection.')
+    report=planner.handoff(data['staged'],state,configured) if data.get('staged') else None
+    seconds=int(view['ends'].timestamp()-at.timestamp()) if view['ends'] else None
+    return render_template('hero/rehearsal.html',data=data,revision=revision,view=view,report=report,
+                           facts=facts,problems=problems,seconds=seconds)

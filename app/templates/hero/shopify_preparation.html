@@ -4,7 +4,15 @@
 {% if error %}<p class="alert alert-danger" role="alert">{{ error }} Check the retained receipts before retrying. No live hero values or theme were changed.</p>{% endif %}
 <div class="dashboard-stats">{{ summary_card('Verified definitions',state.definitions|length,'layers',primary=True) }}{{ summary_card('Artwork receipts',state.assets|length,'box') }}</div>
 <section class="workspace-panel"><h2>Shopify hero · prepare only</h2>
-<p class="alert alert-warning">This stage never writes hero metafield values, changes a theme, replaces an existing file or enables automatic publishing. Uploaded artwork is public in Shopify Files, even while the campaign is a local draft. Definitions stay empty until a separately approved preview/value-loading stage.</p>
+<p class="alert alert-warning">This stage never writes hero metafield values, changes a theme, replaces an existing file or enables automatic publishing. Uploaded artwork is public in Shopify Files, even while the campaign is a local draft. Existing shop values require a separate review.</p>
+{% if data.staged %}
+<form method="post" class="page-actions">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <input type="hidden" name="revision" value="{{ revision }}">
+  <button class="btn btn-outline-primary" name="action" value="review_staged">Check staged files · read only</button>
+  <span class="text-break">{{ data.staged.name }} · Checks definitions and saved file IDs on Shopify. Live values and theme bindings are outside this check.</span>
+</form>
+{% endif %}
 {% if state.store %}<p>Receipts belong to <strong>{{ state.store.domain }}</strong>. Counts are retained evidence, not a fresh connection check. <a href="https://admin.shopify.com/store/{{ state.store.domain.split('.')[0] }}/content/files" target="_blank" rel="noopener noreferrer">Open Shopify Files</a>.</p>{% else %}<p>No Shopify preparation receipts retained locally yet. Existing remote definitions are read and verified before any creation.</p>{% endif %}
 <form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="setup"><label class="check-row"><input type="checkbox" name="confirm" value="yes" required>I approve creating only missing hero definitions in the configured Shopify store. Existing values and conflicting definitions must not be changed.</label><button class="btn btn-primary">Create / verify hero metafields</button></form>
 <form method="post" class="page-actions"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="refresh"><button class="btn btn-outline-primary">Refresh definitions &amp; processing receipts · read only</button></form>

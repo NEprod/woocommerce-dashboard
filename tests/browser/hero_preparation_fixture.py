@@ -17,6 +17,7 @@ with app.app_context():
     data,revision=heroes.load()
     with heroes.edit(revision) as current:
         current['campaigns'][0].update(desktop=preview,desktop_source=source)
+        current['staged']=dict(current['campaigns'][0], mobile=None)
 
 @app.get('/__fixture/artwork/<int:width>')
 def test_artwork(width):

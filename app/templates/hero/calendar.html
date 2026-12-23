@@ -1,0 +1,72 @@
+{% extends 'hero/base.html' %}
+{% block heroes %}
+<section class="workspace-panel">
+  <div class="panel-heading"><h2>{{ month.first.strftime('%B %Y') }}</h2>
+    <div class="page-actions">
+      {% if month.before.year >= 2000 %}<a class="btn btn-outline-primary" href="{{ url_for('hero.calendar',month=month.before.strftime('%Y-%m')) }}">Previous month</a>{% endif %}
+      <a class="btn btn-outline-primary" href="{{ url_for('hero.calendar') }}">Today</a>
+      {% if month.after.year <= 2100 %}<a class="btn btn-outline-primary" href="{{ url_for('hero.calendar',month=month.after.strftime('%Y-%m')) }}">Next month</a>{% endif %}
+    </div>
+  </div>
+  <form class="page-actions" method="get">
+    <label class="guided-field">Jump to month<input class="form-control" type="month" name="month" min="2000-01" max="2100-12" value="{{ month.first.strftime('%Y-%m') }}" required></label>
+    <button class="btn btn-outline-primary">Show month</button>
+  </form>
+  <p>Choose a day to preview noon in London. Drag a launch or promotion to a new start date, or use the move form below. Review annual dates in the editor.</p>
+  {% if month.gaps %}<p class="alert alert-warning">{{ month.gaps }} days without a banner. <a href="{{ url_for('hero.edit') }}">Create a fallback or campaign</a></p>{% endif %}
+  <div class="hero-month">
+    {% for weekday in ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'] %}<strong class="hero-weekday">{{ weekday }}</strong>{% endfor %}
+    {% for day in month.days %}
+    {% if day %}
+    <div class="hero-day" data-drop-date="{{ day.date }}">
+      <a href="{{ url_for('hero.rehearsal',when=day.date.isoformat()+'T12:00') }}" {% if day.date==today %}aria-current="date"{% endif %}>{{ day.date.strftime('%a %d') }}{% if day.date==today %} · Today{% endif %}</a>
+      {% if not day.selected %}<strong>Gap</strong>{% elif not day.rows %}<small>Fallback · {{ day.selected.name }}</small>{% endif %}
+      {% for row in day.rows[:3] %}
+        {% if row.kind in ['release','promotion'] %}<button type="button" draggable="true" data-move-id="{{ row.id }}" class="btn btn-outline-primary">{{ row.name }}</button>
+        {% else %}<a href="{{ url_for('hero.edit',campaign_id=row.id,year=day.date.year) }}">{{ row.name }}</a>{% endif %}
+      {% endfor %}
+      {% if day.rows|length>3 %}<a href="{{ url_for('hero.index',when=day.date.isoformat()+'T12:00') }}">+{{ day.rows|length-3 }} rotating</a>{% endif %}
+      {% if day.waiting %}<small>{{ day.waiting|length }} on hold for priority</small>{% endif %}
+      <a class="field-helper" href="{{ url_for('hero.edit',start=day.date) }}" aria-label="Add promotion on {{ day.date }}">+ Promotion</a>
+    </div>
+    {% else %}<div class="hero-empty-day"></div>{% endif %}
+    {% endfor %}
+  </div>
+</section>
+{% if movable %}
+<section class="workspace-panel">
+  <h2>Move a campaign</h2>
+  <form method="post" data-move-form>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="revision" value="{{ revision }}">
+    <input type="hidden" name="action" value="move">
+    <div class="editor-field-grid">
+      <label class="guided-field">Launch or promotion<select class="form-select" name="campaign" required>
+        <option value="">Choose a campaign</option>
+        {% for row in movable %}<option value="{{ row.id }}" data-date="{{ row.starts }}">{{ row.name }} · {{ row.starts }}{% if not row.enabled %} · paused{% endif %}</option>{% endfor %}
+      </select></label>
+      <label class="guided-field">New start date<input class="form-control" type="date" name="start" min="2000-01-01" max="2100-12-31" required></label>
+    </div>
+    <p role="status" data-move-review></p>
+    <label class="check-row"><input type="checkbox" name="confirm" value="yes" required>Move the entire run locally, keeping its duration and enabled state.</label>
+    <button class="btn btn-primary">Confirm move</button>
+  </form>
+</section>
+{% endif %}
+{% if data.campaigns and month.first.year<2100 %}
+<section class="workspace-panel">
+  <h2>Duplicate for another year</h2>
+  <p>Copy content and local artwork into a paused draft. Annual dates become a one-off promotion. Moving occasions require fresh approval. February 29 starts become February 28 in shorter years.</p>
+  <form method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="revision" value="{{ revision }}">
+    <input type="hidden" name="action" value="copy">
+    <div class="editor-field-grid">
+      <label class="guided-field">Source campaign<select class="form-select" name="campaign" required><option value="">Choose a campaign</option>
+        {% for row in data.campaigns %}<option value="{{ row.id }}">{{ row.name }}</option>{% endfor %}</select></label>
+      <label class="guided-field">Target year<input class="form-control" name="year" type="number" min="2000" max="2100" value="{{ month.first.year+1 }}" required></label>
+    </div>
+    <button class="btn btn-outline-primary">Create paused copy</button>
+  </form>
+</section>
+{% endif %}
+{% endblock %}
+{% block javascripts %}{{ super() }}<script defer src="{{ url_for('static',filename='assets/js/hero-calendar.js') }}"></script>{% endblock %}

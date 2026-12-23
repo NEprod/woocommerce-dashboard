@@ -297,7 +297,10 @@ def automatic_saved(campaign_id,revision,*,adapter=None,config=None):
     state=load()
     if not state['auto_upload']: return []
     config=config or ShopifyConfiguration.from_settings(shopify_settings()).validated()
-    if active_platform()!='shopify' or state['store'] and state['store']['domain']!=config.domain:
+    expected = shopify_settings().get('shop_id')
+    store = state['store'] or {}
+    if (active_platform() != 'shopify' or store.get('domain') != config.domain
+            or expected and expected != store.get('id')):
         return ['The configured store changed. Verify Shopify preparation before reusing its image references.']
     data,current=heroes.load()
     if current!=revision:
@@ -338,6 +341,30 @@ def refresh(*,adapter=None,config=None):
         pending=[(name,a) for name,a in state['assets'].items() if a['status'] in ('creating','uncertain','processing')]
         if len(pending)>10: raise heroes.CampaignError('More than ten pending files require administrator review.')
         for name,asset in pending: refresh_asset(adapter,config,asset,name)
+
+
+def review_staged(revision, *, adapter=None, config=None):
+    """Read only the definitions and retained file IDs for the frozen version."""
+    data, current = heroes.load()
+    row = data.get('staged')
+    if current != revision or not row:
+        raise heroes.CampaignError('Review the staged version again before checking files.')
+    adapter, config, shop = connection(adapter, config)
+    with locked() as state:
+        bind(state, shop, config)
+        state['definitions'] = definitions(adapter, config, shop)
+        if len(state['definitions']) != len(FIELDS):
+            raise heroes.CampaignError('Review missing definitions with the shop owner.')
+        for role in ('desktop', 'mobile'):
+            if not row.get(role):
+                continue
+            asset = current_asset(row, role, state)
+            if not asset or not asset.get('id'):
+                raise heroes.CampaignError(role.title()+' has no retained file ID. Review preparation first.')
+            asset['status'] = 'uncertain'
+            refresh_asset(adapter, config, asset, filename_for(row, role, asset['sha256']))
+            if asset['status'] != 'ready':
+                raise heroes.CampaignError(role.title()+' file is not ready. Review its receipt.')
 
 
 def local_review(campaigns, state, configured):

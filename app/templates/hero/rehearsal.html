@@ -1,0 +1,67 @@
+{% extends 'hero/base.html' %}
+{% from 'hero/_preview.html' import preview %}
+{% block heroes %}
+{% set when=view.at.strftime('%Y-%m-%dT%H:%M') %}
+<section class="workspace-panel">
+  <h2>Storefront rehearsal</h2>
+  <p>Local layout only. Check the actual theme on an unpublished duplicate with the shop owner. Nothing here uploads artwork or changes the store.</p>
+  <form method="get" class="page-actions">
+    <label class="guided-field">Preview in London time<input type="datetime-local" class="form-control" name="when" value="{{ when }}" required min="2000-01-01T00:00" max="2100-12-31T23:59"></label>
+    <button class="btn btn-primary">Preview this time</button>
+    <a class="btn btn-outline-primary" href="{{ url_for('hero.calendar',month=when[:7]) }}">See month</a>
+  </form>
+  {% for problem in problems %}<p class="alert alert-warning">{{ problem }}</p>{% endfor %}
+  {% if view.selected %}
+    <h3 class="ui-section-title">{{ view.selected.name }} · {{ view.at.strftime('%d %b %Y, %H:%M %Z') }}</h3>
+    {% if view.eligible|length>1 %}<p>Rotating {{ view.eligible|length }} banners every {{ view.interval }} minutes. <a href="{{ url_for('hero.index',when=when) }}">See all slots</a></p>{% endif %}
+    <div class="hero-previews">
+      {% for mobile in [false,true] %}
+      <div><h3>{{ 'Mobile' if mobile else 'Desktop' }}</h3>{{ preview(view.selected,mobile,seconds) }}</div>
+      {% endfor %}
+    </div>
+    {% if not view.selected.mobile %}<p>Desktop artwork is also used on mobile. Check the crop before handoff.</p>{% endif %}
+    {% for fact in facts %}<p>{{ fact.role|title }} · {{ fact.width }} × {{ fact.height }} px · {{ 'retained master' if fact.master else 'preview only · review quality before upload' }}</p>{% endfor %}
+    {% if view.selected.cta_url %}<p class="text-break">Button destination · {{ view.selected.cta_url }}</p>{% endif %}
+    <form method="post" class="page-actions">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="revision" value="{{ revision }}">
+      <input type="hidden" name="when" value="{{ when }}"><input type="hidden" name="campaign" value="{{ view.selected.id }}">
+      <a class="btn btn-outline-primary" href="{{ url_for('hero.edit',campaign_id=view.selected.id) }}">Edit campaign</a>
+      {% if data.staged==view.selected %}<strong>Already staged locally</strong>{% elif not problems %}<button class="btn btn-primary" name="action" value="stage">Stage this version locally</button>{% endif %}
+    </form>
+  {% endif %}
+</section>
+<section class="workspace-panel">
+  <h2>Local handoff</h2>
+  <p>Staging freezes one campaign for review and retains the last staged version. Restoring swaps those two copies. The schedule and Shopify stay unchanged.</p>
+  {% if report %}
+    <h3 class="ui-section-title">Staged · {{ data.staged.name }}</h3>
+    {% if data.staged not in data.campaigns %}<p class="alert alert-warning">The library has changed since staging. Review the saved copy before handoff.</p>{% endif %}
+    {% if data.staged!=view.selected %}<p class="alert alert-warning">The staged version differs from the current selection.</p>
+      <div class="hero-previews"><div>{{ preview(data.staged) }}</div><div>{{ preview(data.staged,true) }}</div></div>
+    {% endif %}
+    {% if data.previous %}
+    <form method="post" class="page-actions">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="revision" value="{{ revision }}">
+      <input type="hidden" name="when" value="{{ when }}">
+      <button class="btn btn-outline-primary" name="action" value="restore">Restore previous local Hero · {{ data.previous.name }}</button>
+    </form>
+    {% endif %}
+    {% for issue in report.errors %}<p class="alert alert-warning">{{ issue }}</p>{% endfor %}
+    <p>Local receipts only. Confirm live values, file availability and the theme binding separately. Review blank fields against existing content before clearing anything.</p>
+    <div class="table-responsive" tabindex="0" aria-label="Staged field review">
+      <table class="table"><thead><tr><th>Shop field</th><th>Local definition receipt</th><th>Proposed value</th></tr></thead>
+      <tbody>{% for field in report.fields %}<tr><th>tlc_hero.{{ field.key }}</th><td>{{ 'Recorded' if field.defined else 'Unverified' }}</td><td class="text-break">{{ field.value or 'Blank · review' }}</td></tr>{% endfor %}</tbody></table>
+    </div>
+  {% else %}<p>No local version staged yet. Choose a covered date and check its artwork first.</p>{% endif %}
+</section>
+<section class="workspace-panel">
+  <h2>Next steps with the shop owner</h2>
+  <ol>
+    <li>Confirm the shop, eight definitions, existing values and file IDs with a fresh read-only check.</li>
+    <li>Identify the active theme and duplicate it. Check if the live theme already reads these shop-wide fields before any value changes.</li>
+    <li>Agree the fallback, announcement and button behaviour. Review artwork before any public file upload.</li>
+    <li>Preview one campaign in isolation, compare mobile and desktop and rehearse restoring the previous state.</li>
+    <li>Stop for explicit approval before any storefront change. Keep automatic publishing off.</li>
+  </ol>
+</section>
+{% endblock %}

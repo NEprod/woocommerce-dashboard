@@ -61,7 +61,21 @@
   form.addEventListener('input', event => {
     if (['occasion_start','occasion_end'].includes(event.target.name)) form.elements.date_review.checked = false;
   });
+  form.querySelector('[data-build-link]').onclick=()=>{
+    const type=form.querySelector('[data-link-type]').value;
+    const value=form.querySelector('[data-link-handle]').value.trim();
+    const message=form.querySelector('[data-link-message]');
+    const handle=value.replace(new RegExp('^/'+type+'/'),'');
+    if(!/^[a-z0-9][a-z0-9-]*$/i.test(handle)){
+      message.textContent='Enter a handle or /'+type+'/handle path for the selected type.';
+      return;
+    }
+    form.elements.cta_url.value='/'+type+'/'+handle;
+    form.elements.cta_url.dispatchEvent(new Event('input',{bubbles:true}));
+    message.textContent='Destination updated. Check the button text below.';
+  };
   function refresh() {
+    form.querySelector('[data-scheduled-options]').hidden=form.elements.kind.value==='fallback';
     form.querySelectorAll('[data-hero-type]').forEach(p => { p.hidden = p.dataset.heroType !== form.elements.kind.value; });
     form.querySelectorAll('[data-hero-copy]').forEach(node => {
       const name = node.dataset.heroCopy;
@@ -71,10 +85,10 @@
     previews.forEach((preview, i) => {
       const remove = form.elements.remove_mobile?.checked;
       const desktop = uploads.desktop || savedImages[0];
-      const src = i === 0 ? desktop : uploads.mobile || (!remove && savedImages[1] !== savedImages[0] ? savedImages[1] : desktop);
+      const src = i === 0 ? desktop : uploads.mobile || (!remove && form.elements.remove_mobile ? savedImages[1] : desktop);
       let img = preview.querySelector('img');
       if (src && !img) { img = document.createElement('img'); preview.prepend(img); }
-      if (img) { img.hidden = !src; if (src) img.src = src; img.alt = form.elements.alt.value; }
+      if (img) { img.dataset.focus=form.elements[i?'mobile_focus':'desktop_focus'].value; img.hidden = !src; if (src) img.src = src; img.alt = form.elements.alt.value; }
     });
   }
   form.addEventListener('input', () => { dirty = true; refresh(); });

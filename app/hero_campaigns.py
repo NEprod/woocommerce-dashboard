@@ -50,7 +50,13 @@ def _read():
             raise ValueError()
         for row in data['campaigns']:
             validate(row)
-    except (ValueError, KeyError, TypeError):
+        if len({r['id'] for r in data['campaigns']}) != len(data['campaigns']) or sum(
+                r['enabled'] and r['kind']=='fallback' for r in data['campaigns']) > 1:
+            raise ValueError()
+        for key in ('staged', 'previous'):
+            if key in data:
+                validate(data[key])
+    except (ValueError, KeyError, TypeError, AttributeError):
         raise CampaignError('Local hero data is invalid. Restore a verified backup before editing.') from None
     return data, hashlib.sha256(raw).hexdigest()
 
@@ -125,6 +131,16 @@ def month_day(value):
     return parsed.month, parsed.day
 
 
+def promotion_dates(row):
+    try:
+        start, end = date.fromisoformat(row['starts']), date.fromisoformat(row['ends'])
+        if 2000 <= start.year <= end.year <= 2100 and 0 <= (end-start).days <= 365:
+            return start, end
+    except (KeyError, TypeError, ValueError):
+        pass
+    raise CampaignError('Choose an inclusive promotion window of 1 to 366 days between 2000 and 2100.')
+
+
 def validate(row):
     if not re.fullmatch('[0-9a-f]{32}', row['id']):
         raise CampaignError('Invalid campaign identity.')
@@ -134,7 +150,15 @@ def validate(row):
             raise CampaignError(f'{key.replace("_", " ").title()} is too long.')
     if not row['name'].strip() or not row['heading'].strip():
         raise CampaignError('Enter a campaign name and heading.')
-    if type(row['enabled']) is not bool or row['kind'] not in {'occasion', 'release', 'fallback'}:
+    if not isinstance(row.get('announcement',''), str) or len(row.get('announcement','')) > 160:
+        raise CampaignError('Keep the announcement within 160 characters.')
+    if any(type(row.get(k, False)) is not bool for k in ('featured','countdown')):
+        raise CampaignError('Choose a valid display option.')
+    if any(row.get(k,'centre') not in ('left','centre','right','top','bottom') for k in ('desktop_focus','mobile_focus')):
+        raise CampaignError('Choose a supported artwork position.')
+    if row['kind'] == 'promotion':
+        promotion_dates(row)
+    if type(row['enabled']) is not bool or row['kind'] not in {'occasion', 'release', 'fallback','promotion'}:
         raise CampaignError('Choose a valid campaign type and schedule state.')
     if row['kind'] == 'occasion':
         month_day(row['start_md']); month_day(row['end_md'])
@@ -175,6 +199,15 @@ def from_form(form, old):
     row = dict(old)
     for key in ('name', 'kind', 'heading', 'eyebrow', 'body', 'cta_label', 'cta_url', 'alt', 'start_md', 'end_md', 'starts'):
         row[key] = form.get(key, '').strip()
+    if row['kind']=='promotion':
+        row['starts'] = form.get('promotion_start','')
+        row['ends'] = form.get('promotion_end','')
+    if 'announcement' in form:
+        row['announcement'] = form.get('announcement','').strip()
+        row['featured'] = form.get('featured')=='yes' and row['kind']!='fallback'
+        row['countdown'] = form.get('countdown')=='yes' and row['kind']!='fallback'
+        for role in ('desktop','mobile'):
+            row[role+'_focus'] = form.get(role+'_focus','centre')
     row['enabled'] = form.get('enabled') == 'yes'
     try:
         row['weeks'] = int(form.get('weeks', 2))
@@ -184,7 +217,10 @@ def from_form(form, old):
 
 
 def window(row, year):
-    if row['kind'] == 'release':
+    if row['kind']=='promotion':
+        start, end = promotion_dates(row)
+        end += timedelta(days=1)
+    elif row['kind'] == 'release':
         start = date.fromisoformat(row['starts'])
         end = start + timedelta(weeks=row['weeks'])
     else:
@@ -206,7 +242,7 @@ def timing(row, at):
         if not windows:
             return {'label':'Year approval needed','start':None,'end':None}
     else:
-        windows = [window(row, at.year)] if row['kind'] == 'release' else [window(row, y) for y in (at.year-1, at.year, at.year+1)]
+        windows = [window(row, at.year)] if row['kind'] in ('release','promotion') else [window(row, y) for y in (at.year-1, at.year, at.year+1)]
     for start, end in windows:
         if start <= at < end:
             return {'label': 'Eligible locally', 'start': start, 'end': end}
@@ -222,6 +258,12 @@ def schedule(data, at=None):
     at = (at or datetime.now(timezone.utc)).astimezone(LONDON)
     entries = [{'row': row, **timing(row, at)} for row in data['campaigns']]
     eligible = [item['row'] for item in entries if item['label'] == 'Eligible locally']
+    featured = [r for r in eligible if r.get('featured')]
+    if featured:
+        for entry in entries:
+            if entry['label']=='Eligible locally' and not entry['row'].get('featured'):
+                entry['label']='Waiting for priority campaign'
+        eligible = featured
     fallback = next((r for r in data['campaigns'] if r['enabled'] and r['kind'] == 'fallback'), None)
     seconds = data['interval'] * 60
     slot = int(at.timestamp()) // seconds
@@ -230,7 +272,8 @@ def schedule(data, at=None):
     if len(eligible) > 1:
         boundaries.append(datetime.fromtimestamp((slot + 1) * seconds, LONDON))
     return dict(at=at, entries=entries, eligible=eligible, selected=selected,
-                next_change=min(boundaries) if boundaries else None, interval=data['interval'])
+                next_change=min(boundaries,key=lambda d:d.timestamp()) if boundaries else None,
+                ends=next((e['end'] for e in entries if e['row'] is selected),None), interval=data['interval'])
 
 
 def rotation_preview(data, at):

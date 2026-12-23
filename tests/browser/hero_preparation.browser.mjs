@@ -20,6 +20,8 @@ try {
     await desktop.locator('[name=confirm]').check();
     await desktop.getByRole('button',{name:'Prepare desktop',exact:true}).click();
     assert.ok((await page.locator('body').innerText()).includes('Artwork verified in Shopify Files'));
+    await page.getByRole('button',{name:'Check staged files · read only'}).click();
+    assert.ok((await page.locator('body').innerText()).includes('Definitions and staged file IDs checked'));
     const afterFirst=await page.getByRole('link',{name:'View uploaded image',exact:true}).count();
     assert.ok(afterFirst>=1);
     assert.ok((await page.locator('tbody').first().innerText()).includes('2200 × 800'));
@@ -36,13 +38,17 @@ try {
     await page.getByRole('link',{name:'Edit campaign',exact:true}).first().click();
     assert.ok((await page.locator('body').innerText()).includes('linked to this campaign'));
     await page.locator('[name=heading]').fill(`Remembered image ${width}`);
-    await page.getByRole('button',{name:'Save campaign locally',exact:true}).click();
+    await page.getByRole('button',{name:'Save and upload changed artwork to Shopify Files',exact:true}).click();
     await page.goto(origin+'/hero-campaigns/shopify-preparation');
     assert.equal(await page.getByRole('link',{name:'View uploaded image',exact:true}).count(),afterFirst,'Text save reuses file');
     await page.getByRole('link',{name:'Edit campaign',exact:true}).first().click();
     const replacement=await(await page.request.get(origin+`/__fixture/artwork/${width}`)).body();
     await page.locator('[name=desktop]').setInputFiles({name:'changed-hero.png',mimeType:'image/png',buffer:replacement});
-    await page.getByRole('button',{name:'Save campaign locally',exact:true}).click();
+    await page.getByRole('button',{name:'Save without uploading artwork',exact:true}).click();
+    await page.goto(origin+'/hero-campaigns/shopify-preparation');
+    assert.equal(await page.getByRole('link',{name:'View uploaded image',exact:true}).count(),afterFirst,'Local override retains artwork offline');
+    await page.getByRole('link',{name:'Edit campaign',exact:true}).first().click();
+    await page.getByRole('button',{name:'Save and upload changed artwork to Shopify Files',exact:true}).click();
     await page.goto(origin+'/hero-campaigns/shopify-preparation');
     assert.equal(await page.getByRole('link',{name:'View uploaded image',exact:true}).count(),afterFirst+1,'Changed image uploads exactly once');
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'No page overflow');

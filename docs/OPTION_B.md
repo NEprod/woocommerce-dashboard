@@ -31,6 +31,7 @@ Existing items appear under Unclassified until an operator selects a type. Chang
 
 - The admin dashboard groups current order, stock, recovery and incident links under Today’s work. Groups can overlap. Historical totals are excluded from these shortcuts.
 - Hero → Schedule simulator provides the next 24 elapsed hours in London time, including uncovered periods and fallback. Tests cover both UK clock changes. Local preparation checks distinguish shop mismatch, missing definitions and artwork receipts. A receipt cannot prove current remote availability.
+- 23 December 2026 · [Hero local planning and handoff](HERO_HANDOFF.md) implemented locally. Monthly calendar, confirmed moves, paused year copies, custom promotions, priority rotation, artwork warnings, link builder, announcement and countdown previews, staged snapshots and previous-version restore. Explicit read-only verification covers the staged file IDs. The next joint step is a read-only baseline of the current shop and theme.
 - No active metafield write, theme change, calendar rewrite or automatic publication. Manual storefront pilot, rollback rehearsal against a review store and whole-product navigation acceptance remain open.
 
 ## Phase 5 · Files, fulfilment and costs

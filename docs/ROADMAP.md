@@ -28,11 +28,20 @@ Started 21 December 2026 from manufacturing-bom-v2 at 0f51c70. This register rec
 | Phase | Status | Scope |
 |---|---|---|
 | 2 | In progress | Performance, reliability, scanner and publishing limits. Audit UTC timestamps and legacy SQLAlchemy lookups with regression tests before replacing them. |
-| 3 | In progress | UI consistency, navigation, mobile and hero completion |
+| 3 | In progress | UI consistency, navigation and mobile. [Hero planning and rehearsal](HERO_HANDOFF.md) implemented locally. Joint Shopify review, isolated theme pilot, live rollback and publication remain open. |
 | 4 | In progress | Workshop library, materials, component entry, profiles and costing. [Material presets and sliced 3MF matching](OPTION_B.md#material-presets-and-sliced-3mf-matching) were published on 22 December 2026 at 46491ce to both branches and both Docker tags. |
 | 5 | In progress | Production files, fulfilment, technical files and actual profitability |
 
 The private audit and delivery backlog are a dated snapshot. Use this register for current status. The older notes below include past deployment targets and superseded assumptions.
+
+## Etsy publishing · planned
+
+Separate sales channel after Hero. Keep Shopify as the operating store. Existing Etsy costing does not publish listings.
+
+1. Audit existing mappings, prices, images, personalisation and variation support. Verify current Etsy requirements and test access before implementation.
+2. Add a channel-specific listing editor and preview with taxonomy, tags, materials, shipping, processing, prices and variation checks. Preserve shared catalogue content and per-channel overrides.
+3. Review a single draft, link the returned listing identity, verify media and variants, and reconcile uncertain writes before retrying. Show potential fees and require separate approval for activation.
+4. Pilot updates, readback, pause and recovery. Decide stock sharing, order ingestion and automation separately after manual acceptance.
 
 ## Earlier work and acceptance notes
 
