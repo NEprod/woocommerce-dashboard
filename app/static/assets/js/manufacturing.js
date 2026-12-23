@@ -113,7 +113,20 @@
       }
       if(sliced)controls.append(button('Read sliced 3MF',()=>{
         const form=panel.form.elements;
+        const current={
+          pieces:run?run.pieces:form.yield_qty.value,
+          machine:run?run.machine:machine.value,
+          duration:run?run.duration:form.duration.value,
+          allowance:form.allowance.value || (run?'':'0'),
+          materials:[...panel.querySelectorAll('[data-recipe-line]')].map(line=>{
+            const item=line.querySelector('[name=material_id]');
+            const qty=run?run.amounts[item.value]:line.querySelector('[name=material_qty]').value;
+            return item.value?item.selectedOptions[0].text+' × '+qty+' '+line.querySelector('[name=material_unit]').value:'';
+          }).filter(Boolean).join(', ')
+        };
         reviewPlate(panel,input.value,run?.plate||(!run?form.plate.value:''),(p,amounts,keys)=>{
+          if(method.value && method.value!=='3D Printing')return 'Choose 3D Printing as the production method first.';
+          if(!method.value && !machines.some(m=>m.methods.includes('3D Printing')))return 'Set up a 3D printer in Production & Costing first.';
           const lines=[...panel.querySelectorAll('[data-recipe-line]')];
           const ids=lines.map(line=>line.querySelector('[name=material_id]').value).filter(Boolean);
           if(run||runs.length){
@@ -121,7 +134,9 @@
               lines.some(line=>line.querySelector('[name=material_id]').value&&line.querySelector('[name=material_unit]').value!=='g'))
               return 'Existing runs must share the same materials in grams. Check your matches or use another component.';
           }
+          if(!method.value){method.value='3D Printing';populate(machine,'');}
           if(run){
+            run.machine=p.machine;run.pieces=p.pieces;run.slice_revision=p.revision;
             run.amounts=amounts; run.units=Object.fromEntries(keys.map(k=>[k,'g']));
             run.duration=p.minutes; run.plate=p.index;
           } else {
@@ -138,11 +153,16 @@
               line.querySelector('[name=material_unit]').value='g';
               prior=line;
             });
+            machine.value=p.machine;
+            form.slice_revision.value=p.revision;
+            form.yield_qty.value=p.pieces;
+            form.yield_qty.dispatchEvent(new Event('input'));
+            if(p.pieces!=='1')form.yield_qty.closest('details').open=true;
             form.duration.value=p.minutes;form.plate.value=p.index;
             if(!form.allowance.value)form.allowance.value='0';
           }
           draw();
-        });
+        },current,run?run.slice_revision:form.slice_revision.value);
       }));
     });
   }

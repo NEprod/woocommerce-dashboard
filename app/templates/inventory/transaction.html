@@ -4,6 +4,7 @@
 {% block workshop %}
 {{ heading(title,tx.item.name + ' · ' + tx.created_at.strftime('%d %b %Y, %H:%M UTC')) }}
 <section class="workshop-panel"><h2>Receipt</h2><dl class="workshop-facts">
+  {% if details.purchase_plan %}<dt>Purchase plan</dt><dd>{{ details.purchase_plan[:8] }} · {{ qty(details.expected_after) }} {{ tx.item.unit }} outstanding at receipt</dd>{% endif %}
   <dt>Recorded by</dt><dd>{{ tx.actor_label }}</dd>
   {% if details.batch_id %}<dt>Production batch</dt><dd><a href="{{ url_for('inventory.batch_detail',batch_id=details.batch_id) }}">{{ details.batch_code }}</a></dd>{% endif %}
   {% if details.runtime %}<dt>Actual machine minutes</dt><dd>{{ details.runtime }}</dd>{% endif %}
@@ -23,5 +24,22 @@
   {% if move.location_id == unassigned_id %}<span>Unassigned — built-in</span>{% else %}<a href="{{ url_for('inventory.location',record_id=move.location_id) }}">{{ breadcrumbs(move.location) }}</a>{% endif %}
   <strong>{{ '+' if move.qty > 0 }}{{ qty(move.qty) }} {{ move.unit }}</strong><div>{{ pounds(move.cost) if move.cost is not none else '' }}</div>
 </article>{% else %}<p>No stock moved.</p>{% endfor %}</div>
+{% if deliveries %}
+<section class="workshop-panel">
+  <h2>Link this receipt to an expected delivery</h2>
+  <p>Choose the matching plan. Linking only reduces the expected quantity. Your on-hand total stays the same.</p>
+  {% for plan,remaining in deliveries %}
+    <form class="workshop-actions" method="post" action="{{ url_for('fulfilment.purchase_receipt', plan_id=plan.id) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="request_id" value="{{ link_id }}">
+      <input type="hidden" name="receipt" value="{{ tx.id }}">
+      <input type="hidden" name="reason" value="Matched from Receive Stock receipt {{ tx.id }}">
+      <label class="workshop-check"><input type="checkbox" name="confirmed" value="yes" required>
+        Confirm {{ plan.created_at.strftime('%d %b') }} · {{ plan.id[:8] }} · {{ qty(remaining) }} {{ tx.item.unit }} outstanding</label>
+      <button class="btn btn-outline-primary">Link existing receipt</button>
+    </form>
+  {% endfor %}
+</section>
+{% endif %}
 {% if tx.moves and not (tx.reverses_id or reversed_by) %}<a class="btn btn-outline-primary" href="{{ url_for('inventory.workflow',kind='reversal',original=tx.id) }}">Reverse this transaction</a>{% endif %}
 {% endblock %}

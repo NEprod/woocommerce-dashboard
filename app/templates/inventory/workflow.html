@@ -52,12 +52,21 @@
     </dl>
     <a href="{{ url_for('inventory.workflow',kind=kind) }}">Choose a different item</a>
   </section>{% elif original %}<p>Reverse <a href="{{ url_for('inventory.transaction',transaction_id=original.id) }}">{{ steps[original.kind] }} · {{ original.item.name }}</a>. This creates a new record to undo the stock movements. The original stays in history.</p>{% endif %}
+  {% if deliveries and not selected_delivery %}{% include 'inventory/_expected_deliveries.html' %}{% endif %}
   {% set requires_scan = kind == 'receive' or (kind == 'move' and values.get('source') == 'unassigned') %}
   {% set keep_unassigned = kind == 'receive' and values.get('unassigned') == 'yes' %}
   <form method="post" class="workshop-form workshop-section-heading stock-entry"
         {% if kind in ['receive','move'] %} data-verified-stock="{{ kind }}" data-stock-unit="{{ row.unit }}" data-location-check="{{ url_for('inventory.scan_location',kind=kind) }}"{% endif %}>
     {{ csrf() }}<input type="hidden" name="request_id" value="{{ nonce }}">
     {% if row %}<input type="hidden" name="item_id" value="{{ row.id }}">{% else %}<input type="hidden" name="original" value="{{ original.id }}">{% endif %}
+    {% if selected_delivery %}
+      <input type="hidden" name="purchase_plan" value="{{ selected_delivery[0].id }}">
+      <div class="alert alert-info">Plan {{ selected_delivery[0].id[:8] }} · {{ qty(selected_delivery[1]) }} {{ row.unit }} outstanding. Enter only what arrived. Confirmation adds stock and reduces the expected delivery together.
+        <a href="{{ url_for('inventory.workflow',kind='receive',item_id=row.id) }}">Receive separately</a>
+      </div>
+    {% elif deliveries %}<p class="alert alert-warning">This receipt is separate. Choose an expected delivery above to reduce a plan.</p>
+    {% elif kind == 'count' %}<p class="field-helper">Enter the full quantity physically present at this location. Use Receive Stock for new deliveries.</p>
+    {% endif %}
     {% if row and not locations and kind != 'receive' %}<p class="alert alert-warning">Add an active <a href="{{ url_for('inventory.locations') }}">storage location</a> before recording a movement.</p>{% endif %}
     {% if kind in ['opening','receive','production','move','count','use'] %}
     <fieldset class="workshop-panel"><legend>{{ 'Batch output' if kind == 'production' else 'Stock details' }}</legend>

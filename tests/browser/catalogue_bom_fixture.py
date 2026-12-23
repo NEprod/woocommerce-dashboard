@@ -30,6 +30,11 @@ world=next(fixture)
 app,client,_,_,parents,*_=world
 app.config['TEMPLATES_AUTO_RELOAD']=True
 app.jinja_env.auto_reload=True
+projects=directory/'projects'
+projects.mkdir()
+for name in ('Cut.lbrn', 'Engrave.lbrn2','Artwork.ai','Layout.psd','Large.psb'):
+    (projects/name).write_bytes(b'Fictional file with no readable metadata')
+app.config['PRODUCTION_FILES_ROOT']=projects
 ids=seed(app,client)
 source=production(*ids)
 assert save(world,'Simple Collection/Blue Token',kind='shared',data={'production':source}).status_code==200

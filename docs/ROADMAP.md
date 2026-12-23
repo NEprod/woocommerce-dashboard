@@ -21,6 +21,8 @@ Started 21 December 2026 from manufacturing-bom-v2 at 0f51c70. This register rec
 
 ## Next phases
 
+**23 December 2026 · Local milestone.** [Machine profiles, sliced run costs and project links](OPTION_B.md#machine-profiles-and-production-file-review--23-december-2026) are implemented and tested locally for phases 4 and 5. The [planned purchase receiving workflow](OPTION_B.md#receiving-planned-purchases--23-december-2026) also passed local checks. Publication and deployment are pending. Keep LightBurn, Illustrator and Photoshop links independent of metadata extraction and stock requirements.
+
 [Option B milestone register](OPTION_B.md) · First workshop release published 22 December 2026. GitHub main and develop verified at d98c9a1. Docker Hub latest and develop verified on AMD64 and ARM64. Unraid deployment and live acceptance remain separate. Certification excluded.
 
 | Phase | Status | Scope |

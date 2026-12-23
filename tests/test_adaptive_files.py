@@ -132,9 +132,10 @@ def test_product_files_without_components(fulfilment,tmp_path):
     app,client=core[:2]
     app.config['PRODUCTION_FILES_ROOT']=tmp_path
     assert save(core,kind='shared',removals=[['production']]).status_code==200
-    for kind,path in [('shared','Santa.psd'),('override','Name.ai')]:
-        (tmp_path/path).touch()
-        response=save(core,kind=kind,data={'production':dict(workflow=dict(files=[path],personalised=True))})
+    for kind,paths in [('shared',['Santa.psd','Cut.lbrn']),('override',['Name.ai','Layer.lbrn2','Large.psb'])]:
+        for path in paths:
+            (tmp_path/path).touch()
+        response=save(core,kind=kind,data={'production':dict(workflow=dict(files=paths,personalised=True))})
         assert response.status_code==200,response.json
     with app.app_context():
         db.session.add(CostingSettings(id=1,document=json.dumps(dict(planning=dict(mac_root='/Volumes/TLC')))))
@@ -144,6 +145,7 @@ def test_product_files_without_components(fulfilment,tmp_path):
         assert not work.requirements(o.lines[0].id)
         oid=o.id
     page=client.get(f'/production/orders/{oid}').text
+    assert all(name in page for name in ['Cut.lbrn','Layer.lbrn2','Large.psb'])
     assert 'Santa.psd' in page and 'Name.ai' in page and 'shortcuts://run-shortcut?' in page
     with pytest.raises(ValueError):
         work.validate_policy({'files':['../invalid.ai']})

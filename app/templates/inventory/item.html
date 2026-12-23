@@ -131,6 +131,7 @@
     </dl>{% if row.description %}<p class="workshop-description">{{ row.description }}</p>{% endif %}
   </section>{% endif %}
 </div>
+{% include 'inventory/_expected_deliveries.html' %}
 {% if row.active %}<h2 class="workshop-section-heading">Record a movement</h2><div class="workshop-actions">
  {% for kind in ['production' if row.kind == 'manufactured' else 'receive','move','count','opening'] %}<a class="btn btn-outline-primary" href="{{ url_for('inventory.workflow',kind=kind,item_id=row.id) }}">{{ steps[kind] }}</a>{% endfor %}
 </div>{% endif %}

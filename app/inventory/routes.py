@@ -14,8 +14,8 @@ from sqlalchemy.exc import IntegrityError, OperationalError
 from werkzeug.exceptions import RequestEntityTooLarge
 
 from app import db
-from . import service as stock, manufacturing, production_files, adaptive, library, presets
-from .models import MaterialPreset, BomScenario, CostingSettings, Equipment, Identity, Item, Location, ProductCostingProfile, ProductionBatch, Transaction
+from . import service as stock, manufacturing, production_files, adaptive, library, presets, machine_profiles
+from .models import MachineLog, MaterialPreset, BomScenario, CostingSettings, Equipment, Identity, Item, Location, ProductCostingProfile, ProductionBatch, Transaction
 
 inventory = Blueprint("inventory", __name__, url_prefix="/production")
 MOVE_NAMES = {"opening":"Opening stock", "receipt":"Purchase receipt", "production_consumption":"Material used",
@@ -145,6 +145,8 @@ def costing_settings():
                     row.document, row.version = json.dumps(config), row.version + 1
                 else:
                     db.session.add(CostingSettings(id=1, document=json.dumps(config), version=1))
+            elif request.form.get("action") == "machine_log":
+                machine_profiles.log_service(request.form)
             elif request.form.get("action") == "equipment":
                 watts = request.form.get("watts", "").strip()
                 source = request.form.get("source", "estimated")
@@ -162,6 +164,7 @@ def costing_settings():
                 selected.watts = str(decimal(watts, "Average watts")) if watts else None
                 selected.source, selected.notes = source, stock.clean(request.form.get("notes"), "Notes", 4000)
                 selected.active = request.form.get('archived') != 'yes'
+                machine_profiles.configure(selected, request.form)
                 selected.version += 1
                 db.session.add(selected)
             else:
@@ -191,6 +194,7 @@ def costing_settings():
     from .channels import settings as channel_settings
     return render_template("inventory/costing_settings.html", values=values, planning=adaptive.DEFAULTS | values.get("planning", {}), channels=channel_settings(values), version=row.version if row else 0,
                            equipment=Equipment.query.order_by(Equipment.name).all(), error=error,
+                           machine_logs=MachineLog.query.order_by(MachineLog.id.desc()).all(),
                            selected_equipment=db.session.get(Equipment, request.args.get('equipment', type=int)) if request.args.get('equipment') else None), 400 if error else 200
 
 
@@ -439,6 +443,15 @@ def bundle_planner():
     return redirect(url_for('promotions.index'), code=302)
 
 
+@inventory.post('/files/run-preview')
+def sliced_run_preview():
+    request.max_content_length = 16384
+    try:
+        return jsonify(machine_profiles.preview(request.get_json(silent=True)))
+    except ValueError as exc:
+        return jsonify(error=str(exc)), 400
+
+
 @inventory.get('/files')
 def production_browser():
     try:
@@ -460,9 +473,19 @@ def production_browser():
             return jsonify(production_files.project_details(request.args['project']))
         if 'file' in request.args:
             from .filament_matching import suggestions
-            plates = production_files.plates(request.args['file'])
+            path = request.args['file']
+            revision = production_files.slice_revision(path)
+            if 'verify' in request.args:
+                return jsonify(unchanged=revision == request.args['verify'])
+            plates = production_files.plates(path)
+            if revision != production_files.slice_revision(path):
+                raise ValueError('File changed during review. Read it again.')
             inventory = suggestions(plates)
-            return jsonify(plates=plates, filaments=inventory)
+            return jsonify(plates=plates, filaments=inventory, revision=revision,
+                           choices=[dict(id=str(i.id), name=i.name, unit=i.unit)
+                                    for i in Item.query.with_entities(Item.id, Item.name, Item.unit)
+                                    .filter_by(kind='material', active=True).order_by(Item.name, Item.id)
+                                    if str(i.id) in inventory])
         return jsonify(entries=production_files.listing(request.args.get('folder','')))
     except ValueError as exc:
         return jsonify(error=str(exc)[:240]), 400
@@ -664,6 +687,11 @@ def catalogue():
     return items('catalogue')
 
 
+def _deliveries(row, receipt=None):
+    from app.order_work import expected_deliveries
+    return expected_deliveries(row.id, receipt) if row and row.active and row.kind in ('material', 'purchased') else []
+
+
 @inventory.get("/item/<int:record_id>")
 def item(record_id):
     row = _record(Item, record_id)
@@ -673,7 +701,7 @@ def item(record_id):
         from .profitability import component_breakdown
         from .catalogue_bom import settings
         recipe_breakdown = component_breakdown(row, settings())
-    return render_template("inventory/item.html", row=row, balances=stock.item_balances(row.id),
+    return render_template("inventory/item.html", row=row, deliveries=_deliveries(row), balances=stock.item_balances(row.id),
                            total=stock.balance(row.id), has_image=row.image is not None, recipe_breakdown=recipe_breakdown, runs=list(manufacturing.comparisons(row)),
                            estimate=None if estimate is None else int((estimate * stock.SCALE).to_integral_value(rounding=ROUND_HALF_UP)))
 
@@ -1065,6 +1093,8 @@ def workflow(kind):
                 raise ValueError("Open a new stock form before reviewing.")
             fields = {k:v for k,v in values.items() if k in {"item_id", "original", "qty", "source", "destination", "reason", "entry_unit", "cost", "unassigned"}
                       or re.fullmatch(r"(actual|source)_[1-9][0-9]{0,12}", k)}
+            if kind == 'receive' and values.get('purchase_plan'):
+                fields['purchase_plan'] = values['purchase_plan']
             _attach_scan_evidence(kind, fields, nonce, values.get("location_proof", ""))
             change = stock.plan(kind, fields)
             signed = _signer().dumps(dict(owner=current_user.get_id(), kind=kind, data=fields,
@@ -1090,7 +1120,14 @@ def workflow(kind):
     suggestions = sorted(stock.receipt_locations(row.id), key=lambda pair: (pair[1] <= 0, location_path(pair[0]).casefold())) if row and kind == "receive" else ()
     material_counts = {req.material_id: {loc.id:stock.quantity_text(n) for loc,n in stock.item_balances(req.material_id)}
                        for req in row.materials} if row and kind == "production" else {}
-    return render_template("inventory/workflow.html", kind=kind, row=row, error=error, original=original,
+    deliveries = _deliveries(row) if kind == 'receive' else []
+    selected = next(((p, left) for p, left in deliveries if p.id == values.get('purchase_plan')), None)
+    if kind == 'receive' and values.get('purchase_plan') and not selected:
+        return render_template('inventory/blocked.html', message=error or 'This delivery is no longer outstanding for this item.',
+                               start=dict(kind=kind, item_id=row.id if row else None)), 409
+    if selected and request.method == 'GET':
+        values.update(entry_unit='units', qty=stock.quantity_text(selected[1]))
+    return render_template("inventory/workflow.html", kind=kind, deliveries=deliveries, selected_delivery=selected, row=row, error=error, original=original,
                            values=values, nonce=uuid4().hex, choices=_item_choices(available_kinds) if not row and not original else (),
                            locations=_location_choices() if row else (), counts=counts, material_counts=material_counts,
                            suggestions=suggestions, total=stock.balance(row.id) if row else None), 400 if error else 200
@@ -1114,7 +1151,8 @@ def transaction(transaction_id):
     tx = _record(Transaction, transaction_id)
     details = json.loads(tx.details)
     reversed_by = db.session.scalar(select(Transaction.id).where(Transaction.reverses_id == tx.id))
-    return render_template("inventory/transaction.html", tx=tx, details=details, reversed_by=reversed_by,
+    deliveries = _deliveries(tx.item, tx.id) if tx.kind == 'receive' and not reversed_by else []
+    return render_template("inventory/transaction.html", tx=tx, deliveries=deliveries, link_id=uuid4().hex, details=details, reversed_by=reversed_by,
                            unit_cost=int(Decimal(details["unit_cost"]).to_integral_value(rounding=ROUND_HALF_UP)) if "unit_cost" in details else None)
 
 

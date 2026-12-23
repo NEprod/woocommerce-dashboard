@@ -3,6 +3,7 @@
 {% set title = 'Review ' + steps[change.kind]|lower %}
 {% block workshop %}
 {{ heading(title,change.item + ' · No stock has changed yet.') }}
+{% if change.details.purchase_plan %}<p class="alert alert-info">Purchase plan {{ change.details.purchase_plan[:8] }} · Expected incoming {{ qty(change.details.expected_before) }} → {{ qty(change.details.expected_after) }} {{ change.unit }}. Confirming also links this receipt.</p>{% endif %}
 {% if change.details.placement == 'explicit_unassigned' %}<p class="alert alert-info">Unassigned explicitly selected. No physical destination will be recorded.</p>
 {% elif change.details.placement == 'barcode_verified' %}<p class="alert alert-success">Physical destination verified by barcode.</p>{% endif %}
 {% if change.kind == 'count' %}<section class="workshop-panel"><h2>Count at {{ change.details.location }}</h2>

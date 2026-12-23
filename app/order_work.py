@@ -633,18 +633,8 @@ def stock_health():
         inbound[iid] += pieces * stock.SCALE
     purchases = WorkPlan.query.join(Item, WorkPlan.item_id == Item.id).filter(
             Item.active.is_(True), WorkPlan.kind == 'purchase', WorkPlan.state != 'cancelled').all()
-    links = [(plan, json.loads(plan.document).get('receipts', [])) for plan in purchases]
-    identities = sorted({identity for _, ids in links for identity in ids})
-    receipts = {}
-    for start in range(0, len(identities), 500):
-        totals = (select(Movement.transaction_id, Movement.item_id, func.sum(Movement.qty))
-                  .where(Movement.transaction_id.in_(identities[start:start + 500]), Movement.qty > 0,
-                         ~select(Transaction.id).where(Transaction.reverses_id == Movement.transaction_id).exists())
-                  .group_by(Movement.transaction_id, Movement.item_id))
-        receipts.update({(tid, iid): qty for tid, iid, qty in db.session.execute(totals)})
-    for plan, ids in links:
-        received = sum(receipts.get((tid, plan.item_id), 0) for tid in ids)
-        inbound[plan.item_id] += max(0, plan.quantity - received)
+    for plan, remaining in purchase_balances(purchases):
+        inbound[plan.item_id] += remaining
     for item in items:
         on_hand = balances.get(item.id, 0)
         committed = reservations.get(item.id, 0)
@@ -701,13 +691,41 @@ def plan_replenishment(item_id,key,*,actor,requirement_id=None):
     db.session.add(plan);db.session.flush();return plan
 
 
+def purchase_balances(purchases):
+    """One outstanding quantity per plan, including receipts reopened by reversal."""
+    links = [(plan, json.loads(plan.document).get('receipts', [])) for plan in purchases]
+    identities = sorted({identity for _, ids in links for identity in ids})
+    receipts = {}
+    for start in range(0, len(identities), 500):
+        totals = (select(Movement.transaction_id, Movement.item_id, func.sum(Movement.qty))
+                  .where(Movement.transaction_id.in_(identities[start:start + 500]), Movement.qty > 0,
+                         ~select(Transaction.id).where(Transaction.reverses_id == Movement.transaction_id).exists())
+                  .group_by(Movement.transaction_id, Movement.item_id))
+        receipts.update({(tid, iid): qty for tid, iid, qty in db.session.execute(totals)})
+    for plan, ids in links:
+        received = sum(receipts.get((tid, plan.item_id), 0) for tid in ids)
+        yield plan, max(0, plan.quantity - received)
+
+
 def purchase_incoming(plan):
-    received=0
-    for identity in json.loads(plan.document).get('receipts',[]):
-        tx=db.session.get(Transaction,identity)
-        if tx and not Transaction.query.filter_by(reverses_id=tx.id).first():
-            received+=sum(m.qty for m in tx.moves if m.item_id==plan.item_id and m.qty>0)
-    return max(0,plan.quantity-received)
+    return next(purchase_balances([plan]))[1]
+
+
+def expected_deliveries(item_id, receipt=None):
+    plans = WorkPlan.query.filter_by(item_id=item_id, kind='purchase').order_by(WorkPlan.created_at).all()
+    if receipt and any(receipt in json.loads(p.document).get('receipts', []) for p in plans):
+        return []
+    return [(p, left) for p, left in purchase_balances(p for p in plans if p.state != 'cancelled') if left]
+
+
+def delivery_review(item_id, plan_id, quantity):
+    plan = db.session.get(WorkPlan, plan_id) if re.fullmatch('[a-f0-9]{32}', plan_id) else None
+    if not plan or plan.kind != 'purchase' or plan.item_id != item_id or plan.state == 'cancelled':
+        raise ValueError('Choose an open purchase plan for this item.')
+    remaining = purchase_incoming(plan)
+    if not remaining or quantity > remaining:
+        raise ValueError('Delivery exceeds the outstanding quantity. Check the plan and record extra stock separately.')
+    return dict(purchase_plan=plan.id, expected_before=remaining, expected_after=remaining - quantity)
 
 
 def reconcile_purchase(plan_id,receipt_id,key,*,actor,reason,cancel=False):
@@ -720,6 +738,8 @@ def reconcile_purchase(plan_id,receipt_id,key,*,actor,reason,cancel=False):
     if prior:
         if prior['digest']!=signature:raise ValueError('This action reference was already used.')
         return plan
+    if plan.state == 'cancelled':
+        raise ValueError('This purchase plan has already been cancelled.')
     if cancel:plan.state='cancelled'
     else:
         tx=db.session.get(Transaction,receipt_id)

@@ -104,6 +104,7 @@ try {
     await page.getByText(/alternative HEX · Brand matched/).waitFor();
     await fits();
     await click('Apply plate to this run');
+    await page.locator('[data-production-dialog]').waitFor({state:'hidden'});
     assert.equal(await field('material_id').inputValue(),id);
     assert.equal(await field('material_qty').inputValue(),'20');
     await fits();

@@ -132,7 +132,20 @@ class CostingSettings(db.Model):
     version = db.Column(db.Integer, nullable=False, default=1)
 
 
+class MachineLog(db.Model):
+    __tablename__ = "inventory_machine_log"
+    id = db.Column(db.Integer, primary_key=True)
+    asset_code = db.Column(db.String(32), nullable=False, index=True)
+    recorded = db.Column(db.DateTime, nullable=False)
+    hours = db.Column(db.String(32))
+    note = db.Column(db.Text, nullable=False)
+
+
 class Equipment(db.Model):
+    asset_code = db.Column(db.String(32))
+    nozzle_mm = db.Column(db.String(32))
+    hourly_rate = db.Column(db.String(32))
+
     @property
     def methods(self):
         configured = [name.strip() for name in (self.category or '').split(',') if name.strip()]
@@ -155,7 +168,8 @@ class Equipment(db.Model):
 
     @property
     def label(self):
-        return ' · '.join(dict.fromkeys(filter(None, [self.name, self.make_model, self.profile])))
+        return ' · '.join(dict.fromkeys(filter(None, [self.name, self.make_model, self.profile,
+            self.asset_code, f'{self.nozzle_mm} mm nozzle' if self.nozzle_mm else None])))
 
     __tablename__ = "inventory_equipment"
     id = db.Column(db.Integer, primary_key=True)

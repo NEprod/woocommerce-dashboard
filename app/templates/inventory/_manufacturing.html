@@ -1,10 +1,11 @@
 {% set m = row.manufacturing if row and row.manufacturing else {} %}
 {% set base = m.runs[0] if m.runs else {} %}
 {% set posted = 'manufacturing_form' in values %}
-<fieldset class="workshop-panel" id="manufacturing" data-browser="{{ url_for('inventory.production_browser') }}" data-machines='{{ machines|tojson }}' data-method="{{ values.get('method',m.get('method','')) }}">
+<fieldset class="workshop-panel" id="manufacturing" data-run-preview="{{ url_for('inventory.sliced_run_preview') }}" data-new-filament="{{ url_for('inventory.edit_item',kind='material') }}" data-browser="{{ url_for('inventory.production_browser') }}" data-machines='{{ machines|tojson }}' data-method="{{ values.get('method',m.get('method','')) }}">
   <legend>Pricing run</legend>
   <p class="{{ 'field-helper' if machines else 'alert alert-warning' }}">Production methods come from active machines in <a href="{{ url_for('inventory.costing_settings') }}">Production &amp; Costing Settings</a>.</p>
   <input type="hidden" name="manufacturing_form" value="1">
+  <input type="hidden" name="slice_revision" value="{{ values.get('slice_revision',base.slice_revision) }}">
   <input type="hidden" name="alternatives" value="{{ values.get('alternatives', (m.get('runs',[])[1:]|tojson))|forceescape }}">
   <div class="workshop-fields">
     <label>Production method<select name="method" class="form-select" required><option value="">Choose a method</option>{% if m.method %}<option selected>{{ m.method }}</option>{% endif %}</select></label>

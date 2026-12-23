@@ -139,9 +139,13 @@ def replenishment():
     data=work.stock_health();scope=request.args.get('filter','total')
     if scope not in {'total','healthy','low','out','manufacture','order'}:abort(400)
     rows=data['rows'] if scope=='total' else [r for r in data['rows'] if r['health']==scope or r['action']==scope and r['need']]
+    plans=WorkPlan.query.order_by(WorkPlan.created_at.desc()).limit(80).all()
+    plan_items={item.id:item for item in work.Item.query.filter(work.Item.id.in_({p.item_id for p in plans}))}
+    remaining={p.id:left for p,left in work.purchase_balances(
+        plan for plan in plans if plan.kind=='purchase' and plan.state!='cancelled')}
     return render_template('order_work/replenishment.html',rows=rows,counts=data['counts'],scope=scope,
         plan_details=lambda plan:json.loads(plan.document),
-        plans=WorkPlan.query.order_by(WorkPlan.created_at.desc()).limit(80).all())
+        plans=plans, plan_items=plan_items, remaining=remaining)
 
 
 @fulfilment.post('/replenishment/<int:item_id>')

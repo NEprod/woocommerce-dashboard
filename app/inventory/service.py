@@ -529,6 +529,9 @@ def plan(kind, data, *, order_pick_return=False):
             elif total is not None:
                 details["cost_basis"]="Recorded total cost"
             if kind == "receive":
+                if data.get('purchase_plan'):
+                    from app.order_work import delivery_review
+                    details.update(delivery_review(item.id, data['purchase_plan'], qty))
                 details["placement"] = "explicit_unassigned" if loc.id == UNASSIGNED_ID else "barcode_verified"
             moves.append(_movement(item,loc,qty,"receipt" if kind=="receive" else "opening",total))
         elif kind=="move":
@@ -615,6 +618,10 @@ def post(kind, data, request_id, expected, *, actor, actor_label=None, order_pic
     tx.moves=[Movement(**{k:m.get(k) for k in ("item_id","location_id","qty","kind","unit","cost","batch_id")}) for m in change["moves"]]
     db.session.add(tx)
     db.session.flush()
+    if change['details'].get('purchase_plan'):
+        from app.order_work import reconcile_purchase
+        reconcile_purchase(change['details']['purchase_plan'], tx.id, request_id, actor=actor,
+                           reason=tx.reason or 'Delivery confirmed through Receive Stock')
     return tx
 
 

@@ -72,6 +72,16 @@ def mac_link(value):
     return dict(path=local, url='shortcuts://run-shortcut?' + query)
 
 
+def slice_revision(value):
+    """Cheap change indicator for large files. Batch verification uses full SHA-256."""
+    import hashlib
+    path = checked(value)
+    if path.suffix.lower() != '.3mf':
+        raise ValueError('Choose a sliced 3MF file.')
+    info = path.stat()
+    return hashlib.sha256(str((value, info.st_ino, info.st_size, info.st_mtime_ns)).encode()).hexdigest()
+
+
 def plates(value):
     """Read bounded metadata only. No archive extraction or G-code execution."""
     import json
@@ -96,6 +106,14 @@ def plates(value):
             if '<!' in xml or '\x00' in xml:
                 raise ValueError('Unsupported slice metadata.')
             project = json.loads(read('Metadata/project_settings.config')) if 'Metadata/project_settings.config' in archive.namelist() else {}
+            printer = project.get('printer_model', '')
+            if not isinstance(printer, str):
+                printer = ''
+            diameters = project.get('nozzle_diameter', [])
+            if not isinstance(diameters, list):
+                diameters = [diameters]
+            nozzles = {str(n) for n in diameters if re.fullmatch(r'[0-5](?:[.][0-9]{1,6})?', str(n)) and 0 < float(n) <= 5}
+            nozzle = next(iter(nozzles)) if len(nozzles) == 1 and len(diameters) == 1 else ''
             result = {}
             for plate in ET.fromstring(xml).findall('plate'):
                 meta = {m.get('key'):m.get('value') for m in plate.findall('metadata')}
@@ -123,8 +141,9 @@ def plates(value):
                                           grams=stock.quantity_text(grams)))
                 if not 1<=len(materials)<=30:
                     raise ValueError('Check the filament quantities in Bambu Studio.')
-                result[index] = dict(index=index, materials=materials, printer=str(project.get('printer_model',''))[:120],
-                    objects=[o.get('name','')[:80] for o in plate.findall('object') if o.get('skipped')!='true'][:10],
+                result[index] = dict(index=index, materials=materials, printer=printer[:120], nozzle=nozzle,
+                    object_count=sum(o.get('skipped') not in ('true','1') for o in plate.findall('object')),
+                    objects=[o.get('name','')[:80] for o in plate.findall('object') if o.get('skipped') not in ('true','1')][:10],
                     seconds=seconds, minutes=str((Decimal(seconds)/60).quantize(Decimal('0.000001'))),
                     weight=meta.get('weight',''))
     except (zipfile.BadZipFile, ET.ParseError, KeyError, TypeError, AttributeError, RuntimeError,

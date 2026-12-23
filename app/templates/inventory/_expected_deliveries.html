@@ -1,0 +1,12 @@
+{% if deliveries %}
+<section class="workshop-panel">
+  <h2>Expected deliveries</h2>
+  <p>Only receive items that have arrived. If you already added stock, open the receipt in <a href="{{ url_for('inventory.history',kind='receive',item_id=row.id) }}">Stock History</a> to link it without adding stock again.</p>
+  <div class="workshop-actions">
+    {% for plan,remaining in deliveries %}
+    <a class="btn btn-outline-primary" href="{{ url_for('inventory.workflow',kind='receive',item_id=row.id,purchase_plan=plan.id) }}">Receive {{ qty(remaining) }} {{ row.unit }} · {{ plan.created_at.strftime('%d %b') }} · {{ plan.id[:8] }}</a>
+    {% endfor %}
+  </div>
+  <small>You can reduce the quantity for a partial delivery.</small>
+</section>
+{% endif %}

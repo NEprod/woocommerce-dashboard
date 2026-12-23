@@ -1,0 +1,31 @@
+{% set codes = equipment|map(attribute='asset_code')|select|unique|sort|list %}
+<section class="workshop-panel">
+  <h2>Machine history</h2>
+  {% if codes %}
+  <form class="workshop-form" method="post">
+    {{ csrf() }}<input type="hidden" name="action" value="machine_log">
+    <div class="workshop-fields">
+      <label>Machine code<select name="asset_code" required class="form-select">
+        <option value="">Choose a machine</option>
+        {% for code in codes %}<option>{{ code }}</option>{% endfor %}
+      </select></label>
+      <label>Lifetime operating hours<input class="form-control" name="hours" inputmode="decimal"></label>
+      <label>Maintenance notes<input class="form-control" name="note" maxlength="1000"></label>
+    </div>
+    <p class="field-helper">Record a meter reading, maintenance work or both. All profiles with this code share the history.</p>
+    <div class="workshop-actions"><button class="btn btn-outline-primary">Add history entry</button></div>
+  </form>
+  {% else %}<p>Give an equipment profile a machine code to start recording hours and maintenance.</p>{% endif %}
+  {% if machine_logs %}
+  <details><summary>View history ({{ machine_logs|length }})</summary>
+    <div class="table-responsive"><table class="table"><thead><tr>
+      <th>Recorded (UTC)</th><th>Machine</th><th>Meter (h)</th><th>Maintenance</th>
+    </tr></thead><tbody>
+    {% for entry in machine_logs %}
+      <tr><td>{{ entry.recorded.strftime('%d %b %Y %H:%M') }}</td><th>{{ entry.asset_code }}</th>
+        <td>{{ entry.hours or '—' }}</td><td class="text-break">{{ entry.note or '—' }}</td></tr>
+    {% endfor %}
+    </tbody></table></div>
+  </details>
+  {% endif %}
+</section>

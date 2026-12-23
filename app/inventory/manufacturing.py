@@ -1,5 +1,6 @@
 """Opt-in workshop runs. Existing recipes remain the inventory authority."""
 import json
+import re
 from decimal import Decimal, ROUND_HALF_UP
 
 from app import db
@@ -10,7 +11,8 @@ FLAGS = ('adaptive', 'maintain', 'seasonal')
 
 
 def equipment_choices():
-    return [dict(id=e.id, label=e.label, methods=e.methods, version=e.version)
+    return [dict(id=e.id, label=e.label, methods=e.methods, version=e.version,
+                 model=e.make_model or e.name, nozzle=e.nozzle_mm)
             for e in Equipment.query.filter_by(active=True).order_by(Equipment.name)]
 
 
@@ -74,6 +76,9 @@ def save(item, form):
                          duration=stock.quantity_text(duration), amounts=totals,
                          units={k:r.unit for k,r in materials.items()},
                          reference=stock.clean(data.get('reference'), 'File reference', 512)))
+        revision = data.get('slice_revision')
+        if revision and runs[-1]['sliced'] and re.fullmatch('[0-9a-f]{64}', str(revision)):
+            runs[-1]['slice_revision'] = str(revision)
     item.manufacturing = dict(settings, method=method, allowance=allowance, runs=runs)
 
 

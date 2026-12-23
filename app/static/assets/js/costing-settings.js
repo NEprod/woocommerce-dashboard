@@ -7,6 +7,7 @@ for (const button of document.querySelectorAll('[data-costing-dialog]')) {
       const control = form.elements.namedItem(key);
       if (control) { if (control.type === 'checkbox') control.checked = Boolean(value); else control.value = value ?? ''; }
     }
+    if (form.elements.asset_code) form.elements.asset_code.readOnly = !!record.asset_code;
     dialog.querySelector('[role=alert]').textContent = '';
     dialog.showModal();
   });
