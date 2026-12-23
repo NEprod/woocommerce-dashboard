@@ -298,6 +298,8 @@ def save_item(kind, data, *, row=None, requirements=(), image=None, remove_image
     """Caller holds the writer lock and owns commit/rollback."""
     if kind not in KINDS:
         raise ValueError("Choose a valid item type.")
+    if kind == 'purchased' and row is None and not data.get('profile_type'):
+        raise ValueError('Choose a component type. Use Other component if none of the listed types fit.')
     _check_version(row,data)
     corrected_code = None
     if row and 'code' in data:
@@ -326,6 +328,11 @@ def save_item(kind, data, *, row=None, requirements=(), image=None, remove_image
         ("name","Name",160),("category","Category",100),("description","Description",4000),
         ("specification","Brand or specification",250),("supplier","Supplier",160),("supplier_sku","Supplier SKU",100),
         ("filament_type","Filament type",100),("filament_colour","Filament colour",100))}
+    # General classification fields belong to Other. Preserve previous values
+    # when an existing record is edited with these controls hidden.
+    if kind == 'purchased' and data.get('profile_type', (row.profile or {}).get('type') if row else None) != 'other_part':
+        for key in ('category', 'specification'):
+            values[key] = getattr(row, key) if row else ''
     values.update(unit=unit,active=active,supplier_url=ext,minimum=converted(number(data.get("minimum") or "0","Minimum stock"),unit,unit),
                   pack_qty=None,pack_unit=None,pack_price=None,yield_qty=None)
     values['default_location_id'] = location_for(data['default_location_id']).id if data.get('default_location_id') else None

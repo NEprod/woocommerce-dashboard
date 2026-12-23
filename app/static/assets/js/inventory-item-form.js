@@ -105,11 +105,17 @@ if (form?.querySelector('[data-profile]')) {
     }
     panel.querySelector('[data-swatch]').hidden=!hex || hex.disabled;
     if(!display){
+      for(const name of ['category','specification']){
+        const input=form.elements.namedItem(name);
+        input.disabled=code!=='other_part';
+        input.closest('label').hidden=input.disabled;
+      }
+      panel.querySelector('[data-profile-actions]').hidden=!panel.querySelector('[data-for-types] input[list]:enabled');
       const colour=panel.querySelector('[data-part-colour]');
       colour.hidden=panel.querySelector('[name=profile_colour]').disabled;
       const history=panel.querySelector('[data-saved-profile]');
       if(history)history.hidden=code!==type.dataset.original;
-      note.textContent=!code ? 'Choose a component type if useful. All type details are optional.'
+      note.textContent=!code ? (type.required ? 'Choose the closest type, or Other component for general details.' : 'Choose a type to add optional details.')
         : code==='adhesive' ? 'Optional details for one tube or bottle. Enter the quantity and price you buy under Purchasing.'
         : code==='magnet' ? 'For round magnets use diameter and thickness. For rectangular magnets use width, length and thickness.'
         : 'All details are optional. Fill in only what helps you identify this part.';

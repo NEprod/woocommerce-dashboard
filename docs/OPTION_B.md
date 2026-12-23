@@ -134,3 +134,5 @@ Local change. All eleven purchased types have optional fields specific to the pa
 Purchased components and filament presets each hold up to two private PDF attachments, 10 MB each. For filament, open Edit preset to retrieve the shared files. Applying a preset leaves the files with the preset. No files are copied onto individual colours. Other materials and manufactured components have no attachment fields. These are files only, with no certification decisions or automation.
 
 Migration 0038 adds an attachment table. Keep a verified database backup before deployment. Files count towards database and backup size. The offline development copy excludes these private files and expects an upgraded source backup. Remove attachments explicitly before deleting an unused component or archive it to retain them.
+
+New purchased components require an explicit type. Choose Other component to enter general category and specification fields. Existing unclassified records remain editable, and previously saved general details are retained when those fields are hidden.

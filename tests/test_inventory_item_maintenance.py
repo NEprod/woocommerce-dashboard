@@ -134,6 +134,9 @@ def test_migration_upgrade_preserves_existing_records_and_immutability(workshop)
     tub=location(c,'TUB','Tub')
     transact(c,'opening',iid,qty='1',cost='1',destination=tub,reason='Existing history')
     with workshop.app_context():
+        # Simulate a purchase from before the profile column existed.
+        db.session.get(Item, iid).profile = None
+        db.session.commit()
         url=str(db.engine.url);path=db.engine.url.database
         db.session.remove();db.engine.dispose()
     command.downgrade(_alembic_config(url),'0031_proof_attachment')

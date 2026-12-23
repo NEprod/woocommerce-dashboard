@@ -87,6 +87,8 @@ def location(client, code, name, **values):
 
 
 def item(client, kind, code, name, **values):
+    if kind == 'purchased':
+        values.setdefault('profile_type', 'other_part')
     return row_id(client.post(f"/production/item/new/{kind}",data=dict(dict(unit="piece"), **values)|
                               dict(name=name,code=code,active="yes")))
 
@@ -383,7 +385,7 @@ def test_item_management_pack_specs_image_location_hierarchy_and_permanent_codes
     assert client.post(f"/production/item/{wood}/edit",data={"name":"Old edit","version":"1","active":"yes"}).status_code == 400
     assert client.post(f"/production/item/{switches}/edit",data={"name":"Old stock code","version":"1"}).status_code == 303
     assert b"Old stock code" in client.get("/production/items/components?state=archived").data
-    assert b"already assigned" in client.post("/production/item/new/purchased",data={"name":"Reused code","unit":"piece","active":"yes","code":"SW-1"}).data
+    assert b"already assigned" in client.post("/production/item/new/purchased",data={"profile_type":"other_part","name":"Reused code","unit":"piece","active":"yes","code":"SW-1"}).data
     with workshop.app_context():
         record=db.session.get(Item,wood)
         assert (record.unit,record.identity.code,stock.rate(record),stock.balance(wood)) == ("sheet","WOOD",Decimal("2.50"),0)
@@ -431,7 +433,7 @@ def test_item_barcode_check_is_read_only_and_creates_only_on_save(workshop):
         duplicate = client.get(check + code)
         assert duplicate.status_code == 409
         assert owner in duplicate.json["error"]
-        failed = client.post("/production/item/new/purchased", data={"name":"Duplicate","unit":"piece","active":"yes","code":code})
+        failed = client.post("/production/item/new/purchased", data={"profile_type":"other_part","name":"Duplicate","unit":"piece","active":"yes","code":code})
         assert failed.status_code == 400 and b"already assigned" in failed.data and owner.encode() in failed.data
 
     assert client.get("/production/lookup?code=00042").location.endswith(f"/item/{raw}")

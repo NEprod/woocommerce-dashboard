@@ -1,10 +1,11 @@
+{% set required_type = kind=='purchased' and not row %}
 {% set current = values.get('profile_type','') %}
 <fieldset class="workshop-panel" data-profile>
   <legend>{{ 'Material' if kind == 'material' else 'Component' }} type</legend>
   {% if kind=='material' %}{% include 'inventory/_preset_picker.html' %}{% endif %}
   <div class="workshop-fields">
-    <label>Type<select name="profile_type" class="form-select" data-original="{{ row.profile.type if row and row.profile else '' }}">
-      <option value="">Unclassified</option>
+    <label>Type{% if required_type %} (required){% endif %}<select name="profile_type" {% if required_type %}required{% endif %} class="form-select" data-original="{{ row.profile.type if row and row.profile else '' }}">
+      <option value="" {% if required_type %}disabled{% if not current %} selected{% endif %}{% endif %}>{{ 'Choose a component type' if required_type else 'Unclassified' }}</option>
       {% for code,label in types.items() %}<option value="{{ code }}" {% if current==code %}selected{% endif %}>{{ label }}</option>{% endfor %}
     </select></label>
   </div>
@@ -71,7 +72,7 @@
     </details>
     {% endif %}
   {% endif %}
-  <div class="workshop-actions">
+  <div class="workshop-actions" data-profile-actions>
     {% if kind=='material' %}<label data-swatch>Pick colour<input type="color" data-pick-colour value="{{ values.get('profile_hex') or '#FFFFFF' }}"></label>{% endif %}
     <a href="{{ url_for('inventory.library_settings') }}" target="_blank" rel="noopener">Manage brands &amp; choices (new tab)</a>
   </div>

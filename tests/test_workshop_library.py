@@ -478,3 +478,30 @@ def test_attachment_upgrade_preserves_component_and_blocks_loss(workshop):
         command.downgrade(config, '0037_machine_profiles')
     with workshop.app_context():
         assert WorkshopAttachment.query.count() == 1
+
+
+def test_new_purchases_require_type_and_generic_fields_belong_to_other(workshop):
+    c = client_for(workshop)
+    url = '/production/item/new/purchased'
+    base = dict(name='Test', code='BUY', unit='piece', active='yes')
+    for extra in ({}, {'profile_type':''}, {'profile_type':'filament'}):
+        assert c.post(url, data={**base, **extra}).status_code == 400
+    with workshop.app_context():
+        assert Item.query.filter_by(name='Test').count() == 0
+    other = item(c, 'purchased', 'BUY', 'Test', profile_type='other_part',
+                 category='General', specification='Stored')
+    glue = item(c, 'purchased', 'TUBE', 'Glue', profile_type='adhesive',
+                category='General', specification='Ignored')
+    with workshop.app_context():
+        assert db.session.get(Item, glue).specification == ''
+        record = db.session.get(Item, other)
+        assert record.category == 'General' and record.specification == 'Stored'
+        record.profile = None  # Simulate an older unclassified purchase.
+        db.session.commit()
+        base['version'] = record.version
+    edit = f'/production/item/{other}/edit'
+    assert c.post(edit, data=dict(base, profile_type='')).status_code == 303
+    with workshop.app_context():
+        record = db.session.get(Item, other)
+        assert record.profile is None and record.specification == 'Stored'
+        assert record.category == 'General'

@@ -55,6 +55,8 @@ try {
     await page.getByText('Save material',{exact:true}).click();
     await page.getByText('600 × 400 × 3 mm',{exact:true}).first().waitFor();
     await go('/production/item/new/purchased');
+    assert.ok(await field('profile_type').evaluate(el=>el.required && !el.checkValidity()));
+    assert.ok(!await field('specification').isVisible());
     const purchased={
       switch:'brand part rating switch_type colour', magnet:'shape grade diameter width length depth',
       fastener:'thread diameter length finish', electronic:'brand part rating',
@@ -64,6 +66,8 @@ try {
     };
     for(const [code,keys] of Object.entries(purchased)){
       await field('profile_type').selectOption(code);
+      assert.equal(await field('category').isVisible(),code==='other_part');
+      assert.equal(await field('specification').isVisible(),code==='other_part');
       const enabled=await page.locator('[data-for-types] input:enabled').evaluateAll(inputs=>inputs.map(i=>i.name.slice(8)));
       assert.deepEqual(enabled.sort(),keys.split(' ').sort());
       const details=page.locator('[data-part-colour]');
