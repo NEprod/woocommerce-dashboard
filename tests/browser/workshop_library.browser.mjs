@@ -8,6 +8,7 @@ try {
   for(const width of [1440,390]) {
     const page=await browser.newPage({viewport:{width,height:900},serviceWorkers:'block'});
     const errors=[];
+    page.setDefaultTimeout(7500);
     page.on('pageerror',err=>errors.push(err.message));
     await page.route('**/*',r=>new URL(r.request().url()).origin===base?r.continue():r.abort());
     const field=name=>page.locator('[name="'+name+'"]').first();
@@ -54,8 +55,51 @@ try {
     await page.getByText('Save material',{exact:true}).click();
     await page.getByText('600 × 400 × 3 mm',{exact:true}).first().waitFor();
     await go('/production/item/new/purchased');
-    await field('profile_type').selectOption('fastener');
-    assert.ok(await field('profile_thread').isVisible());
+    const purchased={
+      switch:'brand part rating switch_type colour', magnet:'shape grade diameter width length depth',
+      fastener:'thread diameter length finish', electronic:'brand part rating',
+      fitting:'part diameter size finish', packaging:'size colour weight part_material',
+      printed:'part size colour hex finish part_material', cut:'part width length depth finish colour part_material',
+      assembly:'brand part', other_part:'brand part size', adhesive:'brand adhesive_type container_size'
+    };
+    for(const [code,keys] of Object.entries(purchased)){
+      await field('profile_type').selectOption(code);
+      const enabled=await page.locator('[data-for-types] input:enabled').evaluateAll(inputs=>inputs.map(i=>i.name.slice(8)));
+      assert.deepEqual(enabled.sort(),keys.split(' ').sort());
+      const details=page.locator('[data-part-colour]');
+      assert.equal(await details.isVisible(),keys.includes('colour'));
+      if(keys.includes('colour') && !await details.evaluate(d=>d.open))await details.locator('summary').press('Enter');
+      assert.equal(await page.locator('[data-swatch]').isVisible(),code==='printed');
+      assert.equal(await page.locator('[data-for-types]:visible').count(),enabled.length);
+      await fits();
+    }
+    for(const [key,value] of Object.entries({name:'Glue '+width,code:'GLUE-'+width,
+        profile_adhesive_type:'Flexible',profile_container_size:'15 ml'}))await field(key).fill(value);
+    await field('unit').selectOption('ml');
+    const attach=async()=>{
+      await page.getByText(/Certificate attachments/).click();
+      for(const slot of [1,2])await field('certificate_'+slot).setInputFiles({
+        name:'example-'+slot+'.pdf',mimeType:'application/pdf',buffer:Buffer.from('%PDF-1.4\n%fixture\n%%EOF')
+      });
+      await fits();
+    };
+    await attach();
+    await page.getByText('Save purchased component',{exact:true}).click();
+    await page.waitForURL(/item\/\d+$/);
+    await go(new URL(page.url()).pathname+'/edit');
+    assert.equal(await field('profile_type').inputValue(),'adhesive');
+    assert.equal(await field('profile_container_size').inputValue(),'15 ml');
+    assert.ok(!await field('profile_hex').isVisible());
+    assert.equal(await page.getByText(/Download example-/).count(),2);
+    await fits();
+    await go('/production/library/presets/new?type=filament');
+    await field('name').fill('Attachments '+width);
+    await field('profile_brand').fill('Example');
+    await attach();
+    await page.getByText('Save preset',{exact:true}).click();
+    await page.waitForURL(/library\/presets$/);
+    await page.locator('section.workshop-panel').filter({hasText:'Attachments '+width}).getByText('Edit preset',{exact:true}).click();
+    await page.getByText('Download example-2.pdf').waitFor();
     await fits();
     await go('/production/item/new/manufactured');
     await field('name').fill('Unsaved component');

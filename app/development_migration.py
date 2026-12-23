@@ -16,7 +16,7 @@ from app.deployment_guard import DEV_DOMAIN, DEV_SHOP, DeploymentError, Identity
 
 
 # Deliberately pin the schema this transfer was reviewed against, not "latest".
-REVISION = "0037_machine_profiles"
+REVISION = "0038_workshop_attachments"
 KEEP = set("""category collection customisation_template inventory_identity inventory_item inventory_choice inventory_workshop_history inventory_material_preset
 inventory_manufacturing inventory_product_costing_profile inventory_equipment inventory_machine_log inventory_bom_scenario
 inventory_production_batch inventory_location inventory_movement inventory_recipe_material inventory_transaction
@@ -29,7 +29,7 @@ shopify_publish_job shopify_publishing_event shopify_sale_schedule woo_product_i
 woo_taxonomy_identity woo_variation_identity""".split())
 # Costing settings include host file locations. Never bring those, private
 # proofs, order history, webhook configuration or pending outbound work across.
-EXCLUDE = set("""order_work_print order_work_line order_work_requirement order_work_event
+EXCLUDE = set("""inventory_attachment order_work_print order_work_line order_work_requirement order_work_event
 order_work_proof order_work_pick order_work_plan order_work_outbound order_webhook_setting
 order_integration_settings order_status_projection inventory_costing_settings
 catalogue_operation catalogue_operation_item service settings shopify_order

@@ -7,7 +7,7 @@
 {% if row.profile %}
 <section class="workshop-panel"><h2>{{ library.TYPES[row.profile.type] }}</h2>
 <dl class="detail-definition-grid">
-{% for key in library.fields(row.profile.type) if row.profile.get(key) %}
+{% for key in library.LABELS if row.profile.get(key) %}
 <div><dt>{{ library.LABELS[key] }}</dt><dd>{% if key=='hex' %}<span class="workshop-swatch" style="background-color: {{ row.profile.hex }}" aria-hidden="true"></span> {% endif %}{{ row.profile[key] }}</dd></div>
 {% endfor %}
 </dl>

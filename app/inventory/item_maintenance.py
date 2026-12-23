@@ -49,6 +49,8 @@ def delete_unused(row, data):
                 if table.name == RecipeMaterial.__tablename__ and column.name == 'component_id':
                     continue  # Remove the unused component's own recipe with it.
                 if db.session.execute(select(column).where(column == row.id).limit(1)).first():
+                    if table.name == 'inventory_attachment':
+                        raise ValueError('This component has attached PDFs. Archive it or remove the attachments before deleting.')
                     raise ValueError('This item has stock history, batches, orders or recipe references. Archive it instead; history cannot be deleted.')
     documents = [('inventory_bom_scenario', 'document'), ('inventory_product_costing_profile', 'document'),
                  ('inventory_production_batch', 'planned_recipe'), ('order_work_line', 'bom_json'),

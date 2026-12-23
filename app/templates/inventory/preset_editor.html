@@ -15,7 +15,7 @@
 <div class="workshop-actions"><button class="btn btn-primary">Continue</button></div>
 </form>
 {% else %}
-<form method="post" class="workshop-form">{{ csrf() }}
+<form method="post" class="workshop-form" {% if code=='filament' %}enctype="multipart/form-data"{% endif %}>{{ csrf() }}
 <input type="hidden" name="profile_type" value="{{ code }}">
 {% if preset %}<input type="hidden" name="version" value="{{ values.version }}">{% endif %}
 <fieldset class="workshop-panel"><legend>{{ library.MATERIALS[code] }}</legend>
@@ -31,7 +31,11 @@
 {% endfor %}</div>
 {% for key,items in options.items() %}<datalist id="choices-{{ key }}">{% for value in items %}<option value="{{ value }}"></option>{% endfor %}</datalist>{% endfor %}
 <p class="field-helper">Leave fields blank to skip them when applying this preset. Temperatures are reference values only.</p>
+</fieldset>
+{% if code=='filament' %}
+  {% with owner=preset, scope='preset' %}{% include 'inventory/_attachments.html' %}{% endwith %}
+{% endif %}
 <div class="workshop-actions"><button class="btn btn-primary">Save preset</button></div>
-</fieldset></form>
+</form>
 {% endif %}
 {% endblock %}

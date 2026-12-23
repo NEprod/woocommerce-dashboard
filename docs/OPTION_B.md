@@ -126,3 +126,11 @@ Clean export verification passed 30 targeted Python cases and five receiving Jav
 Implemented locally. Choose a component type and enter the raw materials in the pricing run or review a sliced 3MF. Each row shows available material details. The finished part needs no colour. Each stock item still needs its own recipe quantity for costing and consumption. Existing saved part colours and brand details remain accessible under Finished part specifications.
 
 Selecting a printed or laser-cut part suggests an available production method. Check the method and machine before saving. Manual choices and saved runs are preserved. Purchased components and raw materials retain their existing profile fields.
+
+## Purchased component types and file attachments · 23 December 2026
+
+Local change. All eleven purchased types have optional fields specific to the part. Choose Glue / adhesive for items such as B-7000. Container size describes one package. Purchasing and the stock unit still govern costs and quantities. Switches, packaging, purchased printed parts and laser-cut parts offer an optional colour section. Earlier details outside the new field list stay on the record while its type is unchanged. Check the warning before confirming any type change.
+
+Purchased components and filament presets each hold up to two private PDF attachments, 10 MB each. For filament, open Edit preset to retrieve the shared files. Applying a preset leaves the files with the preset. No files are copied onto individual colours. Other materials and manufactured components have no attachment fields. These are files only, with no certification decisions or automation.
+
+Migration 0038 adds an attachment table. Keep a verified database backup before deployment. Files count towards database and backup size. The offline development copy excludes these private files and expects an upgraded source backup. Remove attachments explicitly before deleting an unused component or archive it to retain them.

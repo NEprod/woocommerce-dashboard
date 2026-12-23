@@ -103,7 +103,18 @@ if (form?.querySelector('[data-profile]')) {
       specs.hidden=!code;
       return;
     }
-    panel.querySelector('[data-swatch]').hidden=!code;
+    panel.querySelector('[data-swatch]').hidden=!hex || hex.disabled;
+    if(!display){
+      const colour=panel.querySelector('[data-part-colour]');
+      colour.hidden=panel.querySelector('[name=profile_colour]').disabled;
+      const history=panel.querySelector('[data-saved-profile]');
+      if(history)history.hidden=code!==type.dataset.original;
+      note.textContent=!code ? 'Choose a component type if useful. All type details are optional.'
+        : code==='adhesive' ? 'Optional details for one tube or bottle. Enter the quantity and price you buy under Purchasing.'
+        : code==='magnet' ? 'For round magnets use diameter and thickness. For rectangular magnets use width, length and thickness.'
+        : 'All details are optional. Fill in only what helps you identify this part.';
+      return;
+    }
     const help=panel.querySelector('[data-alias-help]');
     if(help)help.hidden=code!=='filament';
     note.textContent=!code?originalNote:sheet?'Use sheet stock for length, width and thickness in millimetres.':
@@ -119,7 +130,7 @@ if (form?.querySelector('[data-profile]')) {
       display.dispatchEvent(new Event('change'));
     }
   }
-  const details=panel.querySelector('[data-part-specs]');
+  const details=panel.querySelector('[data-part-specs], [data-part-colour]');
   details?.addEventListener('invalid',()=>{details.open=true;},true);
   picker?.addEventListener('input',()=>{hex.value=picker.value.toUpperCase();hex.dispatchEvent(new Event('input'));});
   if(picker && hex)hex.addEventListener('input',()=>{

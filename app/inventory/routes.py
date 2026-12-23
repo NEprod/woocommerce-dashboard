@@ -5,7 +5,7 @@ import json
 import re
 from uuid import uuid4
 
-from flask import (Blueprint, Response, abort, current_app, flash, jsonify, redirect,
+from flask import (Blueprint, Response, abort, current_app, flash, jsonify, redirect, send_file,
                    render_template, request, url_for)
 from flask_login import current_user, login_required
 from itsdangerous import BadData, URLSafeTimedSerializer
@@ -14,7 +14,7 @@ from sqlalchemy.exc import IntegrityError, OperationalError
 from werkzeug.exceptions import RequestEntityTooLarge
 
 from app import db
-from . import service as stock, manufacturing, production_files, adaptive, library, presets, machine_profiles
+from . import attachments, service as stock, manufacturing, production_files, adaptive, library, presets, machine_profiles
 from .models import MachineLog, MaterialPreset, BomScenario, CostingSettings, Equipment, Identity, Item, Location, ProductCostingProfile, ProductionBatch, Transaction
 
 inventory = Blueprint("inventory", __name__, url_prefix="/production")
@@ -43,7 +43,7 @@ def private(response):
 
 @inventory.errorhandler(RequestEntityTooLarge)
 def upload_too_large(error):
-    if request.endpoint == 'inventory.edit_item':
+    if request.endpoint in ('inventory.edit_item','inventory.preset_editor'):
         return render_template('inventory/upload_error.html'), 413
     return error
 
@@ -701,7 +701,7 @@ def item(record_id):
         from .profitability import component_breakdown
         from .catalogue_bom import settings
         recipe_breakdown = component_breakdown(row, settings())
-    return render_template("inventory/item.html", row=row, deliveries=_deliveries(row), balances=stock.item_balances(row.id),
+    return render_template("inventory/item.html", row=row, deliveries=_deliveries(row), balances=stock.item_balances(row.id), certificates=attachments.entries(row),
                            total=stock.balance(row.id), has_image=row.image is not None, recipe_breakdown=recipe_breakdown, runs=list(manufacturing.comparisons(row)),
                            estimate=None if estimate is None else int((estimate * stock.SCALE).to_integral_value(rounding=ROUND_HALF_UP)))
 
@@ -784,6 +784,7 @@ def edit_item(record_id, kind):
                     db.session.flush()  # The database correction fence requires this audit in the same transaction.
                 saved = stock.save_item(kind, values, row=row, requirements=[line for line in packed if line[0] or line[1]],
                                         image=image, remove_image=values.get("remove_image") == "yes")
+                attachments.save(saved, request.files, request.form)
                 db.session.commit()
                 if source:
                     flash(f'Replacement saved with barcode {saved.identity.code}. Update the affected BOMs before retiring {source.identity.code}. Stock and history remain on the original.', 'success')
@@ -827,9 +828,9 @@ def edit_item(record_id, kind):
                 for key in presets.NUMBERS:
                     values[key] = stock.quantity_text(getattr(duplicate, key))
     from .images import HEIF_SUPPORTED
-    return render_template("inventory/edit_item.html", duplicate=duplicate,
+    return render_template("inventory/edit_item.html", duplicate=duplicate, certificates=attachments.entries(row),
                            material_presets=presets.available() if kind == 'material' else (), row=row, options=library.choices(),
-                           types=library.MATERIALS if kind == 'material' else library.COMPONENTS, source=source, kind=kind, values=values, error=error, heif_supported=HEIF_SUPPORTED,
+                           types=library.profile_types(kind), source=source, kind=kind, values=values, error=error, heif_supported=HEIF_SUPPORTED,
                            recipe_descriptions={str(i.id): library.recipe_description(i) for i in raw_materials},
                            machines=manufacturing.equipment_choices() if kind=='manufactured' else [], materials=raw_materials, requirements=packed or [("", "", "")], recipe_originals=recipe_originals,
                            locations=_location_choices(),
@@ -882,6 +883,18 @@ def delete_item(record_id):
         return redirect(url_for('inventory.item' if row.needs_recreating else 'inventory.edit_item', record_id=record_id), code=303)
     flash('Unused item deleted. Its internal ID and barcode remain reserved. No stock or historical records were removed.', 'success')
     return redirect(url_for('inventory.items', group=group), code=303)
+
+
+@inventory.get('/<any(item,preset):scope>/<int:record_id>/certificate/<int:slot>')
+def download_certificate(scope, record_id, slot):
+    owner = _record(Item if scope == 'item' else MaterialPreset, record_id)
+    attachment = attachments.entries(owner).get(slot)
+    if not attachment:
+        abort(404)
+    response = send_file(BytesIO(attachment.content), mimetype='application/pdf',
+                         download_name=attachment.filename, as_attachment=True)
+    response.headers['X-Content-Type-Options'] = 'nosniff'
+    return response
 
 
 @inventory.get("/item/<int:record_id>/image.jpg")
@@ -1418,6 +1431,8 @@ def preset_editor(preset_id):
                     preset = MaterialPreset()
                     db.session.add(preset)
                 preset.name, preset.normalized, preset.defaults = name, library.normalize(name), defaults
+                db.session.flush()
+                attachments.save(preset, request.files, request.form)
             else:
                 raise ValueError('Choose a preset action.')
             if preset_id:
@@ -1440,7 +1455,7 @@ def preset_editor(preset_id):
     elif code:
         values['unit'] = 'sheet' if code in ('wood','acrylic','sheet') else 'g' if code=='filament' else 'piece'
     return render_template('inventory/preset_editor.html', preset=preset, source=source, values=values,
-        code=code, fields=presets.labels(code) if code else {}, options=library.choices(),
+        code=code, fields=presets.labels(code) if code else {}, options=library.choices(), certificates=attachments.entries(preset),
         error=error), 400 if error else 200
 
 

@@ -257,3 +257,19 @@ class MaterialPreset(db.Model):
     version = db.Column(db.Integer, nullable=False, default=1)
     active = db.Column(db.Boolean, nullable=False, default=True)
     defaults = db.Column(db.JSON, nullable=False)
+
+
+class WorkshopAttachment(db.Model):
+    __tablename__ = 'inventory_attachment'
+    id = db.Column(db.Integer, primary_key=True)
+    item_id = db.Column(db.Integer, db.ForeignKey('inventory_item.id'))
+    preset_id = db.Column(db.Integer, db.ForeignKey('inventory_material_preset.id'))
+    slot = db.Column(db.Integer, nullable=False)
+    filename = db.Column(db.String(160), nullable=False)
+    content = db.deferred(db.Column(db.LargeBinary, nullable=False))
+    __table_args__ = (
+        db.CheckConstraint('(item_id IS NULL) != (preset_id IS NULL)'),
+        db.CheckConstraint('slot IN (1, 2)'),
+        db.UniqueConstraint('item_id', 'slot'),
+        db.UniqueConstraint('preset_id', 'slot'),
+    )

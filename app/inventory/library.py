@@ -21,7 +21,29 @@ COMPONENTS = {
     'printed': '3D printed part', 'cut': 'Laser cut part', 'assembly': 'Subassembly',
     'other_part': 'Other component',
 }
-TYPES = MATERIALS | COMPONENTS
+PURCHASED_FIELDS = {
+    'adhesive': ('brand', 'adhesive_type', 'container_size'),
+    'switch': ('brand', 'part', 'switch_type', 'rating', 'colour'),
+    'magnet': ('shape', 'grade', 'diameter', 'width', 'length', 'depth'),
+    'fastener': ('thread', 'diameter', 'length', 'finish'),
+    'electronic': ('brand', 'part', 'rating'),
+    'fitting': ('part', 'diameter', 'size', 'finish'),
+    'packaging': ('size', 'colour', 'weight', 'part_material'),
+    'printed': ('part', 'size', 'colour', 'hex', 'finish', 'part_material'),
+    'cut': ('part', 'width', 'length', 'depth', 'finish', 'colour', 'part_material'),
+    'assembly': ('brand', 'part'),
+    'other_part': ('brand', 'part', 'size'),
+}
+PURCHASED = COMPONENTS | {'adhesive': 'Glue / adhesive'}
+TYPES = MATERIALS | PURCHASED
+
+
+def profile_types(kind):
+    if kind == 'material':
+        return MATERIALS
+    return PURCHASED if kind == 'purchased' else COMPONENTS
+
+
 LABELS = {
     'brand': 'Brand', 'range': 'Product range', 'finish': 'Finish',
     'hex': 'Colour HEX', 'aliases': 'Alternative HEX codes (comma separated)', 'colour': 'Colour name', 'diameter': 'Diameter (mm)',
@@ -32,6 +54,8 @@ LABELS = {
     'size': 'Size / dimensions', 'rating': 'Electrical rating', 'thread': 'Thread',
     'shape': 'Shape', 'width': 'Width (mm)', 'length': 'Length (mm)',
     'depth': 'Thickness (mm)', 'weight': 'Unit weight (g)',
+    'adhesive_type': 'Adhesive type', 'container_size': 'Container size (e.g. 15 ml)',
+    'switch_type': 'Switch type', 'part_material': 'Part material',
 }
 CHOICES = {k: LABELS[k] for k in ('brand', 'range', 'finish', 'species', 'board', 'acrylic', 'colour')}
 CHOICES.update(filament_type='Filament type', supplier='Supplier', category='Category')
@@ -54,7 +78,9 @@ EXTRA = {
 }
 
 
-def fields(code):
+def fields(code, kind=None):
+    if kind == 'purchased' or code == 'adhesive':
+        return PURCHASED_FIELDS.get(code, ())
     if not code:
         return ()
     common = ('brand', 'range', 'finish', 'hex')
@@ -92,14 +118,19 @@ def choices():
 
 def profile_from(kind, data, old):
     code = data.get('profile_type', '')
-    if code and code not in (MATERIALS if kind == 'material' else COMPONENTS):
+    if code and code not in profile_types(kind):
         raise ValueError('Choose a valid type for this item.')
     if old and old['type'] != code and data.get('confirm_profile') != 'yes':
         raise ValueError('Confirm the change of type. Only fields shared with the new type will be retained.')
     if not code:
         return None
     result = {'type': code}
-    for key in fields(code):
+    allowed = fields(code, kind)
+    if kind == 'purchased' and old and old['type'] == code:
+        # Historical descriptions stay intact on ordinary edits. Only accept
+        # changes to fields offered by the selected component type.
+        result.update({k: v for k, v in old.items() if k not in allowed})
+    for key in allowed:
         label = LABELS[key]
         value = clean(data.get('profile_' + key, (old or {}).get(key)), label, 180 if key == 'aliases' else 100)
         if not value:

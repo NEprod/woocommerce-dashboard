@@ -7,6 +7,9 @@
 {% if row.needs_recreating %}{% include 'inventory/_legacy_notice.html' %}{% endif %}
 <div class="workshop-actions" role="group" aria-label="Item actions">
   {% if not row.needs_recreating %}<a class="btn btn-primary" href="{{ url_for('inventory.edit_item',record_id=row.id) }}">Edit item</a>{% endif %}
+  {% for slot in certificates|sort %}
+  <a class="btn btn-outline-primary" href="{{ url_for('inventory.download_certificate',scope='item',record_id=row.id,slot=slot) }}">Download certificate {{ slot }}</a>
+  {% endfor %}
   <a class="btn btn-outline-primary" href="{{ url_for('inventory.stock_card',record_id=row.id) }}">View Stock Card</a>
   <a class="btn btn-outline-primary" href="{{ url_for('inventory.history',item_id=row.id) }}">Item stock history</a>
 </div>

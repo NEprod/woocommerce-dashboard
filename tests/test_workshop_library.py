@@ -354,3 +354,127 @@ def test_manufactured_profile_uses_recipe_materials(workshop):
         assert record.profile == saved
         assert {r.material_id: r.qty for r in record.materials} == {first: 20 * stock.SCALE, second: 5 * stock.SCALE}
         assert Movement.query.count() == 0
+
+
+def test_purchased_adhesive_keeps_pricing_and_stock_separate(workshop):
+    from app.inventory import library
+    assert set(library.PURCHASED) == set(library.PURCHASED_FIELDS)
+    c = client_for(workshop)
+    for kind in ('material', 'manufactured'):
+        assert 'value="adhesive"' not in c.get('/production/item/new/'+kind).text
+    pid = item(c, 'purchased', 'GLUE', 'B-7000', unit='ml', pack_qty='30', pack_price='6',
+               profile_type='adhesive', profile_brand='Example', profile_adhesive_type='Flexible',
+               profile_container_size='15 ml', profile_hex='112233', profile_length='80')
+    assert 'B-7000' in c.get('/production/library?type=adhesive').text
+    details = c.get(f'/production/item/{pid}').text
+    assert 'Glue / adhesive' in details and '15 ml' in details and 'Flexible' in details
+    with workshop.app_context():
+        record = db.session.get(Item, pid)
+        assert record.profile == dict(type='adhesive', brand='Example', adhesive_type='Flexible',
+                                      container_size='15 ml')
+        assert record.unit == 'ml' and record.pack_qty == 30 * stock.SCALE
+        assert not Movement.query.count()
+
+
+def test_purchased_older_details_survive_and_type_change_needs_consent(workshop):
+    c = client_for(workshop)
+    pid = item(c, 'purchased', 'TUBE', 'Tube', profile_type='assembly', profile_brand='Example')
+    with workshop.app_context():
+        record = db.session.get(Item, pid)
+        saved = dict(record.profile, hex='#010203', width='40')
+        record.profile = saved.copy()
+        db.session.commit()
+        version = record.version
+    url = f'/production/item/{pid}/edit'
+    page = c.get(url).text
+    assert 'Previously saved details' in page and '#010203' in page
+    values = dict(version=version, active='yes', name='Tube', code='TUBE', profile_type='assembly')
+    assert c.post(url, data=values).status_code == 303
+    with workshop.app_context():
+        record = db.session.get(Item, pid)
+        assert record.profile == saved
+        values.update(version=record.version, profile_type='adhesive')
+    assert c.post(url, data=values).status_code == 400
+    assert c.post(url, data=dict(values, confirm_profile='yes')).status_code == 303
+    with workshop.app_context():
+        assert db.session.get(Item, pid).profile == dict(type='adhesive', brand='Example')
+        assert not Movement.query.count()
+
+
+def test_purchase_fields_only_keep_relevant_details():
+    from app.inventory import library
+    for code, keys in library.PURCHASED_FIELDS.items():
+        inputs = {'profile_'+k: ('2' if k in library.NUMBERS else 'Example') for k in library.LABELS}
+        inputs.update(profile_type=code, profile_hex='#123456')
+        assert set(library.profile_from('purchased', inputs, None)) == set(keys) | {'type'}
+        assert library.profile_from('purchased', {'profile_type':code}, None) == {'type':code}
+
+
+def test_component_and_filament_pdfs_are_separate_private_and_atomic(workshop):
+    from io import BytesIO
+    from app.inventory.models import MaterialPreset, WorkshopAttachment
+    c = client_for(workshop)
+    pdf = b'%PDF-1.4\n%fictional\n%%EOF'
+    def upload(body=pdf):
+        return (BytesIO(body),'../../sample.pdf')
+    cid = item(c,'purchased','GLUE','Glue',profile_type='adhesive',certificate_1=upload(),certificate_2=upload())
+    edit = f'/production/item/{cid}/edit'
+    file = f'/production/item/{cid}/certificate/'
+    assert 'Download certificate 2' in c.get(f'/production/item/{cid}').text
+    assert client_for(workshop,3).get(file+'1').status_code == 403
+    result = c.get(file+'1')
+    assert result.data == pdf and 'no-store' in result.headers['Cache-Control']
+    assert 'attachment' in result.headers['Content-Disposition'] and '../' not in result.headers['Content-Disposition']
+    values = dict(name='Glue',code='GLUE',active='yes',profile_type='adhesive',version=1)
+    assert c.post(edit,data=dict(values,remove_certificate_1='yes',certificate_2=upload(b'bad'))).status_code == 400
+    assert c.get(file+'1').data == pdf and c.get(file+'2').data == pdf
+    assert c.post(edit,data=dict(values,certificate_1=upload(b'x'*(10*1024*1024+1)))).status_code==400
+    assert c.post(edit,data=dict(values,remove_certificate_1='yes')).status_code == 303
+    assert c.get(file+'1').status_code == 404 and c.get(file+'2').data == pdf
+    assert c.post(edit,data=dict(values,remove_certificate_2='yes')).status_code == 400
+    assert c.get(file+'2').data==pdf
+    path = '/production/library/presets/'
+    assert 'certificate_1' not in c.get('/production/item/new/material').text
+    assert 'certificate_1' not in c.get('/production/item/new/manufactured').text
+    assert 'certificate_1' not in c.get(path+'new?type=wood').text
+    assert 'certificate_1' in c.get(path+'new?type=filament').text
+    data = dict(profile_type='filament', name='Example PLA', unit='g', profile_brand='Example')
+    assert c.post(path+'new',data=dict(data,profile_type='wood',unit='sheet',certificate_1=upload())).status_code==400
+    assert c.post(path+'new',data=dict(data,certificate_1=upload(),certificate_2=upload())).status_code==303
+    with workshop.app_context():
+        preset = MaterialPreset.query.one()
+        pid = preset.id
+        assert not any('certificate' in k for k in preset.defaults)
+        assert WorkshopAttachment.query.count()==3
+    url = f'/production/preset/{pid}/certificate/'
+    assert c.get(url+'1').data==pdf
+    replacement=pdf.replace(b'fictional',b'changed')
+    assert c.post(path+str(pid),data=dict(data,version=1,certificate_2=upload(replacement))).status_code==303
+    assert c.get(url+'2').data==replacement and c.get(url+'1').data==pdf
+    assert c.get(file+'2').data==pdf
+    with workshop.app_context():
+        assert not Movement.query.count()
+
+
+def test_attachment_upgrade_preserves_component_and_blocks_loss(workshop):
+    from alembic import command
+    from app.database import _alembic_config
+    from app.inventory.models import WorkshopAttachment
+    from io import BytesIO
+    import pytest
+
+    c = client_for(workshop)
+    pid = item(c, 'purchased', 'TEST-1', 'Part', profile_type='assembly', profile_part='A')
+    with workshop.app_context():
+        config = _alembic_config(str(db.engine.url))
+        db.session.remove()
+        db.engine.dispose()
+    command.downgrade(config, '0037_machine_profiles')
+    command.upgrade(config, 'head')
+    with workshop.app_context():
+        assert db.session.get(Item, pid).profile == {'type':'assembly', 'part':'A'}
+    item(c, 'purchased', 'TEST-2', 'Glue', certificate_1=(BytesIO(b'%PDF-1.4\n%%EOF'), 'test.pdf'))
+    with pytest.raises(RuntimeError, match='preserve attached PDFs'):
+        command.downgrade(config, '0037_machine_profiles')
+    with workshop.app_context():
+        assert WorkshopAttachment.query.count() == 1

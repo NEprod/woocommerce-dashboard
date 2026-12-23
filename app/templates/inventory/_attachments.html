@@ -1,0 +1,19 @@
+<details class="workshop-panel" {% if certificates or error %}open{% endif %}>
+  <summary>Certificate attachments (optional) · {{ certificates|length }} of 2</summary>
+  <p class="field-helper">Private PDFs up to 10 MB each. {% if scope=='preset' %}Files stay with this filament preset across colours.{% else %}Keep the photo and PDFs together under 25 MB per save. You can add them in separate saves.{% endif %}</p>
+  {% if error %}<p class="alert alert-warning">Reselect any new files before saving again.</p>{% endif %}
+  <div class="workshop-fields">
+    {% for slot in (1,2) %}
+    {% set saved = certificates.get(slot) %}
+    <div>
+      <label>{{ 'Replace certificate' if saved else 'Certificate' }} {{ slot }}
+        <input class="form-control" type="file" name="certificate_{{ slot }}" accept="application/pdf,.pdf">
+      </label>
+      {% if saved %}
+      <a class="text-break" href="{{ url_for('inventory.download_certificate',scope=scope,record_id=owner.id,slot=slot) }}">Download {{ saved.filename }}</a>
+      <label class="workshop-check"><input type="checkbox" name="remove_certificate_{{ slot }}" value="yes">Remove certificate {{ slot }} when saving</label>
+      {% endif %}
+    </div>
+    {% endfor %}
+  </div>
+</details>

@@ -24,9 +24,9 @@
   <p class="field-helper" data-profile-note>Choose a type to record workshop details. Existing items stay unclassified until you choose.</p>
   {% endif %}
   <div class="workshop-fields">
-  {% for key,label in library.LABELS.items() %}
+  {% for key,label in library.LABELS.items() if kind!='purchased' or key not in ('colour','hex') %}
     {% set applicable = [] %}
-    {% for code in types %}{% if key in library.fields(code) %}{% set _ = applicable.append(code) %}{% endif %}{% endfor %}
+    {% for code in types %}{% if key in library.fields(code, kind) %}{% set _ = applicable.append(code) %}{% endif %}{% endfor %}
     {% set description = key in ('brand','range','finish','hex','colour') %}
     {% if applicable and (kind!='manufactured' or not description or (row and row.profile and row.profile.get(key)) or values.get('profile_' ~ key)) %}
     <label data-for-types="{{ applicable|join(' ') }}">{{ label }}
@@ -42,8 +42,37 @@
   {% if kind=='manufactured' %}
   </details>
   {% else %}
+  {% if kind=='purchased' %}
+  <details data-part-colour {% if error or values.get('profile_hex') or values.get('profile_colour') %}open{% endif %}>
+    <summary>Colour (optional)</summary>
+    <div class="workshop-fields">
+      {% for key in ('colour','hex') %}
+      <label data-for-types="{% for code in types if key in library.fields(code,kind) %}{{ code }} {% endfor %}">{{ library.LABELS[key] }}
+        <input class="form-control" name="profile_{{ key }}" value="{{ values.get('profile_' ~ key, '') }}"
+          {% if key=='hex' %}maxlength="7" pattern="#?[a-fA-F0-9]{6}" placeholder="#315542"{% else %}maxlength="100" list="library-colour"{% endif %}>
+      </label>
+      {% endfor %}
+      <label data-swatch>Pick colour<input type="color" data-pick-colour value="{{ values.get('profile_hex') or '#FFFFFF' }}"></label>
+    </div>
+  </details>
+  {% endif %}
+  {% if kind=='purchased' and row and row.profile %}
+    {% set saved = [] %}
+    {% for key in library.LABELS if row.profile.get(key) and key not in library.fields(row.profile.type,kind) %}
+      {% set _ = saved.append(key) %}
+    {% endfor %}
+    {% if saved %}
+    <details data-saved-profile>
+      <summary>Previously saved details ({{ saved|length }})</summary>
+      <p class="field-helper">These values stay on the record while you keep the same type.</p>
+      <dl class="detail-definition-grid">
+      {% for key in saved %}<div><dt>{{ library.LABELS[key] }}</dt><dd>{{ row.profile[key] }}</dd></div>{% endfor %}
+      </dl>
+    </details>
+    {% endif %}
+  {% endif %}
   <div class="workshop-actions">
-    <label data-swatch>Pick colour<input type="color" data-pick-colour value="{{ values.get('profile_hex') or '#FFFFFF' }}"></label>
+    {% if kind=='material' %}<label data-swatch>Pick colour<input type="color" data-pick-colour value="{{ values.get('profile_hex') or '#FFFFFF' }}"></label>{% endif %}
     <a href="{{ url_for('inventory.library_settings') }}" target="_blank" rel="noopener">Manage brands &amp; choices (new tab)</a>
   </div>
   {% endif %}
