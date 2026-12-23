@@ -96,7 +96,7 @@ The standard Python run passed 4,207 checks with 15 skips and no failures. The s
 
 ## Machine profiles and production file review · 23 December 2026
 
-Implemented locally, pending release. Migration 0037 adds optional fields on existing equipment and a separate machine history table. Existing equipment IDs, recipes and stock balances stay intact. The offline development copy preserves the new data. A populated downgrade requires a backup restore.
+Published and verified on 23 December 2026. Migration 0037 adds optional fields on existing equipment and a separate machine history table. Existing equipment IDs, recipes and stock balances stay intact. The offline development copy preserves the new data. A populated downgrade requires a backup restore.
 
 - **Physical machines.** In Production & Costing Settings, give each printer or laser a unique code. Use Add profile for another mode on the same machine. The code stays fixed once assigned. Enter average electrical watts separately from any hourly ownership cost. Log cumulative meter readings and maintenance manually.
 - **Manufactured parts.** Browse a sliced 3MF on the production files mount and select a plate. A unique active model and nozzle combination can suggest a printer. Existing selections take precedence. Check warnings, filament matches and finished quantity. Use the object count only when each object makes one finished piece. A missing filament can be created in another tab using a preset. Refresh matches resets filament selections. Apply updates the unsaved run. Save the component separately.
@@ -113,3 +113,9 @@ Stock & Replenishment Tracker → Receive delivery, or open a material or bought
 If stock was already received, open the matching Receive Stock transaction in Stock History and use Link existing receipt. This reduces the expected quantity without posting stock again. Opening balances, stock counts and manufactured batches remain separate. Existing records are never matched automatically.
 
 Eight targeted Python checks and five receiving JavaScript checks passed. Chrome verified the 20 → 14 → 0 expected and 0 → 6 → 20 physical sequence for a material and a bought component at desktop and phone widths respectively. No real delivery or scanner was used.
+
+### Workshop release verified · 23 December 2026
+
+GitHub main and develop matched `653437c1e81fc505b509ee4899034d92666b7104`. Docker Hub latest and develop returned identical indexes at `sha256:c5965c85eb290e47b92bd24cb18f5ca16c2006d378a022d4f8c0b4b86cd4b3eb`. Published AMD64 and ARM64 images passed isolated setup, restart and 0036 → 0037 upgrade checks. No Unraid or live database changes.
+
+Clean export verification passed 30 targeted Python cases and five receiving JavaScript checks. Two additional fictional glue checks reproduced and reconciled expected deliveries in pieces and millilitres. Browser results are recorded above. Release cleanup restored the Docker baseline and removed the temporary export.
