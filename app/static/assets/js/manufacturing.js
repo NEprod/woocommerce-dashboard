@@ -78,6 +78,40 @@
       select.add(new Option(text, value, true, true));
     }
   }
+  const type = panel.form.elements.profile_type;
+  const methodNote = panel.form.querySelector('[data-method-note]');
+  const descriptions = JSON.parse(panel.querySelector('[data-recipe-descriptions]').dataset.recipeDescriptions);
+  let suggested = '';
+  const expectedMethod = () => ({printed:'3D Printing', cut:'Laser Cutting'})[type.value];
+  type.addEventListener('change', () => {
+    const expected = expectedMethod();
+    // Never replace a saved or manually chosen method, machine or alternative run.
+    if (!machine.value && !runs.length && (!method.value || method.value === suggested)) {
+      suggested = expected && machines.some(m => m.methods.includes(expected)) ? expected : '';
+      method.value = suggested;
+      populate(machine, '');
+      return draw();
+    }
+    showMethod();
+  });
+  function showMethod() {
+    const expected = expectedMethod();
+    const message = !expected ? '' : method.value && method.value !== expected
+      ? 'Pricing still uses '+method.value+'. Review the production method and machine below.'
+      : !method.value ? 'Choose a production method below. Check your active machines if '+expected+' is unavailable.'
+      : 'Pricing uses '+expected+'. You can change the method below.';
+    methodNote.textContent = message;
+    methodNote.hidden = !message;
+    methodNote.className = expected && method.value && method.value !== expected ? 'alert alert-warning' : 'field-helper';
+  }
+  function showMaterials() {
+    for (const line of panel.querySelectorAll('[data-recipe-line]')) {
+      const option = line.querySelector('[name=material_id]').selectedOptions[0];
+      const note = line.querySelector('[data-material-description]');
+      note.textContent = descriptions[option?.value] || option?.dataset.description || '';
+      note.hidden = !note.textContent;
+    }
+  }
   const save = () => { alternatives.value = JSON.stringify(runs); };
   const files = import('./production-files.js');
   function fileControls(input, sliced, run) {
@@ -169,6 +203,8 @@
   fileControls(panel.form.elements.reference,false);
   fileControls(panel.form.elements.sliced,true);
   function draw() {
+    showMaterials();
+    showMethod();
     add.disabled = !method.value || runs.length >= 30;
     container.replaceChildren();
     runs.forEach((r, i) => {
@@ -249,7 +285,7 @@
   };
   yieldInput.oninvalid = () => { yieldInput.closest('details').open = true; };
   populate(machine, machine.dataset.selected);
-  method.onchange = () => { populate(machine, machine.value); draw(); };
+  method.onchange = () => { suggested = ''; populate(machine, machine.value); draw(); };
   panel.form.addEventListener('change', e => { if (['material_id','material_unit'].includes(e.target.name)) draw(); });
   add.onclick = () => {
     runs.push({pieces:[5,10,15,20].find(n=>!runs.some(r=>Number(r.pieces)===n)),machine:machine.value,amounts:{},units:{}});

@@ -1,7 +1,9 @@
+    <div hidden data-recipe-descriptions='{{ recipe_descriptions|tojson }}'></div>
     {% if not materials %}<p class="alert alert-warning">Add at least one active raw material before saving a manufactured component.</p>{% endif %}
     {% for material_id,amount,selected_unit in requirements %}<fieldset class="workshop-recipe" data-recipe-line data-recipe-original='{{ recipe_originals.get(material_id|string, {})|tojson }}'>
       <legend>Material {{ loop.index }}</legend><div class="workshop-fields">
       <label>Raw material<select class="form-select" name="material_id"><option value="">Choose a material</option>{% for material in materials %}<option data-unit="{{ material.unit }}" value="{{ material.id }}" {% if material.id|string == material_id|string %}selected{% endif %}>{{ material.name }} ({{ material.unit }})</option>{% endfor %}</select></label>
       {{ field('Total quantity for this run','material_qty',dict(material_qty=amount),'decimal') }}{{ unit('Recipe unit','material_unit',selected_unit,units,blank='Choose a unit') }}
-    </div></fieldset>{% endfor %}
+    </div>
+    <p class="field-helper text-break" data-material-description hidden></p></fieldset>{% endfor %}
     {% if requirements|length < 30 %}<button class="btn btn-outline-primary" name="action" value="add-line" formnovalidate>Add another material</button>{% endif %}

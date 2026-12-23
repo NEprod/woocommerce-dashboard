@@ -830,6 +830,7 @@ def edit_item(record_id, kind):
     return render_template("inventory/edit_item.html", duplicate=duplicate,
                            material_presets=presets.available() if kind == 'material' else (), row=row, options=library.choices(),
                            types=library.MATERIALS if kind == 'material' else library.COMPONENTS, source=source, kind=kind, values=values, error=error, heif_supported=HEIF_SUPPORTED,
+                           recipe_descriptions={str(i.id): library.recipe_description(i) for i in raw_materials},
                            machines=manufacturing.equipment_choices() if kind=='manufactured' else [], materials=raw_materials, requirements=packed or [("", "", "")], recipe_originals=recipe_originals,
                            locations=_location_choices(),
                            has_image=row is not None and row.image is not None), error_status if error else 200

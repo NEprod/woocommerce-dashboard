@@ -11,12 +11,24 @@
   {% if row and row.profile %}
   <label class="workshop-check alert alert-warning" data-confirm-profile><input type="checkbox" name="confirm_profile" value="yes"> Changing type removes details specific to {{ types[row.profile.type] }}. I confirm the change. Stock and purchasing records stay unchanged.</label>
   {% endif %}
+  {% if kind=='manufactured' %}
+  <p class="field-helper" data-profile-note>Choose the materials in the pricing run below, manually or from a sliced 3MF. A finished part can use several materials. Colour is optional.</p>
+  <p class="field-helper" role="status" data-method-note hidden></p>
+  <details data-part-specs {% if error %}open{% endif %}>
+    <summary>Finished part specifications (optional)</summary>
+    <p class="field-helper">Enter measurements for one finished piece if useful. The recipe controls material quantities and costs.</p>
+    {% if row and row.profile and (row.profile.brand or row.profile.range or row.profile.finish or row.profile.hex or row.profile.colour) %}
+    <p class="field-helper">Previously saved brand, range, finish or colour describe this part only. You can keep them or clear them here.</p>
+    {% endif %}
+  {% else %}
   <p class="field-helper" data-profile-note>Choose a type to record workshop details. Existing items stay unclassified until you choose.</p>
+  {% endif %}
   <div class="workshop-fields">
   {% for key,label in library.LABELS.items() %}
     {% set applicable = [] %}
     {% for code in types %}{% if key in library.fields(code) %}{% set _ = applicable.append(code) %}{% endif %}{% endfor %}
-    {% if applicable %}
+    {% set description = key in ('brand','range','finish','hex','colour') %}
+    {% if applicable and (kind!='manufactured' or not description or (row and row.profile and row.profile.get(key)) or values.get('profile_' ~ key)) %}
     <label data-for-types="{{ applicable|join(' ') }}">{{ label }}
       <input class="form-control" name="profile_{{ key }}" value="{{ values.get('profile_' ~ key, '') }}" maxlength="{{ 7 if key=='hex' else 180 if key=='aliases' else 100 }}"
        {% if key in library.NUMBERS %}inputmode="decimal"{% endif %}
@@ -27,9 +39,13 @@
   {% endfor %}
   </div>
   {% if kind=='material' %}<p class="field-helper" data-alias-help>Alternative HEX codes let a sliced 3MF suggest this filament when its colour differs. Enter up to 16 codes separated by commas, for example #010101, #101010.</p>{% endif %}
+  {% if kind=='manufactured' %}
+  </details>
+  {% else %}
   <div class="workshop-actions">
     <label data-swatch>Pick colour<input type="color" data-pick-colour value="{{ values.get('profile_hex') or '#FFFFFF' }}"></label>
     <a href="{{ url_for('inventory.library_settings') }}" target="_blank" rel="noopener">Manage brands &amp; choices (new tab)</a>
   </div>
+  {% endif %}
   {% for key,entries in options.items() %}<datalist id="library-{{ key }}">{% for name in entries %}<option value="{{ name }}"></option>{% endfor %}</datalist>{% endfor %}
 </fieldset>

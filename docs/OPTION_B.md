@@ -120,3 +120,9 @@ Eight targeted Python checks and five receiving JavaScript checks passed. Chrome
 GitHub main and develop matched `653437c1e81fc505b509ee4899034d92666b7104`. Docker Hub latest and develop returned identical indexes at `sha256:c5965c85eb290e47b92bd24cb18f5ca16c2006d378a022d4f8c0b4b86cd4b3eb`. Published AMD64 and ARM64 images passed isolated setup, restart and 0036 → 0037 upgrade checks. No Unraid or live database changes.
 
 Clean export verification passed 30 targeted Python cases and five receiving JavaScript checks. Two additional fictional glue checks reproduced and reconciled expected deliveries in pieces and millilitres. Browser results are recorded above. Release cleanup restored the Docker baseline and removed the temporary export.
+
+## Manufactured component editor · 23 December 2026
+
+Implemented locally. Choose a component type and enter the raw materials in the pricing run or review a sliced 3MF. Each row shows available material details. The finished part needs no colour. Each stock item still needs its own recipe quantity for costing and consumption. Existing saved part colours and brand details remain accessible under Finished part specifications.
+
+Selecting a printed or laser-cut part suggests an available production method. Check the method and machine before saving. Manual choices and saved runs are preserved. Purchased components and raw materials retain their existing profile fields.

@@ -65,6 +65,19 @@ def fields(code):
     return common + EXTRA.get(code, ())
 
 
+def recipe_description(material):
+    """Display the selected raw stock without copying it onto the finished part."""
+    profile = material.profile or {}
+    polymer, series = material.filament_type, profile.get('range')
+    if polymer and series and (series.casefold() + ' ').startswith(polymer.casefold() + ' '):
+        polymer = None
+    parts = [profile.get('brand'), polymer, series,
+             profile.get('species'), profile.get('board'), profile.get('acrylic'),
+             profile.get('finish'), profile.get('colour') or material.filament_colour,
+             profile.get('hex')]
+    return ' · '.join(dict.fromkeys(part for part in parts if part))
+
+
 def normalize(value):
     return ' '.join(unicodedata.normalize('NFKC', value).split()).casefold()
 

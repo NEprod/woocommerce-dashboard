@@ -11,6 +11,7 @@ for (const panel of document.querySelectorAll('[data-library-picker]')) {
     for (const target of targets) {
       if ([...target.options].some(o=>o.value===String(item.id))) continue;
       const option = new Option(item.name+' · '+item.barcode+' ('+item.unit+')', String(item.id));
+      if(materials)option.dataset.description=[item.brand,item.colour].filter(Boolean).join(' · ');
       option.dataset.unit=item.unit;
       option.dataset.kind=item.kind;
       target.add(option);

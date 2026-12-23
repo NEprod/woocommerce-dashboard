@@ -98,6 +98,11 @@ if (form?.querySelector('[data-profile]')) {
       field.hidden=!field.dataset.forTypes.split(' ').includes(code);
       field.querySelector('input').disabled=field.hidden;
     }
+    const specs=panel.querySelector('[data-part-specs]');
+    if(specs){
+      specs.hidden=!code;
+      return;
+    }
     panel.querySelector('[data-swatch]').hidden=!code;
     const help=panel.querySelector('[data-alias-help]');
     if(help)help.hidden=code!=='filament';
@@ -114,8 +119,10 @@ if (form?.querySelector('[data-profile]')) {
       display.dispatchEvent(new Event('change'));
     }
   }
-  picker.addEventListener('input',()=>{hex.value=picker.value.toUpperCase();hex.dispatchEvent(new Event('input'));});
-  hex.addEventListener('input',()=>{
+  const details=panel.querySelector('[data-part-specs]');
+  details?.addEventListener('invalid',()=>{details.open=true;},true);
+  picker?.addEventListener('input',()=>{hex.value=picker.value.toUpperCase();hex.dispatchEvent(new Event('input'));});
+  if(picker && hex)hex.addEventListener('input',()=>{
     if(/^#?[a-f0-9]{6}$/i.test(hex.value))picker.value='#'+hex.value.replace('#','');
   });
   type.addEventListener('change',()=>refresh(true));

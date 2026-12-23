@@ -254,6 +254,8 @@ export function reviewPlate(host, path, preferred, apply, current, previous) {
           for(const option of data.choices){
             if(!run.amounts[option.id]||Array.from(line.options).some(o=>o.value===option.id))continue;
             const entry=new Option(option.name+' ('+option.unit+')',option.id);
+            const info=data.filaments?.[option.id];
+            if(info && !info.conflict)entry.dataset.description=[info.polymer,info.series,info.hex].filter(Boolean).join(' · ');
             entry.dataset.unit=option.unit;line.add(entry);
           }
         }

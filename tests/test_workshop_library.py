@@ -316,3 +316,41 @@ def test_production_threshold_and_planned_output(workshop):
         stock.reserve_batches(pid, 1, 'b' * 32)
         db.session.commit()
         assert stock.production_recommendation(component)['gap'] == 0
+
+
+def test_manufactured_profile_uses_recipe_materials(workshop):
+    from test_inventory import manufactured
+    c = client_for(workshop)
+    new = c.get('/production/item/new/manufactured').text
+    assert 'Finished part specifications (optional)' in new
+    for key in ('brand', 'range', 'hex', 'colour', 'finish'):
+        assert f'name="profile_{key}"' not in new
+    assert 'data-pick-colour' not in new
+    assert 'name="profile_hex"' in c.get('/production/item/new/purchased').text
+    first = item(c, 'material', 'PLAA', 'First', unit='g', profile_type='filament',
+                 profile_brand='Example', filament_colour='Mint', profile_hex='112233')
+    second = item(c, 'material', 'PLAB', 'Second', unit='g', profile_type='filament')
+    from app.inventory.models import Equipment
+    with workshop.app_context():
+        printer = Equipment(name='Printer', category='3D Printing', active=True)
+        db.session.add(printer)
+        db.session.commit()
+        run = dict(manufacturing_form='1', method='3D Printing', machine=printer.id, duration='10')
+    part = manufactured(c, [(first, '20', 'g'), (second, '5', 'g')], profile_type='printed',
+                        profile_hex='abcdef', profile_brand='Original', profile_weight='6', **run)
+    url = f'/production/item/{part}/edit'
+    html = c.get(url).text
+    assert '#112233' in html and 'Mint' in html and 'value="#ABCDEF"' in html
+    with workshop.app_context():
+        record = db.session.get(Item, part)
+        version = record.version
+        saved = record.profile.copy()
+    response = c.post(url, data=dict(version=version, code='BODY', name='Printed body',
+                      active='yes', yield_qty='4', profile_type='printed',
+                      material_id=[first,second], material_qty=['20','5'], material_unit=['g','g'], **run))
+    assert response.status_code == 303
+    with workshop.app_context():
+        record = db.session.get(Item, part)
+        assert record.profile == saved
+        assert {r.material_id: r.qty for r in record.materials} == {first: 20 * stock.SCALE, second: 5 * stock.SCALE}
+        assert Movement.query.count() == 0
