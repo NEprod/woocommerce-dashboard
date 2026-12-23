@@ -50,6 +50,9 @@ def test_unclassified_and_sheet_presets(workshop):
     c = client_for(workshop)
     pid = item(c, 'material', 'WOOD', 'Poplar board', unit='sheet', sheet_length='600',
                sheet_width='400', sheet_thickness='3')
+    with workshop.app_context():
+        db.session.get(Item, pid).profile = None  # Simulate a pre-profile material.
+        db.session.commit()
     path = URL + f'/new?source={pid}'
     assert 'Choose a type' in c.get(path).text
     assert 'value="600"' in c.get(path+'&type=wood').text
@@ -147,9 +150,11 @@ def test_custom_range_tiebreak_and_duplicate_review(workshop):
     for code, series in [('SET-A', 'Summer Print'), ('SET-B', 'Winter Print')]:
         item(c, 'material', code, code, **dict(BASE, profile_range=series, profile_hex='#123456'))
     with workshop.app_context():
-        plates = [plate('#123456','PETG','Winter Print'), plate('#123456','PETG','')]
+        plates = [plate('#123456','PETG','Winter Print'), plate('#123456','PETG',''),
+                  plate('#123456','PETG','Spring Print')]
         suggestions(plates)
-        first, second = [p['materials'][0]['match'] for p in plates]
+        first, second, third = [p['materials'][0]['match'] for p in plates]
+        assert not third['id'] and len(third['blocked']) == 2
         assert db.session.get(Item, int(first['id'])).name == 'SET-B'
         assert second['status'] == 'ambiguous' and not second['id']
 

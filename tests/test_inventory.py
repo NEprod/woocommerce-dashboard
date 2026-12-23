@@ -87,6 +87,8 @@ def location(client, code, name, **values):
 
 
 def item(client, kind, code, name, **values):
+    if kind == 'material':
+        values.setdefault('profile_type', {'g':'filament','kg':'filament','sheet':'sheet'}.get(values.get('unit'), 'other'))
     if kind == 'purchased':
         values.setdefault('profile_type', 'other_part')
     return row_id(client.post(f"/production/item/new/{kind}",data=dict(dict(unit="piece"), **values)|

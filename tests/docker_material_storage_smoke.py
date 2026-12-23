@@ -25,7 +25,7 @@ with app.app_context():
         photo=BytesIO();Image.new('RGB',(80,40),'green').save(photo,'PNG')
         image=optimise(FileStorage(stream=BytesIO(photo.getvalue()),filename='../../not-a-storage-path.png'))
         stock.writer_lock()
-        item=stock.save_item('material',dict(name='Container-persistent PLA',code='PERSIST-PLA',active='yes',unit='g',pack_qty='1000',pack_unit='g',pack_price='13.99'),image=image)
+        item=stock.save_item('material',dict(profile_type='filament',name='Container-persistent PLA',code='PERSIST-PLA',active='yes',unit='g',pack_qty='1000',pack_unit='g',pack_price='13.99'),image=image)
         location=stock.save_location(dict(name='Fixture tub',code='FIXTURE-TUB',active='yes'))
         db.session.commit()
         data=dict(item_id=str(item.id),destination=str(location.id),qty='1000',cost='13.99',reason='Isolated persistence fixture')

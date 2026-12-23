@@ -1,11 +1,11 @@
-{% set required_type = kind=='purchased' and not row %}
+{% set required_type = kind in ('material','purchased') and not row %}
 {% set current = values.get('profile_type','') %}
 <fieldset class="workshop-panel" data-profile>
   <legend>{{ 'Material' if kind == 'material' else 'Component' }} type</legend>
   {% if kind=='material' %}{% include 'inventory/_preset_picker.html' %}{% endif %}
   <div class="workshop-fields">
     <label>Type{% if required_type %} (required){% endif %}<select name="profile_type" {% if required_type %}required{% endif %} class="form-select" data-original="{{ row.profile.type if row and row.profile else '' }}">
-      <option value="" {% if required_type %}disabled{% if not current %} selected{% endif %}{% endif %}>{{ 'Choose a component type' if required_type else 'Unclassified' }}</option>
+      <option value="" {% if required_type %}disabled{% if not current %} selected{% endif %}{% endif %}>{{ ('Choose a material type' if kind=='material' else 'Choose a component type') if required_type else 'Unclassified' }}</option>
       {% for code,label in types.items() %}<option value="{{ code }}" {% if current==code %}selected{% endif %}>{{ label }}</option>{% endfor %}
     </select></label>
   </div>
@@ -25,7 +25,22 @@
   <p class="field-helper" data-profile-note>Choose a type to record workshop details. Existing items stay unclassified until you choose.</p>
   {% endif %}
   <div class="workshop-fields">
+  {% if kind=='material' %}
+    <label data-for-types="filament">Filament type
+      <input class="form-control" name="filament_type" value="{{ values.get('filament_type','') }}" maxlength="100" list="library-filament_type">
+    </label>
+  {% endif %}
   {% for key,label in library.LABELS.items() if kind!='purchased' or key not in ('colour','hex') %}
+    {% if kind=='material' and key=='hex' %}
+    <label data-for-types="filament">Filament colour
+      <input class="form-control" name="filament_colour" value="{{ values.get('filament_colour','') }}" maxlength="100" list="library-colour">
+    </label>
+    {% endif %}
+    {% if kind=='material' and key=='tare' %}
+    <label data-for-types="filament">Filament per spool (g)
+      <input class="form-control" name="spool_grams" value="{{ values.get('spool_grams','') }}" inputmode="decimal">
+    </label>
+    {% endif %}
     {% set applicable = [] %}
     {% for code in types %}{% if key in library.fields(code, kind) %}{% set _ = applicable.append(code) %}{% endif %}{% endfor %}
     {% set description = key in ('brand','range','finish','hex','colour') %}
@@ -39,7 +54,13 @@
     {% endif %}
   {% endfor %}
   </div>
-  {% if kind=='material' %}<p class="field-helper" data-alias-help>Alternative HEX codes let a sliced 3MF suggest this filament when its colour differs. Enter up to 16 codes separated by commas, for example #010101, #101010.</p>{% endif %}
+  {% if kind=='material' %}
+  <div class="workshop-fields" data-sheet-dimensions>
+    {{ field('Sheet length (mm)','sheet_length',values,'decimal') }}
+    {{ field('Sheet width (mm)','sheet_width',values,'decimal') }}
+    {{ field('Sheet thickness (mm)','sheet_thickness',values,'decimal') }}
+  </div>
+  <p class="field-helper" data-alias-help>Alternative HEX codes let a sliced 3MF suggest this filament when its colour differs. Enter up to 16 codes separated by commas, for example #010101, #101010.</p>{% endif %}
   {% if kind=='manufactured' %}
   </details>
   {% else %}

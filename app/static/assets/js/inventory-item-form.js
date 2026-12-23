@@ -31,23 +31,6 @@ if(form) {
   });
   preview.addEventListener('error',()=>{if(objectUrl&&preview.src===objectUrl){status.textContent='This browser cannot preview the selected photograph. The server will validate it when you save; unsupported or corrupt images will not replace the saved image.';preview.hidden=true;}});
   window.addEventListener('pagehide',release);
-  const display=form.querySelector('[data-material-display]');
-  if(display) {
-    function showDetails(){
-      let mode=display.value;
-      if(mode==='auto') {
-        const filament=['filament_type','filament_colour','spool_grams'].some(name=>value(name).trim());
-        const sheet=['sheet_length','sheet_width','sheet_thickness'].some(name=>value(name).trim());
-        const category=value('category').trim().toLowerCase();
-        mode=filament&&sheet?'both':['filament','3d printing filament','pla','petg','abs','asa','tpu'].includes(category)?'filament':
-          ['sheet','sheet stock','plywood','acrylic','wood','card stock'].includes(category)?'sheet':
-          ['adhesive','adhesives','hardware','packaging','other'].includes(category)?'other':
-          filament?'filament':sheet||(value('unit')||form.dataset.stockUnit)==='sheet'?'sheet':'other';
-      }
-      for(const group of form.querySelectorAll('[data-material-fields]'))group.hidden=mode!=='both'&&group.dataset.materialFields!==mode;
-    }
-    display.addEventListener('change',showDetails);form.elements.namedItem('category').addEventListener('input',showDetails);form.elements.namedItem('unit')?.addEventListener('change',showDetails);showDetails();
-  }
   const cost=form.querySelector('[data-unit-cost]');
   if(cost) {
     let timer,generation=0;
@@ -77,7 +60,7 @@ if (form?.querySelector('[data-profile]')) {
   const type=panel.querySelector('[name=profile_type]');
   const note=panel.querySelector('[data-profile-note]');
   const originalNote=note.textContent;
-  const display=form.querySelector('[data-material-display]');
+  const dimensions=panel.querySelector('[data-sheet-dimensions]');
   const picker=panel.querySelector('[data-pick-colour]');
   const hex=panel.querySelector('[name=profile_hex]');
   const unit=form.elements.namedItem('unit');
@@ -104,7 +87,7 @@ if (form?.querySelector('[data-profile]')) {
       return;
     }
     panel.querySelector('[data-swatch]').hidden=!hex || hex.disabled;
-    if(!display){
+    if(!dimensions){
       for(const name of ['category','specification']){
         const input=form.elements.namedItem(name);
         input.disabled=code!=='other_part';
@@ -124,18 +107,23 @@ if (form?.querySelector('[data-profile]')) {
     const help=panel.querySelector('[data-alias-help]');
     if(help)help.hidden=code!=='filament';
     note.textContent=!code?originalNote:sheet?'Use sheet stock for length, width and thickness in millimetres.':
-      code==='filament'?'Record filament type, colour and spool weight in Material specifications. Temperatures are reference values only.':
+      code==='filament'?'Use filament type and colour HEX for 3MF matching. Temperatures are reference values only.':
       'Choose saved suggestions or enter your own values.';
-    if(display) {
-      if(changed && unit && !unitChosen && !form.elements.pack_qty.value && !form.elements.pack_price.value &&
-         !form.elements.pack_unit.value && (sheet || code==='filament')) {
-        unit.value=sheet?'sheet':'g';
-        unit.dispatchEvent(new Event('input',{bubbles:true}));
-      }
-      display.value=sheet?'sheet':code==='filament'?'filament':'auto';
-      display.dispatchEvent(new Event('change'));
+    if(changed && unit && !unitChosen && !form.elements.pack_qty.value && !form.elements.pack_price.value &&
+       !form.elements.pack_unit.value && (sheet || code==='filament')) {
+      unit.value=sheet?'sheet':'g';
+      unit.dispatchEvent(new Event('input',{bubbles:true}));
     }
+    refreshDimensions();
   }
+  function refreshDimensions(){
+    const code=type.value;
+    const sheetUnit=(unit?.value || form.dataset.stockUnit)==='sheet';
+    dimensions.hidden=!['wood','acrylic','sheet'].includes(code) &&
+      !(sheetUnit && ['', 'paper', 'other'].includes(code));
+    for(const input of dimensions.querySelectorAll('input'))input.disabled=dimensions.hidden;
+  }
+  if(dimensions)unit?.addEventListener('change',refreshDimensions);
   const details=panel.querySelector('[data-part-specs], [data-part-colour]');
   details?.addEventListener('invalid',()=>{details.open=true;},true);
   picker?.addEventListener('input',()=>{hex.value=picker.value.toUpperCase();hex.dispatchEvent(new Event('input'));});

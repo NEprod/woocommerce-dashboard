@@ -19,7 +19,13 @@ try {
     const click=async text=>page.getByText(text,{exact:true}).first().click();
     const load=go;
     await load('/production/item/new/material');
+    assert.ok(await field('profile_type').evaluate(el=>el.required && !el.checkValidity()));
+    assert.equal(await field('filament_type').isVisible(),false);
     await field('profile_type').selectOption('filament');
+    for(const key of ['filament_type','filament_colour','spool_grams']){
+      assert.ok(await field(key).evaluate(el=>!!el.closest('[data-profile]') && el.offsetWidth>0));
+    }
+    assert.equal(await field('sheet_length').isVisible(),false);
     const brand='Example '+width;
     for(const [key,value] of Object.entries({profile_brand:brand,profile_range:'PETG Basic',
       profile_hex:'000000',profile_aliases:'000001',filament_type:'PETG',profile_nozzle:'240',

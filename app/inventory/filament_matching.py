@@ -10,9 +10,6 @@ RANGE = re.compile(r'^[\s_-]*(BASIC|MATTE|SILK\+?|HF|HIGH FLOW|CF|GF|TRANSLUCENT
 HEX = re.compile(r'(?:#|\bHEX\s*[:=]\s*#?)([0-9A-F]{6})(?![0-9A-Z])')
 
 
-ALTERNATIVE = re.compile(r'\b(?:MATCH|ALTERNATIVE)\s+HEX\s*[:=]\s*#?([0-9A-F]{6})(?![0-9A-Z])', re.I)
-
-
 def identity(fields, colours):
     types, ranges, codes = set(), set(), set()
     for field in fields:
@@ -47,7 +44,7 @@ def profile_brand(profile):
 
 
 def range_key(profile):
-    """Compare full attributes for user-defined ranges without exposing notes."""
+    """Compare full attributes for user-defined ranges including custom product names."""
     text = profile.upper().split('@', 1)[0].strip()
     polymer = POLYMER.search(text)
     if polymer:
@@ -60,25 +57,20 @@ def suggestions(plates):
     inventory, brands, ranges = {}, {}, {}
     groups = defaultdict(list)
     substitutes = defaultdict(list)
-    materials = Item.query.with_entities(Item.id, Item.description, Item.profile, Item.filament_type).filter(
+    materials = Item.query.with_entities(Item.id, Item.profile, Item.filament_type).filter(
         Item.kind=='material', Item.active.is_(True), Item.unit.in_(['g','kg']))
-    for item_id, notes, profile, polymer in materials:
-        if profile and profile['type'] != 'filament':
+    for item_id, profile, polymer in materials:
+        if not profile or profile.get('type') != 'filament':
             continue
-        primary_notes = ALTERNATIVE.sub('', notes)
-        if profile:
-            # Conflicting notes or structured data must never pick a spool.
-            material = f"{polymer} {profile.get('range', '')}"
-            info = identity((primary_notes, material), (primary_notes, profile.get('hex', '')))
-        else:
-            info = identity((primary_notes,), (primary_notes,))
+        # A range can be "Basic" or "PLA Basic". Check both against the
+        # saved polymer, but never infer an inventory match from free text.
+        series = profile.get('range', '')
+        info = identity((f"{polymer} {series}",), (profile.get('hex', ''),))
         iid = str(item_id)
         inventory[iid] = info
-        aliases = set(ALTERNATIVE.findall(notes.upper()))
-        if profile:
-            ranges[iid] = range_key(profile.get('range', ''))
-            brands[iid] = brand_key(profile.get('brand', ''))
-            aliases.update(HEX.findall(profile.get('aliases', '').upper()))
+        ranges[iid] = range_key(series)
+        brands[iid] = brand_key(profile.get('brand', ''))
+        aliases = set(HEX.findall(profile.get('aliases', '').upper()))
         info['aliases'] = sorted(aliases)
         if info['polymer'] and not info['conflict']:
             if info['hex']:
@@ -107,9 +99,12 @@ def suggestions(plates):
                 name = brands.get(iid, '')
                 saved_range = ranges.get(iid, '')
                 same_range = bool(saved_range and source_range == saved_range)
-                range_conflict = bool(source['series'] and series and series != source['series'])
+                # A custom product range is just as significant as Basic or
+                # Matte. Missing range information still permits review.
+                range_conflict = (source_range and saved_range and not same_range) or (
+                    source['series'] and series and series != source['series'])
                 if (source['conflict'] or (brand and name and name != brand)
-                        or (iid in ranges and range_conflict)):
+                        or range_conflict):
                     blocked.append(iid)
                     continue
                 rank = (iid in primary, bool(brand and name == brand), same_range,

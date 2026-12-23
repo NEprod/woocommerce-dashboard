@@ -169,7 +169,7 @@ def test_request_temporary_streams_closed_after_success_and_failure(workshop,lar
         stream=original(*args,**kwargs);streams.append(stream);return stream
     monkeypatch.setattr(parser,'SpooledTemporaryFile',tracked)
     client=client_for(workshop)
-    success=client.post('/production/item/new/material',data=dict(name='Spool stream',code='STREAM-TEST',active='yes',unit='g',image=(BytesIO(large_photos[0]),'large.jpg')))
+    success=client.post('/production/item/new/material',data=dict(profile_type='filament',name='Spool stream',code='STREAM-TEST',active='yes',unit='g',image=(BytesIO(large_photos[0]),'large.jpg')))
     assert success.status_code==303
     assert streams and all(stream.closed for stream in streams)
     failed=client.post('/production/item/1/edit',data=edit_form(image=(BytesIO(b'not an image'),'broken.png')))

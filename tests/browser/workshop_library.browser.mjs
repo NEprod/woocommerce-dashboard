@@ -111,6 +111,7 @@ try {
     const popup=page.waitForEvent('popup');
     await page.getByRole('link',{name:'Add material in new tab'}).click();
     const extra=await popup;
+    await extra.locator('[name=profile_type]').selectOption('other');
     await extra.locator('[name=name]').fill('Inline item '+width);
     await extra.locator('[name=code]').fill('INLINE-'+width);
     await extra.getByText('Save material',{exact:true}).click();

@@ -298,6 +298,8 @@ def save_item(kind, data, *, row=None, requirements=(), image=None, remove_image
     """Caller holds the writer lock and owns commit/rollback."""
     if kind not in KINDS:
         raise ValueError("Choose a valid item type.")
+    if kind == 'material' and row is None and not data.get('profile_type'):
+        raise ValueError('Choose a material type. Use Other material if none of the listed types fit.')
     if kind == 'purchased' and row is None and not data.get('profile_type'):
         raise ValueError('Choose a component type. Use Other component if none of the listed types fit.')
     _check_version(row,data)
@@ -340,6 +342,16 @@ def save_item(kind, data, *, row=None, requirements=(), image=None, remove_image
                       ("sheet_width","Sheet width"),("sheet_thickness","Sheet thickness"),
                       ("reorder","Reorder target")):
         values[key]=number(data.get(key),label,optional=True,positive=key!="reorder")
+    if kind == 'material':
+        # Switching the visible type must not submit hidden draft values or
+        # erase stored specifications when editing an older record.
+        code = data.get('profile_type', (row.profile or {}).get('type') if row else None)
+        for key in ('filament_type', 'filament_colour', 'spool_grams'):
+            if code != 'filament' or key not in data:
+                values[key] = getattr(row, key) if row else (None if key == 'spool_grams' else '')
+        for key in ('sheet_length', 'sheet_width', 'sheet_thickness'):
+            if key not in data and row:
+                values[key] = getattr(row, key)
     if values["reorder"] is not None:
         values["reorder"]=converted(values["reorder"],unit,unit)
         if values["reorder"]<values["minimum"]:

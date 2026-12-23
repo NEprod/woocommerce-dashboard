@@ -46,6 +46,13 @@ def test_existing_form_controls_and_inline_scripts_are_unchanged(name):
         source = source.replace('<option {% if key in workspace.authored.data %}disabled{% endif %}>Single Variable</option>',
                                 '<option>Single Variable</option>')
     tags = re.findall(r'''<(?:form|input|select|textarea|button|option)\b(?:"[^"]*"|'[^']*'|[^'">])*>''', source, re.S)
+    if name == 'inventory/edit_item.html':
+        # Material type now controls fields directly. Compare every other tag
+        # with the original snapshot, accounting only for the removed selector.
+        assert 'data-material-display' not in source
+        tags[-1:-1] = ['<select data-material-display>', '<option value="auto">',
+                       '<option value="filament">', '<option value="sheet">',
+                       '<option value="other">', '<option value="both">']
     controls = '\n'.join(re.sub(r'\s+', ' ', re.sub(r'\sclass="[^"]*"', '', tag)).strip() for tag in tags)
     scripts = '\n'.join(re.findall(r'<script\b[^>]*>([\s\S]*?)</script>', source))
     added_navigation = {

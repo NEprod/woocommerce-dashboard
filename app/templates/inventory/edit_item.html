@@ -49,18 +49,6 @@
   {% if kind == 'purchased' %}
     {% with owner=row, scope='item' %}{% include 'inventory/_attachments.html' %}{% endwith %}
   {% endif %}
-  {% if kind == 'material' %}
-  <fieldset class="workshop-panel"><legend>Material specifications (optional)</legend>
-    <label>Show specifications for<select class="form-select" data-material-display><option value="auto">Automatic — based on saved details / category</option><option value="filament">Filament</option><option value="sheet">Sheet material</option><option value="other">Other material</option><option value="both">Both — existing mixed specifications</option></select></label>
-    <p class="field-helper">Display only; this does not change the category. Hidden specifications are preserved and still submitted.</p>
-    <div class="workshop-fields" data-material-fields="sheet">
-      <p class="field-helper">Sheet stock requires all three dimensions in millimetres and the existing sheet stock unit.</p>
-      {{ field('Sheet length (mm)','sheet_length',values,'decimal') }}{{ field('Sheet width (mm)','sheet_width',values,'decimal') }}{{ field('Sheet thickness (mm)','sheet_thickness',values,'decimal') }}
-    </div><div class="workshop-fields" data-material-fields="filament">
-      {{ field('Filament type','filament_type',values) }}{{ field('Filament colour','filament_colour',values) }}{{ field('Spool or purchase weight (g)','spool_grams',values,'decimal') }}
-    </div>
-  </fieldset>
-  {% endif %}
   {% if kind == 'manufactured' %}
   {% include 'inventory/_library_picker.html' %}
   {% include 'inventory/_manufacturing.html' %}

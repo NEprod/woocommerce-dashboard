@@ -37,6 +37,9 @@ def test_no_automatic_classification_and_validation(workshop):
     c = client_for(workshop)
     mid = item(c, 'material', 'WOOD', 'Poplar', unit='sheet', category='Wood',
                sheet_length='600', sheet_width='400', sheet_thickness='3')
+    with workshop.app_context():
+        db.session.get(Item, mid).profile = None  # Simulate a pre-profile material.
+        db.session.commit()
     assert 'WOOD' in c.get('/production/library?type=unclassified').text
     url = f'/production/item/{mid}/edit'
     values = dict(name='Poplar', active='yes', code='WOOD', category='Wood', version=1,
@@ -83,8 +86,8 @@ def test_plate_suggestions_never_guess_between_conflicting_records(workshop):
     c = client_for(workshop)
     attrs = dict(unit='g', profile_type='filament', profile_range='Basic',
                  profile_hex='122334', filament_type='PLA', profile_brand='Private')
-    one = item(c, 'material', 'ONE', 'One', **attrs)
-    item(c, 'material', 'CONFLICT', 'Different', description='PETG #888888', **attrs)
+    one = item(c, 'material', 'ONE', 'One', description='PETG #888888', **attrs)
+    item(c, 'material', 'CONFLICT', 'Different', **dict(attrs, profile_range='PETG Basic'))
     with workshop.app_context():
         p = plate('#122334')
         p['materials'][0]['profile'] = 'Private PLA Basic'
