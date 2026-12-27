@@ -54,14 +54,5 @@
     </div>
   {% else %}<p>No local version staged yet. Choose a covered date and check its artwork first.</p>{% endif %}
 </section>
-<section class="workspace-panel">
-  <h2>Next steps with the shop owner</h2>
-  <ol>
-    <li>Confirm the shop, eight definitions, existing values and file IDs with a fresh read-only check.</li>
-    <li>Identify the active theme and duplicate it. Check if the live theme already reads these shop-wide fields before any value changes.</li>
-    <li>Agree the fallback, announcement and button behaviour. Review artwork before any public file upload.</li>
-    <li>Preview one campaign in isolation, compare mobile and desktop and rehearse restoring the previous state.</li>
-    <li>Stop for explicit approval before any storefront change. Keep automatic publishing off.</li>
-  </ol>
-</section>
+<div class="page-actions"><a class="btn btn-primary" href="{{ url_for('hero.preview_control') }}">Review staged version for Shopify Preview</a></div>
 {% endblock %}

@@ -313,3 +313,39 @@ def rehearsal():
     seconds=int(view['ends'].timestamp()-at.timestamp()) if view['ends'] else None
     return render_template('hero/rehearsal.html',data=data,revision=revision,view=view,report=report,
                            facts=facts,problems=problems,seconds=seconds)
+
+
+@hero.route('/shopify-preview', methods=['GET', 'POST'])
+def preview_control():
+    from app import hero_preview as control
+    if request.method == 'POST':
+        action = request.form.get('action')
+        if action not in ('check', 'send', 'enable', 'pause', 'restore', 'accept'):
+            abort(400)
+        if action in ('send', 'enable', 'restore', 'accept') and request.form.get('confirm') != 'yes':
+            abort(400)
+        try:
+            control.run(action, request.form.get('revision'), request.form.get('token'))
+        except heroes.CampaignError as exc:
+            flash(str(exc), 'warning')
+        return redirect(url_for('hero.preview_control'))
+    data, revision = heroes.load()
+    state = control.load()
+    staged = data.get('staged')
+    proposed, issue, schedule_issue = {}, None, None
+    if state.get('remote'):
+        try:
+            receipts = hero_shopify.load()
+            host = state['remote']['target']['host']
+            control.plan(data, receipts, host)
+        except (heroes.CampaignError, OSError) as exc:
+            schedule_issue = str(exc)
+        try:
+            proposed = control.proposal(staged, hero_shopify.load(), host)
+            if staged not in data['campaigns']:
+                issue = 'Stage the current saved version again.'
+        except (heroes.CampaignError, OSError) as exc:
+            issue = str(exc)
+    return render_template('hero/preview_control.html', state=state, data=data, revision=revision,
+                           token=control.digest(state), view=heroes.schedule(data), proposed=proposed,
+                           issue=issue, schedule_issue=schedule_issue, keys=control.TYPES)

@@ -509,6 +509,11 @@ def tick(owner,*,adapter=None):
     webhook_tick(owner)  # Encrypted inbox only; never Orders Admin API.
     from app.order_work_outbound import tick as projection_tick
     projection_tick()  # Disabled until explicit store-bound status-only authority.
+    from app.hero_preview import worker_tick
+    try:
+        worker_tick()
+    except Exception:
+        current_app.logger.warning('Hero Preview needs review. Check the Preview receipt and worker configuration.')
     claimed=claim(owner)
     if claimed:
         run_slice(*claimed,owner,adapter=adapter)

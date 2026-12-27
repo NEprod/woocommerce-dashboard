@@ -157,7 +157,7 @@ def validate(row):
     if any(row.get(k,'centre') not in ('left','centre','right','top','bottom') for k in ('desktop_focus','mobile_focus')):
         raise CampaignError('Choose a supported artwork position.')
     if row['kind'] == 'promotion':
-        promotion_dates(row)
+        window(row, None)
     if type(row['enabled']) is not bool or row['kind'] not in {'occasion', 'release', 'fallback','promotion'}:
         raise CampaignError('Choose a valid campaign type and schedule state.')
     if row['kind'] == 'occasion':
@@ -202,6 +202,11 @@ def from_form(form, old):
     if row['kind']=='promotion':
         row['starts'] = form.get('promotion_start','')
         row['ends'] = form.get('promotion_end','')
+        for key in ('start_time', 'stop_time'):
+            row[key] = form.get(key, '').strip()
+    else:
+        row.pop('start_time', None)
+        row.pop('stop_time', None)
     if 'announcement' in form:
         row['announcement'] = form.get('announcement','').strip()
         row['featured'] = form.get('featured')=='yes' and row['kind']!='fallback'
@@ -216,10 +221,24 @@ def from_form(form, old):
     return row
 
 
+def promotion_boundary(day, clock):
+    if clock and not re.fullmatch(r'(?:[01]\d|2[0-3]):[0-5]\d', clock):
+        raise CampaignError('Choose a valid London time.')
+    at = datetime.combine(day, time.fromisoformat(clock or '00:00'), LONDON)
+    if at.utcoffset() != at.replace(fold=1).utcoffset():
+        raise CampaignError('Choose a London time outside the skipped or repeated hour.')
+    return at
+
+
 def window(row, year):
     if row['kind']=='promotion':
         start, end = promotion_dates(row)
-        end += timedelta(days=1)
+        first = promotion_boundary(start, row.get('start_time'))
+        stop = row.get('stop_time')
+        last = promotion_boundary(end if stop else end + timedelta(days=1), stop)
+        if last <= first:
+            raise CampaignError('Promotion must stop after it starts.')
+        return first, last
     elif row['kind'] == 'release':
         start = date.fromisoformat(row['starts'])
         end = start + timedelta(weeks=row['weeks'])

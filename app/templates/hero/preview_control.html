@@ -1,0 +1,73 @@
+{% extends 'hero/base.html' %}
+{% block heroes %}
+{% macro controls() %}
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+<input type="hidden" name="token" value="{{ token }}">
+<input type="hidden" name="revision" value="{{ revision }}">
+{% endmacro %}
+<section class="workspace-panel">
+  <h2>Shopify Preview</h2>
+  <p class="alert alert-warning">Preview is storefront-readable. Changes affect every use of this entry. Check that only the unpublished theme uses it. The dashboard checks homepage templates only. Never publish the connected draft while it uses Preview.</p>
+  {% if state.error %}<p class="alert alert-danger" role="alert">{{ state.error }}</p>{% endif %}
+  {% if state.pending %}<p class="alert alert-danger">Update unconfirmed. Check Shopify Preview before another send.</p>{% endif %}
+  <p><strong>Schedule {{ 'enabled' if state.enabled else 'paused' }}</strong> · London time · {{ data.interval }} minute slots</p>
+  {% if state.remote %}
+    {% set target = state.remote.target %}
+    {% if not state.can_write %}<p class="alert alert-warning">Dashboard access needs write_metaobjects. Check Preview again after updating permissions.</p>{% endif %}
+    <p class="text-break">{{ target.host }} · {{ target.name }} · tlc_hero / preview</p>
+  {% else %}
+    <p>Check the connected shop, Preview entry and unpublished theme first. This saves a local snapshot without changing Shopify.</p>
+  {% endif %}
+  <form method="post" class="page-actions">{{ controls() }}
+    {% if state.enabled %}<button class="btn btn-primary" name="action" value="pause">Pause Preview schedule</button>{% endif %}
+    <button class="btn btn-outline-primary" name="action" value="check">Check Shopify Preview · read only</button>
+    {% if target %}<a class="btn btn-outline-primary" target="_blank" rel="noopener" href="https://{{ target.host }}/?preview_theme_id={{ target.draft.split('/')[-1] }}">Open draft theme</a>{% endif %}
+    <a class="btn btn-outline-primary" href="{{ url_for('hero.shopify_preparation') }}">Prepare artwork</a>
+    <a class="btn btn-outline-primary" href="{{ url_for('hero.rehearsal') }}">Stage a campaign</a>
+  </form>
+</section>
+{% if state.remote %}
+<section class="workspace-panel">
+  <h2>Review changes{% if data.staged %} · {{ data.staged.name }}{% endif %}</h2>
+  {% if issue %}<p class="alert alert-warning">{{ issue }}</p>{% endif %}
+  <p>Sending or restoring pauses the schedule. Blank fields clear earlier content. Desktop artwork fills an empty mobile slot. Announcement, countdown and crop settings stay local.</p>
+  <div class="table-responsive" tabindex="0" aria-label="Preview field comparison">
+    <table class="table"><thead><tr><th>Field</th><th>Last verified</th>{% if state.external %}<th>External change</th>{% endif %}{% if proposed %}<th>Staged</th>{% endif %}{% if state.previous %}<th>Restore</th>{% endif %}</tr></thead>
+    <tbody>{% for key in keys %}<tr><th>{{ key.replace('_',' ')|capitalize }}</th>
+      {% for fields in [state.remote['values'], state.external['values'] if state.external else {}, proposed, state.previous] if fields %}
+      <td class="text-break">{{ fields.get(key) or 'Blank' }}</td>
+      {% endfor %}</tr>{% endfor %}</tbody></table>
+  </div>
+  {% if state.external %}
+  <form method="post">{{ controls() }}
+    <label class="check-row"><input type="checkbox" name="confirm" value="yes" required>I reviewed the external change. Save it as the new local baseline and leave scheduling paused.</label>
+    <button class="btn btn-outline-primary" name="action" value="accept">Accept external Preview values locally</button>
+  </form>
+  {% elif state.can_write and not state.pending and (not issue or state.previous) %}
+  <form method="post">{{ controls() }}
+    <label class="check-row"><input type="checkbox" name="confirm" value="yes" required>I reviewed the values and confirmed the Preview entry is isolated from the live storefront.</label>
+    <div class="page-actions">
+      {% if not issue %}<button class="btn btn-primary" name="action" value="send">Send staged Hero to Shopify Preview</button>{% endif %}
+      {% if state.previous %}<button class="btn btn-outline-primary" name="action" value="restore">Restore previous Shopify Preview</button>{% endif %}
+    </div>
+  </form>
+  {% endif %}
+</section>
+<section class="workspace-panel">
+  <h2>Scheduled Preview</h2>
+  <p>Selected now · {{ view.selected.name if view.selected else 'No coverage' }}{% if view.next_change %} · Next boundary {{ view.next_change.strftime('%d %b %Y %H:%M %Z') }}{% endif %}</p>
+  <p>The running scheduler checks every 30 seconds after startup. Changes to enabled campaigns, artwork or rotation pause automation for review. No new files are uploaded.</p>
+  {% if schedule_issue %}<p class="alert alert-warning">{{ schedule_issue }}</p>{% endif %}
+  {% if not state.verified %}<p>Send a staged version and verify it on the draft before enabling automation.</p>{% endif %}
+  {% if state.can_write and state.verified and not schedule_issue and not state.pending and not state.external and not state.enabled %}
+    <ul>{% for row in data.campaigns if row.enabled %}<li>{{ row.name }} · {{ row.kind }}{% if row.featured %} · Priority{% endif %}</li>{% endfor %}</ul>
+    <form method="post">{{ controls() }}
+      <label class="check-row"><input type="checkbox" name="confirm" value="yes" required>I checked the draft and approve automatic updates to the isolated Preview entry for these campaigns.</label>
+      <button class="btn btn-primary" name="action" value="enable">Enable Shopify Preview schedule</button>
+    </form>
+  {% endif %}
+</section>
+{% endif %}
+{% if state.history %}<section class="workspace-panel"><h2>Preview history</h2>
+<ul>{% for event in state.history %}<li class="text-break">{{ event.at }} · {{ event.message }}</li>{% endfor %}</ul></section>{% endif %}
+{% endblock %}

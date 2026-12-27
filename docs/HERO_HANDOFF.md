@@ -35,3 +35,52 @@ The existing editor already covered desktop and mobile artwork, alt text, calls 
 ## Evidence
 
 Hero-only server and service tests use disposable storage and a fake Shopify adapter. Desktop and mobile Chrome runs use fictional campaigns at 1440 and 390 pixels. These checks cover the local UI, permissions, date handling, priority, staging, restoration, shop mismatch, missing IDs, readback and upload consent. Physical devices, actual store settings, real file availability and theme rendering remain unverified.
+
+## Shopify Preview pilot · 27 December 2026 · local development
+
+The earlier release warning is historical. The local planner shipped by cf662ed.
+Subsequent review found the unpublished Test for working homepage connected to
+the storefront-readable `tlc_hero/preview` metaobject through seven dynamic
+sources. The eight shop metafields are separate. Neither a theme copy nor the
+Preview label makes a shop-wide entry private.
+
+### Operator walkthrough after an approved deployment
+
+1. Confirm the dashboard installation has Admin API 2026-10, read_themes,
+   read_metaobject_definitions, read_metaobjects and write_metaobjects, plus
+   the existing Files permissions for preparation. The ChatGPT connection is
+   independent. No scope changes are performed by the dashboard.
+2. Open Hero Campaigns → Shopify Preview → Check Shopify Preview. Verify the
+   domain, draft and saved values. This reads Shopify and stores a signed local
+   receipt. The guard checks homepage template JSON, not all possible consumers.
+   Confirm no published section, app or external consumer uses this entry.
+   Never publish a draft connected to Preview. Avoid concurrent theme or entry
+   edits because readback and update are separate API calls.
+3. Keep upload-on-save off for rehearsal. Prepare any required artwork separately
+   with explicit consent. Files are public. Stage a saved campaign in Storefront
+   rehearsal and compare all fields. The picker label stays TLC Hero · Preview.
+   Blank optional values clear earlier content. Missing mobile uses desktop.
+   Check CTA visibility, destination, mobile crop and alt text in the actual theme.
+   The theme still uses image alt text. Focus, announcement and countdown stay local.
+4. Send the staged version only after approval. Open the draft, verify both
+   widths, restore the previous Preview and check the result. Restore swaps one
+   previous remote snapshot, independent of local staging. Manual sends and
+   restores pause the schedule. If delivery is uncertain, use Check before any
+   retry. Accepting external changes replaces the local baseline only.
+5. Separately approve scheduled Preview after verifying a manual send. Every
+   enabled campaign, including the required fallback, needs prepared artwork.
+   The existing worker checks the current London selection about every 30 seconds
+   after startup grace, subject to other work. Missed slots are not replayed.
+   Changes to approved scheduling inputs pause it on the next check. Promotion
+   times are optional. A blank stop includes the entire last day. An explicit
+   stop is exclusive. Skipped and repeated London hours are rejected.
+6. Keep preview.json private alongside the Hero library, preparation receipts
+   and deployment secret. Pause before copying a working instance. Never run
+   a clone against the same Shopify account. A failed check or an uncertain
+   update requires review. There is no live entry writer or theme publisher.
+
+Local evidence: 83 Hero tests passed with warnings. The disposable Preview
+browser fixture passed keyboard actions and promotion editing at 1440 and 390
+pixels. Both operations validated against the 2026-10 schema. Shopify writes,
+actual deployment permissions, real theme rendering, hardware and Unraid remain
+unverified for this development change.

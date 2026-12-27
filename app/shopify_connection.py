@@ -311,6 +311,9 @@ WRITE_QUERIES |= ORDER_OPERATION_WRITES
 from .hero_shopify_queries import READ_QUERIES as HERO_READS, WRITE_QUERIES as HERO_WRITES
 READ_QUERIES |= HERO_READS
 WRITE_QUERIES |= HERO_WRITES
+from . import hero_preview_queries
+READ_QUERIES |= {hero_preview_queries.CHECK}
+WRITE_QUERIES |= {hero_preview_queries.UPDATE}
 
 
 def _cursor(value):

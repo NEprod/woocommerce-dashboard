@@ -36,8 +36,10 @@
 </div></div>
 <div data-hero-type="promotion"><div class="editor-field-grid">
 <label class="guided-field">Promotion starts<input class="form-control" type="date" name="promotion_start" min="2000-01-01" max="2100-12-31" value="{{ row.starts if row.kind=='promotion' else '' }}"></label>
-<label class="guided-field">Last day included<input class="form-control" type="date" name="promotion_end" min="2000-01-01" max="2100-12-31" value="{{ row.ends if row.kind=='promotion' else '' }}"></label>
-</div></div>
+<label class="guided-field">End date<input class="form-control" type="date" name="promotion_end" min="2000-01-01" max="2100-12-31" value="{{ row.ends if row.kind=='promotion' else '' }}"></label>
+<label class="guided-field">Start time · London<input class="form-control" type="time" name="start_time" value="{{ row.start_time or '' }}"></label>
+<label class="guided-field">Stop time · London<input class="form-control" type="time" name="stop_time" value="{{ row.stop_time or '' }}"></label>
+</div><p class="field-helper">Leave times blank to include both full days. A stop time ends the promotion at that minute on the end date.</p></div>
 <div data-hero-type="release"><div class="editor-field-grid"><label class="guided-field">Start date<input class="form-control" name="starts" type="date" value="{{ row.starts }}" min="2000-01-01" max="2100-12-31"></label><label class="guided-field">Run for<select class="form-select" name="weeks">{% for weeks in [2,4] %}<option value="{{ weeks }}"{% if row.weeks==weeks %} selected{% endif %}>{{ weeks }} weeks</option>{% endfor %}</select></label></div><p class="field-helper">Starts at midnight Europe/London and joins the rotation for exactly 14 or 28 calendar days. Does not repeat yearly. Product availability is not verified in this local planner.</p></div>
 <p data-hero-type="fallback" class="field-helper">Appears only when no enabled occasion or release qualifies. Only one enabled fallback is allowed.</p>
 <div data-scheduled-options>
